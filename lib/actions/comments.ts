@@ -14,6 +14,56 @@ import type {
   GetCommentsResult,
 } from "@/types/comments";
 
+/** Why a guest may not comment right now (bad name or rate limit), or null. */
+async function guestCommentBlockReason(
+  guestName: CreateCommentInput["guestName"]
+): Promise<string | null> {
+  const nameError = guestCommentNameError(guestName);
+  if (nameError) {
+    return nameError;
+  }
+
+  let headers: Headers | undefined;
+  try {
+    ({ headers } = getRequest());
+  } catch {
+    headers = undefined;
+  }
+  const ip = headers ? clientIpFromHeaders(headers) : "unknown";
+  const allowed = await consumeRateLimit(
+    `guest-comment:${ip}`,
+    5,
+    10 * 60 * 1000
+  );
+  return allowed ? null : "Too many comments. Try again later.";
+}
+
+function toCommentAuthor(row: {
+  userProfileId: string | null;
+  displayName: string | null;
+  avatarUrl: string | null;
+  role: number | null;
+  authorName: string | null;
+}): Comment["author"] {
+  if (row.userProfileId) {
+    return {
+      id: row.userProfileId,
+      displayName: row.displayName ?? "",
+      avatarUrl: row.avatarUrl,
+      role: row.role,
+    };
+  }
+  if (row.authorName) {
+    return {
+      id: "guest",
+      displayName: row.authorName,
+      avatarUrl: null,
+      role: null,
+    };
+  }
+  return null;
+}
+
 export async function createComment(
   input: CreateCommentInput
 ): Promise<CommentResult> {
@@ -33,32 +83,11 @@ export async function createComment(
   const session = await getServerSession();
   const userId = session?.user?.id ?? null;
 
-  if (userId) {
-    const blocked = await mutationBlockReason(userId);
-    if (blocked) {
-      return { success: false, error: blocked };
-    }
-  } else {
-    const nameError = guestCommentNameError(guestName);
-    if (nameError) {
-      return { success: false, error: nameError };
-    }
-
-    let headers: Headers | undefined;
-    try {
-      headers = getRequest().headers;
-    } catch {
-      headers = undefined;
-    }
-    const ip = headers ? clientIpFromHeaders(headers) : "unknown";
-    const allowed = await consumeRateLimit(
-      `guest-comment:${ip}`,
-      5,
-      10 * 60 * 1000
-    );
-    if (!allowed) {
-      return { success: false, error: "Too many comments. Try again later." };
-    }
+  const blocked = userId
+    ? await mutationBlockReason(userId)
+    : await guestCommentBlockReason(guestName);
+  if (blocked) {
+    return { success: false, error: blocked };
   }
 
   const db = getDb();
@@ -136,21 +165,7 @@ export async function getComments(
       content: row.content,
       createdAt: row.createdAt?.toISOString() ?? "",
       isGuest: !row.userId,
-      author: row.userProfileId
-        ? {
-            id: row.userProfileId,
-            displayName: row.displayName ?? "",
-            avatarUrl: row.avatarUrl,
-            role: row.role,
-          }
-        : row.authorName
-          ? {
-              id: "guest",
-              displayName: row.authorName,
-              avatarUrl: null,
-              role: null,
-            }
-          : null,
+      author: toCommentAuthor(row),
     }));
 
     return { comments: normalized };

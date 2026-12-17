@@ -14,8 +14,8 @@ interface CreateProfileInput {
 function sanitizeUsername(value: string): string {
   const cleaned = value
     .toLowerCase()
-    .replace(/[^a-z0-9_]+/g, "_")
-    .replace(/^_+|_+$/g, "");
+    .replace(/[^a-z0-9_]+/gu, "_")
+    .replace(/^_+|_+$/gu, "");
   if (cleaned.length >= 3) {
     return cleaned;
   }
@@ -61,6 +61,7 @@ export async function createUserProfile(
     }
 
     try {
+      // biome-ignore lint/performance/noAwaitInLoops: username candidates are probed one at a time until an insert succeeds
       await db
         .insert(users)
         .values({

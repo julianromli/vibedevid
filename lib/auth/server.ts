@@ -160,11 +160,12 @@ export function createAuth() {
         );
       }),
       // The UI runs its resend countdown from the server's send time.
+      // biome-ignore lint/suspicious/useAwait: createAuthMiddleware requires a Promise-returning handler
       after: createAuthMiddleware(async (ctx) => {
         if (ctx.path !== OTP_SEND_PATH) {
           return;
         }
-        const returned = ctx.context.returned;
+        const { returned } = ctx.context;
         if (
           !returned ||
           returned instanceof APIError ||
@@ -179,6 +180,7 @@ export function createAuth() {
       user: {
         create: {
           // Backstop: the send hook already blocks new accounts outside the allowlist.
+          // biome-ignore lint/suspicious/useAwait: Better Auth database hooks must return a Promise; the throw must surface as a rejection
           before: async (user) => {
             const error = newAccountEmailError(user.email, {
               existingUser: false,

@@ -14,8 +14,13 @@ const SOCIAL_BASE_URLS: Record<SocialPlatform, string> = {
   threads: "https://www.threads.net/@",
 };
 
+const URL_WITH_SCHEME_PATTERN = /^[a-z][a-z\d+.-]*:\/\//iu;
+const LEADING_AT_PATTERN = /^@+/u;
+const LEADING_SLASH_PATTERN = /^\/+/u;
+const PATH_TERMINATOR_PATTERN = /[/?#]/u;
+
 function parseHttpUrl(value: string): URL | null {
-  const withScheme = /^[a-z][a-z\d+\-.]*:\/\//i.test(value)
+  const withScheme = URL_WITH_SCHEME_PATTERN.test(value)
     ? value
     : `https://${value}`;
 
@@ -28,7 +33,7 @@ function parseHttpUrl(value: string): URL | null {
 }
 
 function looksLikeSocialUrl(value: string, platform: SocialPlatform): boolean {
-  if (/^[a-z][a-z\d+\-.]*:\/\//i.test(value) || value.startsWith("www.")) {
+  if (URL_WITH_SCHEME_PATTERN.test(value) || value.startsWith("www.")) {
     return true;
   }
 
@@ -45,15 +50,17 @@ function normalizeHandle(value: string): string {
   return (
     value
       .trim()
-      .replace(/^@+/, "")
-      .replace(/^\/+/, "")
-      .split(/[/?#]/)[0]
-      ?.replace(/^@+/, "") || ""
+      .replace(LEADING_AT_PATTERN, "")
+      .replace(LEADING_SLASH_PATTERN, "")
+      .split(PATH_TERMINATOR_PATTERN)[0]
+      ?.replace(LEADING_AT_PATTERN, "") || ""
   );
 }
 
 function extractHandleFromUrl(url: URL): string {
-  return normalizeHandle(decodeURIComponent(url.pathname).replace(/^\/+/, ""));
+  return normalizeHandle(
+    decodeURIComponent(url.pathname).replace(LEADING_SLASH_PATTERN, "")
+  );
 }
 
 export function normalizeProfileWebsiteUrl(

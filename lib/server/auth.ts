@@ -55,11 +55,12 @@ async function cleanupExpiredAuthRows() {
   }
 }
 
-async function resolveSession(headers: Headers): Promise<ServerSession> {
+function resolveSession(headers: Headers): Promise<ServerSession> {
   const auth = getAuth();
   return auth.api.getSession({ headers });
 }
 
+// biome-ignore lint/suspicious/useAwait: keeps sync throws (getAuth, getRequestHeaders) as rejections for callers
 export async function getServerSession(requestHeaders?: Headers) {
   void cleanupExpiredAuthRows();
 

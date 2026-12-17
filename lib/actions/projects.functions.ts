@@ -22,7 +22,7 @@ export const submitProjectFn = createServerFn({ method: "POST" })
     }
     return data;
   })
-  .handler(async ({ data }) => {
+  .handler(({ data }) => {
     const userId = (data.get("userId") as string | null) ?? "";
     return submitProjectAction(data, userId);
   });
@@ -38,7 +38,7 @@ export const editProjectFn = createServerFn({ method: "POST" })
     }
     return data;
   })
-  .handler(async ({ data }) => {
+  .handler(({ data }) => {
     const projectSlug = (data.get("projectSlug") as string | null) ?? "";
     return editProjectAction(projectSlug, data);
   });

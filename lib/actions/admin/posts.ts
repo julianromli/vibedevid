@@ -1,3 +1,4 @@
+import type { SQL } from "drizzle-orm";
 import {
   and,
   count,
@@ -25,6 +26,7 @@ import {
 import { requireUser } from "@/lib/server/auth";
 
 const DEFAULT_PAGE_SIZE = 20;
+const NON_TAG_SLUG_CHARS_PATTERN = /[^a-z0-9]+/gu;
 
 export interface AdminPost {
   author: {
@@ -86,7 +88,7 @@ export async function getAllPosts(
     await checkAdminAccess();
 
     const db = getDb();
-    const conditions = [];
+    const conditions: (SQL | undefined)[] = [];
 
     if (filters.status && filters.status !== "all") {
       conditions.push(eq(posts.status, filters.status));
@@ -142,13 +144,13 @@ export async function getAllPosts(
         : [];
 
     const tagsByPost = new Map<string, string[]>();
-    tagRows.forEach((row) => {
+    for (const row of tagRows) {
       const existing = tagsByPost.get(row.postId) || [];
       if (row.tagName) {
         existing.push(row.tagName);
       }
       tagsByPost.set(row.postId, existing);
-    });
+    }
 
     const formattedPosts: AdminPost[] = postRows.map((row) => {
       const mapped = toPostDto(row.post);
@@ -282,8 +284,9 @@ async function updatePostTags(postId: string, tagNames: string[]) {
   const tagIds: string[] = [];
 
   for (const tagName of tagNames) {
-    const slug = tagName.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const slug = tagName.toLowerCase().replace(NON_TAG_SLUG_CHARS_PATTERN, "-");
 
+    // biome-ignore lint/performance/noAwaitInLoops: find-or-create per tag; serial so duplicate names in one request reuse the tag created earlier
     const [existingTag] = await db
       .select({ id: postTags.id })
       .from(postTags)
@@ -406,7 +409,7 @@ export async function createTag(
     await checkAdminAccess();
 
     const db = getDb();
-    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const slug = name.toLowerCase().replace(NON_TAG_SLUG_CHARS_PATTERN, "-");
 
     try {
       const [tag] = await db

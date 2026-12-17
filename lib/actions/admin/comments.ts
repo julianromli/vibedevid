@@ -1,3 +1,4 @@
+import type { SQL } from "drizzle-orm";
 import { and, count, desc, eq, gte, inArray, lte } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth/permissions";
 import { getDb } from "@/lib/db";
@@ -54,6 +55,24 @@ async function checkAdminAccess() {
   return user;
 }
 
+function describeReportEntity(
+  entityInfo: { type: "post" | "project"; entityId: string } | undefined,
+  postMap: Map<string, string>,
+  projectMap: Map<number, string>
+): Pick<ReportedComment, "entity_type" | "entity_id" | "entity_title"> {
+  if (!entityInfo) {
+    return { entity_type: "post", entity_id: "", entity_title: "Unknown" };
+  }
+  return {
+    entity_type: entityInfo.type,
+    entity_id: entityInfo.entityId,
+    entity_title:
+      entityInfo.type === "post"
+        ? postMap.get(entityInfo.entityId) || "Unknown Post"
+        : projectMap.get(Number(entityInfo.entityId)) || "Unknown Project",
+  };
+}
+
 export async function getReportedComments(
   filters: ReportFilters = {},
   page = 1,
@@ -63,7 +82,7 @@ export async function getReportedComments(
     await checkAdminAccess();
 
     const db = getDb();
-    const conditions = [];
+    const conditions: SQL[] = [];
 
     if (filters.status && filters.status !== "all") {
       conditions.push(eq(blogReports.status, filters.status));
@@ -127,7 +146,7 @@ export async function getReportedComments(
       string,
       { type: "post" | "project"; entityId: string }
     >();
-    allComments.forEach((comment) => {
+    for (const comment of allComments) {
       if (comment.postId) {
         commentEntityMap.set(comment.id, {
           type: "post",
@@ -139,14 +158,14 @@ export async function getReportedComments(
           entityId: String(comment.projectId),
         });
       }
-    });
+    }
 
     const postIds = [
-      ...new Set(allComments.filter((c) => c.postId).map((c) => c.postId!)),
+      ...new Set(allComments.flatMap((c) => (c.postId ? [c.postId] : []))),
     ];
     const projectIds = [
       ...new Set(
-        allComments.filter((c) => c.projectId).map((c) => c.projectId!)
+        allComments.flatMap((c) => (c.projectId ? [c.projectId] : []))
       ),
     ];
 
@@ -196,18 +215,11 @@ export async function getReportedComments(
       const entityInfo = report.commentId
         ? commentEntityMap.get(report.commentId)
         : undefined;
-      let entity_type: "post" | "project" = "post";
-      let entity_id = "";
-      let entity_title = "Unknown";
-
-      if (entityInfo) {
-        entity_type = entityInfo.type;
-        entity_id = entityInfo.entityId;
-        entity_title =
-          entityInfo.type === "post"
-            ? postMap.get(entityInfo.entityId) || "Unknown Post"
-            : projectMap.get(Number(entityInfo.entityId)) || "Unknown Project";
-      }
+      const { entity_type, entity_id, entity_title } = describeReportEntity(
+        entityInfo,
+        postMap,
+        projectMap
+      );
 
       const reporter = reporterMap.get(report.id);
 
@@ -336,7 +348,12 @@ export async function takeActionOnReport(
     }
 
     if (action === "delete") {
-      const result = await adminDeleteComment(report.commentId!);
+      // A report whose comment is already gone cannot be acted on; this is
+      // the same result adminDeleteComment returns when nothing is deleted.
+      if (!report.commentId) {
+        return { success: false, error: "Comment could not be deleted" };
+      }
+      const result = await adminDeleteComment(report.commentId);
       if (!result.success) {
         return result;
       }

@@ -7,6 +7,9 @@ import { requireAdminOrModeratorUser, requireUser } from "@/lib/server/auth";
 import { insertWithUniqueSlug, slugifyTitle } from "@/lib/slug";
 import type { EventFormData } from "@/types/events";
 
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+
 async function checkAdminAccess() {
   try {
     await requireAdminOrModeratorUser();
@@ -27,11 +30,12 @@ export async function submitEvent(formData: EventFormData) {
     const user = await requireUser();
     const db = getDb();
 
+    // biome-ignore lint/suspicious/noUnnecessaryConditions: formData comes from the client; slug may be missing despite the type
     const baseSlug = formData.slug?.trim() || slugifyTitle(formData.name);
 
-    const { slug } = await insertWithUniqueSlug(baseSlug, (slug) =>
+    const { slug } = await insertWithUniqueSlug(baseSlug, (candidateSlug) =>
       db.insert(events).values({
-        slug,
+        slug: candidateSlug,
         name: formData.name,
         date: formData.date,
         time: formData.time,
@@ -61,9 +65,7 @@ export async function submitEvent(formData: EventFormData) {
   }
 }
 function isValidUUID(str: string): boolean {
-  const uuidRegex =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-  return uuidRegex.test(str);
+  return UUID_PATTERN.test(str);
 }
 
 export async function getPendingEvents() {

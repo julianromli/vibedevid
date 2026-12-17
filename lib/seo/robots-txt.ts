@@ -15,6 +15,8 @@ const EXACT_OR_DIRECTORY_PATHS = [
 ] as const;
 
 /** Already slash-bounded. These do not match a sibling path such as `/apricot`. */
+const TRAILING_SLASH_PATTERN = /\/$/u;
+
 const DIRECTORY_PATHS = ["/api/", "/auth/"] as const;
 
 function disallowLines(): string[] {
@@ -26,7 +28,7 @@ function disallowLines(): string[] {
 }
 
 export function buildRobotsTxt(origin = CANONICAL_SITE_ORIGIN): string {
-  const base = origin.replace(/\/$/, "");
+  const base = origin.replace(TRAILING_SLASH_PATTERN, "");
   return [
     "User-agent: *",
     "Allow: /",

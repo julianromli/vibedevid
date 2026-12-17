@@ -107,7 +107,7 @@ export async function getProjectBySlug(
 
   const mapped = toProjectDto(row.project);
   const projectPk = mapped.id;
-  const today = new Date().toISOString().split("T")[0];
+  const [today] = new Date().toISOString().split("T");
 
   const [likesResult, totalViewsResult, uniqueViewsResult, todayViewsResult] =
     await Promise.all([
@@ -138,11 +138,7 @@ export async function getProjectBySlug(
     description: mapped.description ?? "",
     fullDescription: mapped.description ?? "",
     image: getPrimaryProjectImage(mapped),
-    imageUrls: mapped.imageUrls?.length
-      ? mapped.imageUrls
-      : mapped.imageUrl
-        ? [mapped.imageUrl]
-        : [],
+    imageUrls: projectImageUrls(mapped),
     author: {
       name: row.authorDisplayName,
       username: row.authorUsername,
@@ -156,7 +152,7 @@ export async function getProjectBySlug(
     categoryRaw: mapped.category,
     tagline: mapped.tagline || "",
     faviconUrl: mapped.faviconUrl || "/default-favicon.svg",
-    tags: mapped.tags || [],
+    tags: mapped.tags,
     likes: likesResult[0]?.value || 0,
     views: totalViewsResult[0]?.value || 0,
     uniqueViews: uniqueViewsResult[0]?.value || 0,
@@ -188,6 +184,16 @@ export async function getOwnedProjectImageKeys(
     return [];
   }
   return row.imageKeys ?? [];
+}
+
+function projectImageUrls(project: {
+  imageUrl: string | null;
+  imageUrls: string[] | null;
+}): string[] {
+  if (project.imageUrls?.length) {
+    return project.imageUrls;
+  }
+  return project.imageUrl ? [project.imageUrl] : [];
 }
 
 const getPrimaryProjectImage = (project: {
@@ -239,7 +245,7 @@ async function getBatchLikeStatus(
       .groupBy(likes.projectId);
 
     for (const row of likeRows) {
-      if (row.projectId == null) {
+      if (row.projectId === null) {
         continue;
       }
       likesByProject.set(String(row.projectId), {
@@ -335,7 +341,7 @@ export async function fetchProjectPage(options: {
   }
 
   const db = getDb();
-  const category = options.category;
+  const { category } = options;
 
   let categoryCondition: SQL | undefined;
   if (category && category !== "all") {
@@ -429,7 +435,7 @@ export async function fetchProjectPage(options: {
     };
   });
 
-  const last = formattedProjects[formattedProjects.length - 1];
+  const last = formattedProjects.at(-1);
   const nextCursor =
     formattedProjects.length === limit && last
       ? encodeProjectCursor({

@@ -29,7 +29,7 @@ function siteLogoUrl(): string {
  */
 export function blogPostingSchema(post: PublishedPostDetail, slug: string) {
   const url = absoluteUrl(`/blog/${slug}`);
-  const author = post.author;
+  const { author } = post;
   const authorName = author?.display_name || "VibeDev ID";
   const image = post.cover_image || undefined;
   const keywords = post.tags
@@ -73,6 +73,16 @@ export function blogPostingSchema(post: PublishedPostDetail, slug: string) {
  * Event schema for an event detail page.
  * https://schema.org/Event
  */
+function eventAttendanceMode(locationType: EventDto["locationType"]): string {
+  if (locationType === "online") {
+    return "https://schema.org/OnlineEventAttendanceMode";
+  }
+  if (locationType === "offline") {
+    return "https://schema.org/OfflineEventAttendanceMode";
+  }
+  return "https://schema.org/MixedEventAttendanceMode";
+}
+
 function eventLocation(event: EventDto) {
   if (event.locationType === "online") {
     if (!event.registrationUrl) {
@@ -113,12 +123,7 @@ export function eventSchema(event: EventDto) {
     startDate: startISO,
     endDate: endISO || undefined,
     eventStatus: "https://schema.org/EventScheduled",
-    eventAttendanceMode:
-      event.locationType === "online"
-        ? "https://schema.org/OnlineEventAttendanceMode"
-        : event.locationType === "offline"
-          ? "https://schema.org/OfflineEventAttendanceMode"
-          : "https://schema.org/MixedEventAttendanceMode",
+    eventAttendanceMode: eventAttendanceMode(event.locationType),
     image,
     location: eventLocation(event),
     organizer: {
@@ -184,7 +189,7 @@ export function softwareApplicationSchema(project: ProjectDetail) {
   const url = absoluteUrl(`/project/${project.slug}`);
   const image = project.image || project.faviconUrl || undefined;
   const description = project.tagline || project.description || undefined;
-  const author = project.author;
+  const { author } = project;
 
   return {
     "@context": "https://schema.org",

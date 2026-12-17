@@ -2,7 +2,10 @@ import { isReservedUsername } from "@/lib/reserved-profile-slugs";
 
 export const USERNAME_MIN_LENGTH = 3;
 export const USERNAME_MAX_LENGTH = 30;
-export const USERNAME_PATTERN = /^[a-z0-9_]{3,30}$/;
+export const USERNAME_PATTERN = /^[a-z0-9_]{3,30}$/u;
+const USERNAME_CHARS_PATTERN = /^[a-z0-9_]+$/u;
+const INVALID_USERNAME_CHARS_PATTERN = /[^a-z0-9_]+/gu;
+const EDGE_UNDERSCORES_PATTERN = /^_+|_+$/gu;
 
 export type UsernameError =
   "required" | "too_short" | "too_long" | "invalid_chars" | "reserved";
@@ -20,7 +23,7 @@ export function validateUsername(input: string): UsernameValidation {
   if (!username) {
     return { ok: false, error: "required" };
   }
-  if (!/^[a-z0-9_]+$/.test(username)) {
+  if (!USERNAME_CHARS_PATTERN.test(username)) {
     return { ok: false, error: "invalid_chars" };
   }
   if (username.length < USERNAME_MIN_LENGTH) {
@@ -40,8 +43,8 @@ export function suggestUsername(email: string): string {
   const local = email.split("@")[0] ?? "";
   let base = local
     .toLowerCase()
-    .replace(/[^a-z0-9_]+/g, "_")
-    .replace(/^_+|_+$/g, "")
+    .replace(INVALID_USERNAME_CHARS_PATTERN, "_")
+    .replace(EDGE_UNDERSCORES_PATTERN, "")
     .slice(0, USERNAME_MAX_LENGTH);
 
   if (!base) {
@@ -68,21 +71,21 @@ export function usernameCandidates(
   seed = Math.random
 ): string[] {
   let base = normalizeUsername(input)
-    .replace(/[^a-z0-9_]+/g, "_")
-    .replace(/^_+|_+$/g, "");
+    .replace(INVALID_USERNAME_CHARS_PATTERN, "_")
+    .replace(EDGE_UNDERSCORES_PATTERN, "");
   if (!base) {
     base = "vibe";
   }
-  const fit = (suffix: string) =>
+  const fitSuffix = (suffix: string) =>
     `${base.slice(0, USERNAME_MAX_LENGTH - suffix.length)}${suffix}`;
   const digits = () => String(Math.floor(seed() * 900) + 100);
 
   const candidates = [
-    fit("_dev"),
-    fit(digits()),
-    fit(`_${digits()}`),
-    fit("_id"),
-    fit(digits()),
+    fitSuffix("_dev"),
+    fitSuffix(digits()),
+    fitSuffix(`_${digits()}`),
+    fitSuffix("_id"),
+    fitSuffix(digits()),
   ];
   const seen = new Set<string>();
   return candidates.filter((name) => {

@@ -1,4 +1,4 @@
-const URL_SCHEME_PATTERN = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
+const URL_SCHEME_PATTERN = /^[a-zA-Z][a-zA-Z0-9+.-]*:/u;
 
 function isLikelyBareWebsiteHost(hostname: string): boolean {
   const normalizedHostname = hostname.trim().toLowerCase();

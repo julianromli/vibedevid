@@ -8,6 +8,8 @@
  * origin. Production requests never trust preview origins, and a preview never
  * trusts another preview.
  */
+const DNS_LABEL_PATTERN = /^[a-z0-9-]+$/u;
+
 export function previewTrustedOrigins(
   request: Request | undefined,
   hostSuffix: string
@@ -28,7 +30,7 @@ export function previewTrustedOrigins(
 
   // Exactly one DNS label in front of the suffix.
   const label = url.hostname.slice(0, -hostSuffix.length);
-  if (!/^[a-z0-9-]+$/.test(label)) {
+  if (!DNS_LABEL_PATTERN.test(label)) {
     return [];
   }
 

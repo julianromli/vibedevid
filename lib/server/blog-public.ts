@@ -59,11 +59,19 @@ export interface PublishedPostAuthor {
   username: string;
 }
 
+/** Post content as stored (TipTap JSON or legacy string); anything else is empty. */
+function postContentOrEmpty(content: unknown): string | object {
+  if (typeof content === "object" && content !== null) {
+    return content;
+  }
+  return typeof content === "string" ? content : "";
+}
+
 /**
  * Fetch tag names for one or more posts. Single source for the nested
  * `post_tags` wire shape consumed by both the list and the detail read.
  */
-async function fetchTagsByPostIds(postIds: string[]) {
+function fetchTagsByPostIds(postIds: string[]) {
   const db = getDb();
   return db
     .select({
@@ -108,12 +116,7 @@ export async function fetchPostDetailBySlug(
     id: mappedPost.id,
     title: mappedPost.title,
     slug: mappedPost.slug,
-    content:
-      typeof mappedPost.content === "object" && mappedPost.content !== null
-        ? mappedPost.content
-        : typeof mappedPost.content === "string"
-          ? mappedPost.content
-          : "",
+    content: postContentOrEmpty(mappedPost.content),
     excerpt: mappedPost.excerpt,
     cover_image: mappedPost.coverImage,
     author_id: mappedPost.authorId,

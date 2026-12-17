@@ -18,7 +18,8 @@ export function isDashboardTabValue(
   value: string | null | undefined
 ): value is DashboardTabValue {
   return (
-    value != null && (DASHBOARD_TAB_VALUES as readonly string[]).includes(value)
+    typeof value === "string" &&
+    (DASHBOARD_TAB_VALUES as readonly string[]).includes(value)
   );
 }
 

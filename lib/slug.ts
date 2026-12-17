@@ -1,13 +1,19 @@
 // Pure slug helpers. No DB imports: client code imports this module.
 
+const NON_SLUG_CHARS_PATTERN = /[^a-z0-9\s]/gu;
+const WHITESPACE_PATTERN = /\s+/gu;
+const EDGE_HYPHENS_PATTERN = /^-+|-+$/gu;
+const TRAILING_HYPHENS_PATTERN = /-+$/gu;
+const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+
 export function slugifyTitle(input: string, maxLen = 80): string {
   let base = input.trim().toLowerCase();
-  base = base.replace(/[^a-z0-9\s]/g, "");
-  base = base.replace(/\s+/g, "-");
-  base = base.replace(/^-+|-+$/g, "");
+  base = base.replace(NON_SLUG_CHARS_PATTERN, "");
+  base = base.replace(WHITESPACE_PATTERN, "-");
+  base = base.replace(EDGE_HYPHENS_PATTERN, "");
 
   if (base.length > maxLen) {
-    base = base.slice(0, maxLen).replace(/-+$/g, "");
+    base = base.slice(0, maxLen).replace(TRAILING_HYPHENS_PATTERN, "");
   }
 
   return base || "project";
@@ -40,10 +46,11 @@ export async function insertWithUniqueSlug<T>(
   const maxAttempts = options.maxAttempts ?? 100;
   const isSlugConflict = options.isSlugConflict ?? isPgUniqueViolation;
 
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     const slug = attempt === 1 ? baseSlug : `${baseSlug}-${attempt}`;
 
     try {
+      // biome-ignore lint/performance/noAwaitInLoops: slug candidates are tried one at a time; the next is only needed if this insert conflicts
       return { slug, result: await insert(slug) };
     } catch (error) {
       if (!isSlugConflict(error) || attempt === maxAttempts) {
@@ -56,6 +63,5 @@ export async function insertWithUniqueSlug<T>(
 }
 
 export function isValidSlug(slug: string): boolean {
-  const slugRegex = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-  return slugRegex.test(slug) && slug.length > 0 && slug.length <= 100;
+  return SLUG_PATTERN.test(slug) && slug.length > 0 && slug.length <= 100;
 }

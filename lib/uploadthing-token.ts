@@ -5,7 +5,7 @@ export function isUploadthingTokenShape(token: string): boolean {
   }
 
   try {
-    const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+    const normalized = value.replace(/-/gu, "+").replace(/_/gu, "/");
     const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
     const json = JSON.parse(globalThis.atob(padded)) as {
       apiKey?: unknown;

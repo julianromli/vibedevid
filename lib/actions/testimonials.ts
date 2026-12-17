@@ -21,7 +21,7 @@ import {
 } from "@/lib/uploadthing";
 
 const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 
 export interface AdminTestimonial {
   approvedAt: string | null;
@@ -88,7 +88,7 @@ export async function hashClientIp(ip: string): Promise<string> {
 
 export function getClientIp(): string {
   try {
-    const headers = getRequest().headers;
+    const { headers } = getRequest();
     return (
       headers.get("cf-connecting-ip") ||
       headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
@@ -193,7 +193,7 @@ function formString(formData: FormData, key: string): string {
   return typeof value === "string" ? value : "";
 }
 
-export async function submitTestimonialFromFormData(
+export function submitTestimonialFromFormData(
   formData: FormData
 ): Promise<SubmitTestimonialResult> {
   const avatar = formData.get("avatar");
@@ -274,14 +274,14 @@ async function setTestimonialStatus(
   }
 }
 
-export async function approveTestimonial(testimonialId: string) {
+export function approveTestimonial(testimonialId: string) {
   return setTestimonialStatus(testimonialId, "approved");
 }
 
-export async function rejectTestimonial(testimonialId: string) {
+export function rejectTestimonial(testimonialId: string) {
   return setTestimonialStatus(testimonialId, "rejected");
 }
 
-export async function unpublishTestimonial(testimonialId: string) {
+export function unpublishTestimonial(testimonialId: string) {
   return setTestimonialStatus(testimonialId, "rejected");
 }

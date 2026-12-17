@@ -3,6 +3,10 @@ import { LOCALE_COOKIE_MAX_AGE, LOCALE_COOKIE_NAME } from "@/lib/locale";
 
 const DEFAULT_PRODUCTION_SITE_URL = "https://vibedeveloper.id";
 const DEFAULT_DEVELOPMENT_SITE_URL = "http://localhost:3000";
+const URL_SCHEME_PATTERN = /^[a-zA-Z][a-zA-Z0-9+.-]*:/u;
+const TRAILING_DOTS_PATTERN = /\.+$/u;
+const TRAILING_SLASH_PATTERN = /\/$/u;
+const TRAILING_SLASHES_PATTERN = /\/+$/u;
 
 /** Apex host Google should index. No `www`, no legacy `vibedevid.com`. */
 export const CANONICAL_SITE_HOST = "vibedeveloper.id";
@@ -57,7 +61,7 @@ function normalizeUrl(input: string | undefined | null): URL | null {
   }
 
   // Vercel commonly provides host-only env vars (no scheme)
-  const withScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)
+  const withScheme = URL_SCHEME_PATTERN.test(trimmed)
     ? trimmed
     : `https://${trimmed}`;
 
@@ -74,7 +78,7 @@ function normalizeUrl(input: string | undefined | null): URL | null {
 
 /** Lowercase host and strip a DNS trailing-dot FQDN (`vibedevid.com.`). */
 export function normalizeHostname(hostname: string): string {
-  return hostname.trim().toLowerCase().replace(/\.+$/, "");
+  return hostname.trim().toLowerCase().replace(TRAILING_DOTS_PATTERN, "");
 }
 
 function toCanonicalOrigin(url: URL): URL {
@@ -88,7 +92,7 @@ function toCanonicalOrigin(url: URL): URL {
 }
 
 function originString(url: URL): string {
-  return url.toString().replace(/\/$/, "");
+  return url.toString().replace(TRAILING_SLASH_PATTERN, "");
 }
 
 function isDevelopmentRuntime(): boolean {
@@ -173,7 +177,7 @@ export function canonicalizePublicPath(pathname: string): {
   }
 
   if (path.length > 1 && path.endsWith("/")) {
-    path = path.replace(/\/+$/, "") || "/";
+    path = path.replace(TRAILING_SLASHES_PATTERN, "") || "/";
   }
 
   const alias = PATH_ALIASES[path];
@@ -266,7 +270,10 @@ export function canonicalHostRedirectResponse(
 
   const method = request.method.toUpperCase();
   const isRead = method === "GET" || method === "HEAD";
-  const status = target.permanent ? (isRead ? 301 : 308) : 302;
+  let status = 302;
+  if (target.permanent) {
+    status = isRead ? 301 : 308;
+  }
   // A shared cache must not store a response that sets a cookie.
   const cacheControl =
     target.locale === "en" ? "private, no-store" : "public, max-age=3600";

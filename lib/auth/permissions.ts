@@ -3,7 +3,7 @@ import { getDb } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { USER_ROLE } from "./roles";
 
-export { USER_ROLE };
+export { USER_ROLE } from "./roles";
 
 export function isAdminOrModerator(role: number | null | undefined): boolean {
   return role === USER_ROLE.ADMIN || role === USER_ROLE.MODERATOR;

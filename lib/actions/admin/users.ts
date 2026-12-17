@@ -1,3 +1,4 @@
+import type { SQL } from "drizzle-orm";
 import { and, count, desc, eq, ilike, inArray, isNull, or } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth/permissions";
 import { getDb } from "@/lib/db";
@@ -57,6 +58,47 @@ async function checkAdminAccess() {
   return user;
 }
 
+function buildUserFilterConditions(filters: UserFilters): (SQL | undefined)[] {
+  const conditions: (SQL | undefined)[] = [];
+
+  if (filters.role && filters.role !== "all") {
+    const roleMap: Record<string, number> = {
+      admin: ROLES.ADMIN,
+      moderator: ROLES.MODERATOR,
+      user: ROLES.USER,
+    };
+    conditions.push(eq(users.role, roleMap[filters.role]));
+  }
+
+  if (filters.status === "suspended") {
+    conditions.push(eq(users.isSuspended, true));
+  } else if (filters.status === "active") {
+    conditions.push(
+      or(eq(users.isSuspended, false), isNull(users.isSuspended))
+    );
+  }
+
+  if (filters.search) {
+    const pattern = containsPattern(filters.search);
+    conditions.push(
+      or(ilike(users.username, pattern), ilike(users.displayName, pattern))
+    );
+  }
+
+  return conditions;
+}
+
+/** Counts rows per user id; rows without a user id are skipped. */
+function countByUserId(userIds: (string | null)[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const userId of userIds) {
+    if (userId) {
+      counts[userId] = (counts[userId] || 0) + 1;
+    }
+  }
+  return counts;
+}
+
 export async function getAllUsers(
   filters: UserFilters = {},
   page = 1,
@@ -66,32 +108,7 @@ export async function getAllUsers(
     await checkAdminAccess();
 
     const db = getDb();
-    const conditions = [];
-
-    if (filters.role && filters.role !== "all") {
-      const roleMap: Record<string, number> = {
-        admin: ROLES.ADMIN,
-        moderator: ROLES.MODERATOR,
-        user: ROLES.USER,
-      };
-      conditions.push(eq(users.role, roleMap[filters.role]));
-    }
-
-    if (filters.status === "suspended") {
-      conditions.push(eq(users.isSuspended, true));
-    } else if (filters.status === "active") {
-      conditions.push(
-        or(eq(users.isSuspended, false), isNull(users.isSuspended))
-      );
-    }
-
-    if (filters.search) {
-      const pattern = containsPattern(filters.search);
-      conditions.push(
-        or(ilike(users.username, pattern), ilike(users.displayName, pattern))
-      );
-    }
-
+    const conditions = buildUserFilterConditions(filters);
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
     const offset = (page - 1) * pageSize;
 
@@ -142,37 +159,15 @@ export async function getAllUsers(
           : Promise.resolve([]),
       ]);
 
-    const projectsCount: Record<string, number> = {};
-    const postsCount: Record<string, number> = {};
-    const commentsCount: Record<string, number> = {};
-    const likesCount: Record<string, number> = {};
-
-    projectRows.forEach((project) => {
-      projectsCount[project.authorId] =
-        (projectsCount[project.authorId] || 0) + 1;
-    });
-
-    postRows.forEach((post) => {
-      postsCount[post.authorId] = (postsCount[post.authorId] || 0) + 1;
-    });
-
-    commentRows.forEach((comment) => {
-      if (comment.userId) {
-        commentsCount[comment.userId] =
-          (commentsCount[comment.userId] || 0) + 1;
-      }
-    });
-
-    likeRows.forEach((like) => {
-      if (like.userId) {
-        likesCount[like.userId] = (likesCount[like.userId] || 0) + 1;
-      }
-    });
+    const projectsCount = countByUserId(projectRows.map((p) => p.authorId));
+    const postsCount = countByUserId(postRows.map((p) => p.authorId));
+    const commentsCount = countByUserId(commentRows.map((c) => c.userId));
+    const likesCount = countByUserId(likeRows.map((l) => l.userId));
 
     const emailMap: Record<string, string> = {};
-    authRows.forEach((authRow) => {
+    for (const authRow of authRows) {
       emailMap[authRow.id] = authRow.email || "";
-    });
+    }
 
     const formattedUsers: AdminUser[] = userRows.map((row) => {
       const mapped = toUserProfile(row);

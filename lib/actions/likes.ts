@@ -37,7 +37,7 @@ export const getProjectLikeStatusFn = createServerFn({ method: "GET" })
 
     try {
       const projectId = await resolveProjectId(projectIdentifier);
-      if (projectId == null) {
+      if (projectId === null) {
         return { totalLikes: 0, isLiked: false, error: "Project not found" };
       }
 
@@ -90,7 +90,7 @@ export const toggleLikeFn = createServerFn({ method: "POST" })
 
     try {
       const projectId = await resolveProjectId(projectIdentifier);
-      if (projectId == null) {
+      if (projectId === null) {
         return { error: "Project not found" };
       }
 

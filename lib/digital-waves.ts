@@ -280,7 +280,7 @@ export function createDigitalWaves(
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
     ctx.font = `${(options.fontSize || 12.5) * atlasRatio}px ${options.fontFamily || "Digital Mono, ui-monospace, Menlo, Consolas, monospace"}`;
-    for (let i = 0; i < CHARS.length; i++) {
+    for (let i = 0; i < CHARS.length; i += 1) {
       ctx.fillText(
         CHARS[i],
         ((i % 16) + 0.5) * tw,
@@ -566,9 +566,9 @@ export function createDigitalWaves(
       canvas.removeEventListener("pointerdown", pointer);
       canvas.removeEventListener("webglcontextlost", onLost);
       canvas.removeEventListener("webglcontextrestored", onRestored);
-      programs.forEach((p) => {
+      for (const p of programs) {
         gl.deleteProgram(p);
-      });
+      }
       gl.deleteTexture(resources.texture);
       gl.deleteTexture(resources.atlas);
       gl.deleteFramebuffer(resources.framebuffer);

@@ -4,6 +4,11 @@
 
 const DEFAULT_FAVICON = "/default-favicon.svg";
 
+const DIGITS_ONLY_PATTERN = /^\d+$/u;
+const LINK_LOCAL_IPV6_PATTERN = /^fe[89ab]/u;
+const IPV6_BRACKETS_PATTERN = /^\[|\]$/gu;
+const DOT_PATTERN = /\./gu;
+
 const BLOCKED_HOST_NAMES = new Set([
   "localhost",
   "metadata.google.internal",
@@ -12,7 +17,7 @@ const BLOCKED_HOST_NAMES = new Set([
 ]);
 
 function parseIpv4Octet(part: string): number | null {
-  if (!/^\d+$/.test(part)) {
+  if (!DIGITS_ONLY_PATTERN.test(part)) {
     return null;
   }
   const value =
@@ -48,12 +53,15 @@ function isBlockedIpv4(first: number, second: number): boolean {
 }
 
 function isBlockedIpv4Literal(host: string): boolean {
-  if (/^\d+$/.test(host)) {
+  if (DIGITS_ONLY_PATTERN.test(host)) {
     const value = Number(host);
     if (!Number.isSafeInteger(value) || value < 0 || value > 0xff_ff_ff_ff) {
       return true;
     }
-    return isBlockedIpv4((value >>> 24) & 255, (value >>> 16) & 255);
+    return isBlockedIpv4(
+      Math.floor(value / 16_777_216) % 256,
+      Math.floor(value / 65_536) % 256
+    );
   }
 
   const parts = host.split(".");
@@ -61,7 +69,7 @@ function isBlockedIpv4Literal(host: string): boolean {
     return false;
   }
   const octets = parts.map(parseIpv4Octet);
-  if (octets.some((octet) => octet == null)) {
+  if (octets.some((octet) => octet === null)) {
     return true;
   }
   return isBlockedIpv4(octets[0] as number, octets[1] as number);
@@ -77,7 +85,7 @@ function isBlockedIpv6(host: string): boolean {
   if (host.startsWith("fc") || host.startsWith("fd")) {
     return true;
   }
-  if (/^fe[89ab]/.test(host)) {
+  if (LINK_LOCAL_IPV6_PATTERN.test(host)) {
     return true;
   }
   if (host.startsWith("::ffff:")) {
@@ -93,10 +101,7 @@ function isBlockedIpv6(host: string): boolean {
  * do not offer a stable resolver.
  */
 export function isBlockedHostname(hostname: string): boolean {
-  const host = hostname
-    .trim()
-    .toLowerCase()
-    .replace(/^\[|\]$/g, "");
+  const host = hostname.trim().toLowerCase().replace(IPV6_BRACKETS_PATTERN, "");
   if (!host) {
     return true;
   }
@@ -151,7 +156,7 @@ function isValidUrl(url: string): boolean {
     }
 
     // Hostname should not be just numbers (invalid domain)
-    if (/^\d+$/.test(urlObj.hostname.replace(/\./g, ""))) {
+    if (DIGITS_ONLY_PATTERN.test(urlObj.hostname.replace(DOT_PATTERN, ""))) {
       return false;
     }
 
@@ -212,6 +217,7 @@ async function _fetchFaviconWithTimeout(websiteUrl: string): Promise<string> {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 2000); // 2 second timeout per request
 
+      // biome-ignore lint/performance/noAwaitInLoops: paths are probed in priority order and the first hit wins
       const response = await fetch(faviconUrl, {
         method: "HEAD",
         redirect: "manual",

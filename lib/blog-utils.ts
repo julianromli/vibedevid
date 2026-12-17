@@ -105,7 +105,6 @@ export function contentToHtmlRecursive(node: any): string {
           : "";
 
       if (!src) {
-        // biome-ignore lint/suspicious/noConsole: intentional production diagnostic for malformed image nodes
         console.warn(
           "[BlogUtils] Image node missing src. Node:",
           JSON.stringify(node)
@@ -137,8 +136,7 @@ export function contentToHtmlRecursive(node: any): string {
     case "text": {
       let html = node.text ?? "";
       if (node.marks) {
-        // biome-ignore lint/suspicious/noExplicitAny: recursive TipTap mark types are dynamic
-        node.marks.forEach((mark: any) => {
+        for (const mark of node.marks) {
           switch (mark.type) {
             case "bold":
               html = `<strong>${html}</strong>`;
@@ -155,8 +153,10 @@ export function contentToHtmlRecursive(node: any): string {
             case "strike":
               html = `<s>${html}</s>`;
               break;
+            default:
+              break;
           }
-        });
+        }
       }
       return html;
     }

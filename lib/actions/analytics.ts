@@ -81,12 +81,23 @@ function buildDateRange(days: number) {
 
 function initDateMap(days: number, startDate: Date) {
   const dateMap = new Map<string, number>();
-  for (let i = 0; i < days; i++) {
+  for (let i = 0; i < days; i += 1) {
     const date = new Date(startDate);
     date.setDate(date.getDate() + i);
     dateMap.set(date.toISOString().split("T")[0], 0);
   }
   return dateMap;
+}
+
+function countByDateKey(dateMap: Map<string, number>, dates: (Date | null)[]) {
+  for (const date of dates) {
+    if (date) {
+      const [key] = date.toISOString().split("T");
+      if (dateMap.has(key)) {
+        dateMap.set(key, (dateMap.get(key) || 0) + 1);
+      }
+    }
+  }
 }
 
 async function checkAdminAccess() {
@@ -104,7 +115,7 @@ export async function getPlatformStats(): Promise<{
     await checkAdminAccess();
 
     const db = getDb();
-    const today = new Date().toISOString().split("T")[0];
+    const [today] = new Date().toISOString().split("T");
     const todayStart = new Date(today);
 
     const [
@@ -206,17 +217,17 @@ export async function getMostViewedProjects(limit = 10): Promise<{
     const viewsCount: Record<number, number> = {};
     const likesCount: Record<number, number> = {};
 
-    viewRows.forEach((view) => {
+    for (const view of viewRows) {
       if (view.projectId) {
         viewsCount[view.projectId] = (viewsCount[view.projectId] || 0) + 1;
       }
-    });
+    }
 
-    likeRows.forEach((like) => {
+    for (const like of likeRows) {
       if (like.projectId) {
         likesCount[like.projectId] = (likesCount[like.projectId] || 0) + 1;
       }
-    });
+    }
 
     const formattedProjects: TrendingItem[] = projectRows.map((project) => ({
       id: project.id,
@@ -277,11 +288,11 @@ export async function getMostViewedPosts(limit = 10): Promise<{
         : [];
 
     const likesCount: Record<string, number> = {};
-    likeRows.forEach((like) => {
+    for (const like of likeRows) {
       if (like.postId) {
         likesCount[like.postId] = (likesCount[like.postId] || 0) + 1;
       }
-    });
+    }
 
     const formattedPosts: TrendingItem[] = postRows.map((post) => ({
       id: post.id,
@@ -336,32 +347,20 @@ export async function getContentGrowthTimeSeries(days = 30): Promise<{
     const projectsByDate = initDateMap(rangeDays, startDate);
     const postsByDate = initDateMap(rangeDays, startDate);
 
-    usersResult.forEach((row) => {
-      if (row.joinedAt) {
-        const key = row.joinedAt.toISOString().split("T")[0];
-        if (usersByDate.has(key)) {
-          usersByDate.set(key, (usersByDate.get(key) || 0) + 1);
-        }
-      }
-    });
+    countByDateKey(
+      usersByDate,
+      usersResult.map((row) => row.joinedAt)
+    );
 
-    projectsResult.forEach((row) => {
-      if (row.createdAt) {
-        const key = row.createdAt.toISOString().split("T")[0];
-        if (projectsByDate.has(key)) {
-          projectsByDate.set(key, (projectsByDate.get(key) || 0) + 1);
-        }
-      }
-    });
+    countByDateKey(
+      projectsByDate,
+      projectsResult.map((row) => row.createdAt)
+    );
 
-    postsResult.forEach((row) => {
-      if (row.createdAt) {
-        const key = row.createdAt.toISOString().split("T")[0];
-        if (postsByDate.has(key)) {
-          postsByDate.set(key, (postsByDate.get(key) || 0) + 1);
-        }
-      }
-    });
+    countByDateKey(
+      postsByDate,
+      postsResult.map((row) => row.createdAt)
+    );
 
     const dates = Array.from(usersByDate.keys()).sort();
     const data: ContentGrowthPoint[] = dates
@@ -440,15 +439,15 @@ export async function getUsersByRole(): Promise<{
     const data = await db.select({ role: users.role }).from(users);
 
     const counts = { admin: 0, moderator: 0, user: 0 };
-    data.forEach((row) => {
+    for (const row of data) {
       if (row.role === 0) {
-        counts.admin++;
+        counts.admin += 1;
       } else if (row.role === 1) {
-        counts.moderator++;
+        counts.moderator += 1;
       } else {
-        counts.user++;
+        counts.user += 1;
       }
-    });
+    }
 
     return {
       success: true,
@@ -646,8 +645,8 @@ export async function getAnalyticsTimeSeries(days = 30): Promise<{
     const endDate = new Date();
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - days);
-    const startDateKey = startDate.toISOString().split("T")[0];
-    const endDateKey = endDate.toISOString().split("T")[0];
+    const [startDateKey] = startDate.toISOString().split("T");
+    const [endDateKey] = endDate.toISOString().split("T");
 
     const [viewRows, likeRows, commentRows] = await Promise.all([
       db
@@ -674,50 +673,50 @@ export async function getAnalyticsTimeSeries(days = 30): Promise<{
       { views: number; likes: number; comments: number }
     >();
 
-    for (let i = 0; i < days; i++) {
+    for (let i = 0; i < days; i += 1) {
       const date = new Date(startDate);
       date.setDate(date.getDate() + i);
-      const dateStr = date.toISOString().split("T")[0];
+      const [dateStr] = date.toISOString().split("T");
       dateMap.set(dateStr, { views: 0, likes: 0, comments: 0 });
     }
 
-    viewRows.forEach((view) => {
+    for (const view of viewRows) {
       if (view.viewDate) {
         const current = dateMap.get(view.viewDate) || {
           views: 0,
           likes: 0,
           comments: 0,
         };
-        current.views++;
+        current.views += 1;
         dateMap.set(view.viewDate, current);
       }
-    });
+    }
 
-    likeRows.forEach((like) => {
+    for (const like of likeRows) {
       if (like.createdAt) {
-        const dateStr = like.createdAt.toISOString().split("T")[0];
+        const [dateStr] = like.createdAt.toISOString().split("T");
         const current = dateMap.get(dateStr) || {
           views: 0,
           likes: 0,
           comments: 0,
         };
-        current.likes++;
+        current.likes += 1;
         dateMap.set(dateStr, current);
       }
-    });
+    }
 
-    commentRows.forEach((comment) => {
+    for (const comment of commentRows) {
       if (comment.createdAt) {
-        const dateStr = comment.createdAt.toISOString().split("T")[0];
+        const [dateStr] = comment.createdAt.toISOString().split("T");
         const current = dateMap.get(dateStr) || {
           views: 0,
           likes: 0,
           comments: 0,
         };
-        current.comments++;
+        current.comments += 1;
         dateMap.set(dateStr, current);
       }
-    });
+    }
 
     const sortedDates = Array.from(dateMap.entries()).sort((a, b) =>
       a[0].localeCompare(b[0])

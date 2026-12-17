@@ -69,7 +69,7 @@ function getUfsUrl(file: unknown): string | undefined {
   if (!file || typeof file !== "object") {
     return undefined;
   }
-  const ufsUrl = (file as Record<string, unknown>).ufsUrl;
+  const { ufsUrl } = file as Record<string, unknown>;
   return typeof ufsUrl === "string" ? ufsUrl : undefined;
 }
 
@@ -187,7 +187,7 @@ export const ourFileRouter = {
       const userId = await requireAuthenticatedUserId();
       return { userId };
     })
-    .onUploadComplete(async ({ metadata, file }) => {
+    .onUploadComplete(({ metadata, file }) => {
       const ufsUrl = getUfsUrl(file);
       const url = ufsUrl ?? file.url;
 
@@ -206,7 +206,7 @@ export const ourFileRouter = {
       const userId = await requireAuthenticatedUserId();
       return { userId };
     })
-    .onUploadComplete(async ({ metadata, file }) => {
+    .onUploadComplete(({ metadata, file }) => {
       const ufsUrl = getUfsUrl(file);
       const url = ufsUrl ?? file.url;
       return {

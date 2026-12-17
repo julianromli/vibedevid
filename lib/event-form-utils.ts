@@ -1,5 +1,7 @@
 import type { EventFormData } from "@/types/events";
 
+const HTTP_URL_PATTERN = /^https?:\/\/.+/u;
+
 export interface ValidationResult {
   errors: Record<string, string>;
   isValid: boolean;
@@ -20,10 +22,10 @@ export function generateEventSlug(name: string): string {
   return name
     .toLowerCase()
     .trim()
-    .replace(/[^\w\s-]/g, "") // Remove special characters except spaces and hyphens
-    .replace(/\s+/g, "-") // Replace spaces with hyphens
-    .replace(/-+/g, "-") // Replace consecutive hyphens with single hyphen
-    .replace(/^-+|-+$/g, ""); // Remove leading/trailing hyphens
+    .replace(/[^\w\s-]/gu, "") // Remove special characters except spaces and hyphens
+    .replace(/\s+/gu, "-") // Replace spaces with hyphens
+    .replace(/-+/gu, "-") // Replace consecutive hyphens with single hyphen
+    .replace(/^-+|-+$/gu, ""); // Remove leading/trailing hyphens
 }
 
 /**
@@ -33,7 +35,7 @@ export function validateURL(url: string): boolean {
   if (!url || typeof url !== "string") {
     return false;
   }
-  return /^https?:\/\/.+/.test(url);
+  return HTTP_URL_PATTERN.test(url);
 }
 
 /**

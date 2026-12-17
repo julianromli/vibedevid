@@ -15,6 +15,9 @@ import { users } from "@/lib/db/schema";
 import { LOCALE_COOKIE_MAX_AGE, LOCALE_COOKIE_NAME } from "@/lib/locale";
 import { canonicalHostRedirectResponse } from "@/lib/seo/site-url";
 
+const STATIC_ASSET_EXTENSION_PATTERN =
+  /\.(?:svg|png|jpg|jpeg|gif|webp|ico|js|css|woff2?|map|txt|xml|json)$/iu;
+
 interface CookieRecord {
   name: string;
   options?: CookieSerializeOptions;
@@ -64,6 +67,12 @@ function createRedirectResponse(url: URL, cookies: CookieRecord[]): Response {
     appendSetCookie(headers, cookie);
   }
   return new Response(null, { status: 302, headers });
+}
+
+function onboardingPathFor(target: string): string {
+  return target === "/"
+    ? ONBOARDING_PATH
+    : `${ONBOARDING_PATH}?redirectTo=${encodeURIComponent(target)}`;
 }
 
 function localeCookie(locale: string): CookieRecord {
@@ -121,9 +130,7 @@ export function shouldSkipRequestMiddleware(pathname: string): boolean {
     return true;
   }
 
-  return /\.(?:svg|png|jpg|jpeg|gif|webp|ico|js|css|woff2?|map|txt|xml|json)$/i.test(
-    pathname
-  );
+  return STATIC_ASSET_EXTENSION_PATTERN.test(pathname);
 }
 
 /**
@@ -138,18 +145,18 @@ export function shouldSkipRequestMiddleware(pathname: string): boolean {
  * No manual Set-Cookie merging needed — that was the source of the duplicate
  * cookie bug that caused sessions to be lost on refresh.
  */
-export async function applyLocaleMiddleware(
+export function applyLocaleMiddleware(
   request: Request,
   pathname: string
 ): Promise<Response | { localeCookies: CookieRecord[]; pathname: string }> {
   if (pathname === "/") {
-    return { localeCookies: [localeCookie("id")], pathname };
+    return Promise.resolve({ localeCookies: [localeCookie("id")], pathname });
   }
 
-  return {
+  return Promise.resolve({
     localeCookies: [localeCookie(getLocaleFromRequest(request, pathname))],
     pathname,
-  };
+  });
 }
 
 async function isUsernameClaimed(userId: string): Promise<boolean> {
@@ -190,11 +197,7 @@ export async function applyAuthMiddleware(
       const target = getSafeRedirectPath(
         requestUrl.searchParams.get("redirectTo")
       );
-      const destination = usernameClaimed
-        ? target
-        : target === "/"
-          ? ONBOARDING_PATH
-          : `${ONBOARDING_PATH}?redirectTo=${encodeURIComponent(target)}`;
+      const destination = usernameClaimed ? target : onboardingPathFor(target);
       return createRedirectResponse(
         new URL(destination, requestUrl.origin),
         pendingCookies

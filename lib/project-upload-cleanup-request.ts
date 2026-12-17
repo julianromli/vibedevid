@@ -19,12 +19,13 @@ export async function handleUploadCleanupRequest(
 
   let keys: string[];
   try {
-    keys = bodySchema.parse(await request.json()).keys;
+    ({ keys } = bodySchema.parse(await request.json()));
   } catch {
     return Response.json({ error: "Invalid request body" }, { status: 400 });
   }
 
   for (const key of new Set(keys)) {
+    // biome-ignore lint/performance/noAwaitInLoops: serial on purpose; each cleanup hits the DB and Uploadthing, keep connection use bounded
     await cleanup(key).catch(() => undefined);
   }
   return Response.json({ ok: true });

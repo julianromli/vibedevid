@@ -126,6 +126,56 @@ function existingKeyFor(
   return urls.length === keys.length ? (keys[index] ?? "").trim() : "";
 }
 
+/** A ledger upload this user submitted for `url`, unattached or on this project. */
+function findClaimableUpload(
+  input: AlignProjectImagesInput,
+  url: string,
+  submittedKeys: Set<string>
+): KnownProjectUpload | undefined {
+  return input.knownUploads.find(
+    (row) =>
+      (row.url === url || isUploadthingUrlForKey(url, row.key)) &&
+      row.userId === input.actorUserId &&
+      submittedKeys.has(row.key) &&
+      (row.projectId === null || row.projectId === input.projectId)
+  );
+}
+
+/**
+ * The URL and key to store for one submitted screenshot, or null when the
+ * server cannot explain it. A null key means the image is stored without one.
+ */
+function resolveSubmittedImage(
+  input: AlignProjectImagesInput,
+  url: string,
+  submittedKeys: Set<string>
+): { url: string; key: string | null } | null {
+  const upload = findClaimableUpload(input, url, submittedKeys);
+  if (upload) {
+    return { url: upload.url, key: upload.key };
+  }
+
+  const existingIndex = input.existingUrls.indexOf(url);
+  if (existingIndex >= 0) {
+    const existingKey = existingKeyFor(
+      url,
+      existingIndex,
+      input.existingUrls,
+      input.existingKeys
+    );
+    if (!existingKey) {
+      return { url, key: null };
+    }
+    return submittedKeys.has(existingKey) ? { url, key: existingKey } : null;
+  }
+
+  if (isGithubPreviewImageUrl(url)) {
+    return { url, key: null };
+  }
+
+  return null;
+}
+
 /**
  * Keep only screenshots the server can explain.
  *
@@ -152,54 +202,21 @@ export function alignProjectImages(
     }
     seen.add(url);
 
-    const upload = input.knownUploads.find(
-      (row) =>
-        (row.url === url || isUploadthingUrlForKey(url, row.key)) &&
-        row.userId === input.actorUserId &&
-        submittedKeys.has(row.key) &&
-        (row.projectId == null || row.projectId === input.projectId)
-    );
-    if (upload) {
-      // utfs.io and <app>.ufs.sh are the same file: store it once.
-      if (seenKeys.has(upload.key)) {
-        continue;
-      }
-      seenKeys.add(upload.key);
-      imageUrls.push(upload.url);
-      imageKeys.push(upload.key);
+    const image = resolveSubmittedImage(input, url, submittedKeys);
+    if (!image) {
+      return { ok: false, error: INVALID_PROJECT_IMAGE_MESSAGE };
+    }
+    if (image.key === null) {
+      imageUrls.push(image.url);
       continue;
     }
-
-    const existingIndex = input.existingUrls.indexOf(url);
-    if (existingIndex >= 0) {
-      const existingKey = existingKeyFor(
-        url,
-        existingIndex,
-        input.existingUrls,
-        input.existingKeys
-      );
-      if (existingKey) {
-        if (!submittedKeys.has(existingKey)) {
-          return { ok: false, error: INVALID_PROJECT_IMAGE_MESSAGE };
-        }
-        if (seenKeys.has(existingKey)) {
-          continue;
-        }
-        seenKeys.add(existingKey);
-        imageUrls.push(url);
-        imageKeys.push(existingKey);
-        continue;
-      }
-      imageUrls.push(url);
+    // utfs.io and <app>.ufs.sh are the same file: store it once.
+    if (seenKeys.has(image.key)) {
       continue;
     }
-
-    if (isGithubPreviewImageUrl(url)) {
-      imageUrls.push(url);
-      continue;
-    }
-
-    return { ok: false, error: INVALID_PROJECT_IMAGE_MESSAGE };
+    seenKeys.add(image.key);
+    imageUrls.push(image.url);
+    imageKeys.push(image.key);
   }
 
   if (imageUrls.length === 0) {

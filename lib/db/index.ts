@@ -81,4 +81,4 @@ export function getDb(): Db {
   return db;
 }
 
-export { schema };
+export * as schema from "./schema";

@@ -43,8 +43,8 @@ export function assertApplyAllowed(
   let host: string;
   try {
     host = new URL(databaseUrl).hostname;
-  } catch {
-    throw new Error("Database URL is not a valid URL.");
+  } catch (error) {
+    throw new Error("Database URL is not a valid URL.", { cause: error });
   }
   if (!confirmHost) {
     throw new Error(

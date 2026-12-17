@@ -107,7 +107,7 @@ export function attemptsLeft(wrongAttempts: number): number {
   return Math.max(OTP_CONFIG.allowedAttempts - wrongAttempts, 0);
 }
 
-const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
 
 export function normalizeEmailInput(value: string): string {
   return value.trim().toLowerCase();
@@ -145,7 +145,7 @@ export function toSendOutcome(
   result: { data?: { sentAt?: string } | null; error?: AuthApiError | null },
   now = Date.now()
 ): SendOutcome {
-  const error = result.error;
+  const { error } = result;
   if (!error) {
     const sentAt = result.data?.sentAt;
     return {
@@ -193,7 +193,7 @@ export type VerifyOutcome =
 export function toVerifyOutcome(result: {
   error?: AuthApiError | null;
 }): VerifyOutcome {
-  const error = result.error;
+  const { error } = result;
   if (!error) {
     return { kind: "ok" };
   }

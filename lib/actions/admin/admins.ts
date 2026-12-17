@@ -66,9 +66,9 @@ async function getEmailMap(userIds: string[]) {
     .from(authUser)
     .where(inArray(authUser.id, userIds));
 
-  authRows.forEach((row) => {
+  for (const row of authRows) {
     emailMap[row.id] = row.email || "";
-  });
+  }
 
   return emailMap;
 }
@@ -345,14 +345,14 @@ export async function setPrivilegedUserRole(
   }
 }
 
-export async function grantAdminAccess(userId: string) {
+export function grantAdminAccess(userId: string) {
   return setPrivilegedUserRole(userId, ROLES.ADMIN);
 }
 
-export async function grantModeratorAccess(userId: string) {
+export function grantModeratorAccess(userId: string) {
   return setPrivilegedUserRole(userId, ROLES.MODERATOR);
 }
 
-export async function revokePrivilegedAccess(userId: string) {
+export function revokePrivilegedAccess(userId: string) {
   return setPrivilegedUserRole(userId, ROLES.USER);
 }

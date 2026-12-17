@@ -6,7 +6,7 @@ import { getServerSession } from "@/lib/server/auth";
 import { getProjectIdBySlug } from "@/lib/server/project-slug";
 import { isPgUniqueViolation, isValidSlug } from "@/lib/slug";
 
-const SESSION_ID_PATTERN = /^[A-Za-z0-9-]{8,80}$/;
+const SESSION_ID_PATTERN = /^[A-Za-z0-9-]{8,80}$/u;
 
 /**
  * Record one project view for this browser session and calendar day.

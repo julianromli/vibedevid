@@ -225,6 +225,7 @@ async function syncPostTags(postId: string, tagNames: string[]) {
 
   for (const name of tagNames) {
     const slug = slugifyTitle(name);
+    // biome-ignore lint/performance/noAwaitInLoops: upserts stay serial so duplicate slugs in one request do not race on the same row
     const [tag] = await db
       .insert(postTags)
       .values({ name, slug })
@@ -426,7 +427,7 @@ export async function incrementBlogPostViews(
 
   const session = await getServerSession();
   const db = getDb();
-  const viewDate = new Date().toISOString().split("T")[0];
+  const [viewDate] = new Date().toISOString().split("T");
 
   try {
     await db.insert(views).values({

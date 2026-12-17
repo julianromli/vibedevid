@@ -1,3 +1,4 @@
+import type { SQL } from "drizzle-orm";
 import {
   and,
   asc,
@@ -71,6 +72,18 @@ async function checkAdminAccess() {
   return user;
 }
 
+function countsByProjectId(
+  rows: { projectId: number | null; total: number }[]
+): Record<number, number> {
+  const counts: Record<number, number> = {};
+  for (const row of rows) {
+    if (row.projectId !== null) {
+      counts[row.projectId] = Number(row.total) || 0;
+    }
+  }
+  return counts;
+}
+
 export async function getAllProjects(
   filters: ProjectFilters = {},
   page = 1,
@@ -80,7 +93,7 @@ export async function getAllProjects(
     await checkAdminAccess();
 
     const db = getDb();
-    const conditions = [];
+    const conditions: (SQL | undefined)[] = [];
 
     if (filters.status === "featured") {
       conditions.push(eq(projects.featured, true));
@@ -154,25 +167,9 @@ export async function getAllProjects(
         : Promise.resolve(emptyCounts),
     ]);
 
-    const likesCount: Record<number, number> = {};
-    const viewsCount: Record<number, number> = {};
-    const commentsCount: Record<number, number> = {};
-
-    for (const row of likeRows) {
-      if (row.projectId != null) {
-        likesCount[row.projectId] = Number(row.total) || 0;
-      }
-    }
-    for (const row of viewRows) {
-      if (row.projectId != null) {
-        viewsCount[row.projectId] = Number(row.total) || 0;
-      }
-    }
-    for (const row of commentRows) {
-      if (row.projectId != null) {
-        commentsCount[row.projectId] = Number(row.total) || 0;
-      }
-    }
+    const likesCount = countsByProjectId(likeRows);
+    const viewsCount = countsByProjectId(viewRows);
+    const commentsCount = countsByProjectId(commentRows);
 
     const formattedProjects: AdminProject[] = projectRows.map((row) => {
       const mapped = toProjectDto(row.project);
@@ -185,7 +182,7 @@ export async function getAllProjects(
         website_url: mapped.websiteUrl,
         image_url: mapped.imageUrl,
         tagline: mapped.tagline,
-        tags: mapped.tags || [],
+        tags: mapped.tags,
         featured: mapped.featured || false,
         author_id: mapped.authorId,
         author: {

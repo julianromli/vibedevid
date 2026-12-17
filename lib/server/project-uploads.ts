@@ -80,7 +80,7 @@ export async function claimProvisionalUploadKey(
     )
     .limit(1);
 
-  if (!row || row.projectId != null) {
+  if (!row || row.projectId !== null) {
     return null;
   }
   return row.key;

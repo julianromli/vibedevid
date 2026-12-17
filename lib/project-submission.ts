@@ -78,10 +78,14 @@ export interface ProjectSubmissionRaw {
   websiteUrl: string;
 }
 
-const hasLettersOrNumbers = (value: string): boolean => /[a-z0-9]/i.test(value);
+const LETTER_OR_NUMBER_PATTERN = /[a-z0-9]/iu;
+const DESCRIPTION_WORD_PATTERN = /[a-z0-9][a-z0-9'+.#/-]*/giu;
+
+const hasLettersOrNumbers = (value: string): boolean =>
+  LETTER_OR_NUMBER_PATTERN.test(value);
 
 const hasMeaningfulDescription = (value: string): boolean => {
-  const words = value.match(/[a-z0-9][a-z0-9''+.#/-]*/gi) ?? [];
+  const words = value.match(DESCRIPTION_WORD_PATTERN) ?? [];
   return words.length >= PROJECT_LIMITS.MIN_DESCRIPTION_WORDS;
 };
 
@@ -470,7 +474,7 @@ export function buildProjectFieldErrors(error: z.ZodError): ProjectFieldErrors {
   const fieldErrors: ProjectFieldErrors = {};
 
   for (const issue of error.issues) {
-    const path = issue.path[0];
+    const [path] = issue.path;
     if (typeof path !== "string") {
       continue;
     }

@@ -13,7 +13,7 @@ export function stringifyRouteError(error: unknown): string {
   }
 
   if (typeof error === "object" && error !== null && "message" in error) {
-    const message = error.message;
+    const { message } = error;
     if (typeof message === "string" && message.trim().length > 0) {
       return message;
     }
