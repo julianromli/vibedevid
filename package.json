@@ -4,27 +4,30 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vp dev",
-    "optimize:images": "node scripts/optimize-images.mjs",
     "backfill:images": "bun run scripts/backfill-image-compression.ts",
     "build": "node scripts/optimize-images.mjs && vp build",
-    "start": "node .output/server/index.mjs",
-    "lint": "node scripts/lint-changed.mjs",
-    "lint:fast": "node scripts/lint-changed.mjs",
-    "lint:all": "biome check .",
-    "lint:ci": "biome check . --error-on-warnings",
-    "format": "biome format . --write",
-    "test": "bun node_modules/vitest/dist/cli.js run",
-    "test:watch": "bun node_modules/vitest/dist/cli.js",
-    "test:e2e": "bunx playwright test",
-    "test:e2e:headed": "bunx playwright test --headed",
-    "test:e2e:debug": "bunx playwright test --debug",
-    "test:all": "bun run test && bun run test:e2e",
-    "migrate:schema": "bun run scripts/migrate.ts schema",
-    "db:seed": "bun run scripts/seed-local.ts",
     "db:purge-seed": "bun run scripts/purge-seed-data.ts",
+    "db:seed": "bun run scripts/seed-local.ts",
     "db:setup": "bun run migrate:schema && bun run db:seed",
-    "prepare": "vp config"
+    "dev": "vp dev",
+    "format": "ultracite fix",
+    "lint": "ultracite check",
+    "lint:fix": "ultracite fix",
+    "migrate:schema": "bun run scripts/migrate.ts schema",
+    "optimize:images": "node scripts/optimize-images.mjs",
+    "prepare": "vp config",
+    "start": "node .output/server/index.mjs",
+    "test": "bun node_modules/vitest/dist/cli.js run",
+    "test:all": "bun run test && bun run test:e2e",
+    "test:e2e": "bunx playwright test",
+    "test:e2e:debug": "bunx playwright test --debug",
+    "test:e2e:headed": "bunx playwright test --headed",
+    "test:watch": "bun node_modules/vitest/dist/cli.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@latest",
+    "vitest": "npm:@voidzero-dev/vite-plus-test@latest"
   },
   "dependencies": {
     "@ai-sdk/react": "^3.0.5",
@@ -98,7 +101,7 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.3.10",
+    "@biomejs/biome": "^2.6.11",
     "@fontsource-variable/geist": "^5.2.9",
     "@playwright/test": "^1.55.0",
     "@tailwindcss/vite": "^4.3.1",
@@ -115,13 +118,10 @@
     "postcss": "^8.5",
     "sharp": "^0.35.4",
     "typescript": "^5",
+    "ultracite": "^8.3.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@latest",
     "vite-plus": "latest",
     "vite-tsconfig-paths": "^6.1.1",
-    "vitest": "npm:@voidzero-dev/vite-plus-test@latest"
-  },
-  "overrides": {
-    "vite": "npm:@voidzero-dev/vite-plus-core@latest",
     "vitest": "npm:@voidzero-dev/vite-plus-test@latest"
   },
   "packageManager": "bun@1.3.14"

@@ -1,0 +1,20 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "extends": [
+    "ultracite/biome/core",
+    "ultracite/biome/react",
+    "ultracite/biome/tanstack",
+    "ultracite/biome/drizzle",
+    "ultracite/biome/vitest",
+    "ultracite/biome/playwright"
+  ],
+  "files": {
+    "includes": [
+      "!components/brainless",
+      // Marketing workspace content, not app code.
+      "!.pawbytes",
+      // Static assets served as-is; reformatting only adds bytes.
+      "!public"
+    ]
+  }
+}
