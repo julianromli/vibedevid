@@ -720,7 +720,7 @@ Kami welcome kontribusi dari semua developer! 🎉
 - Every rule is an error. A rule is turned off only in `biome.jsonc` with a comment (today: `noJsxPropsBind`). A single site is suppressed only when the code is intentional, with `// biome-ignore lint/<group>/<rule>: <reason>`
 - `public/`, `components/brainless/` (vendored), and `.pawbytes/` are excluded
 - `@/` prefix untuk absolute imports
-- `git config blame.ignoreRevsFile .git-blame-ignore-revs` hides the one-time reformat from `git blame`
+- `git config blame.ignoreRevsFile .git-blame-ignore-revs` skips the squash-merged Ultracite PR (#73) in `git blame`. It also hides the few real fixes from that PR; see #73 for them
 
 ### Security
 
