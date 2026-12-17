@@ -5,8 +5,7 @@
     "ultracite/biome/react",
     "ultracite/biome/tanstack",
     "ultracite/biome/drizzle",
-    "ultracite/biome/vitest",
-    "ultracite/biome/playwright"
+    "ultracite/biome/vitest"
   ],
   "files": {
     "includes": [

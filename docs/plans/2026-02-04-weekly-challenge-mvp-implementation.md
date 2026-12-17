@@ -1060,7 +1060,7 @@ git commit -m "test: add weekly challenge e2e"
 
 - `WARP.md` (background pattern + navbar/footer rules)
 - `docs/design-system.md` (typography, spacing, components)
-- `docs/security/RLS_POLICIES.md` (RLS conventions)
+- `docs/security/authorization.md` (authorization conventions)
 
 ## Verification Checklist
 

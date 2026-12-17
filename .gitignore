@@ -7,7 +7,6 @@
 /build
 .output/
 .tanstack/
-app/routeTree.gen.ts
 
 # leftover local folders from the Next.js era (safe to ignore if they reappear)
 /.next/
