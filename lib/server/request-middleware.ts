@@ -113,17 +113,9 @@ function getLocaleFromRequest(request: Request, pathname: string): Locale {
     return cookieLocale as Locale;
   }
 
-  const acceptLanguage = request.headers.get("Accept-Language");
-  if (acceptLanguage) {
-    const preferredLocale = acceptLanguage.split(",")[0]?.split("-")[0];
-    if (
-      preferredLocale &&
-      routing.locales.includes(preferredLocale as Locale)
-    ) {
-      return preferredLocale as Locale;
-    }
-  }
-
+  // No Accept-Language fallback: SSR renders from the cookie alone, so a
+  // first visit renders the default locale. Writing the cookie from the
+  // browser language here made the *second* page switch language on its own.
   return routing.defaultLocale;
 }
 
@@ -168,20 +160,6 @@ export function applyLocaleMiddleware(
   request: Request,
   pathname: string
 ): Promise<Response | { localeCookies: CookieRecord[]; pathname: string }> {
-  if (pathname === "/") {
-    // Default the homepage to Indonesian (ignore Accept-Language), but keep a
-    // locale the visitor already chose: `/en` redirects here with the cookie
-    // set to "en", and forcing "id" would undo that on the very next response.
-    const cookieLocale = readLocaleCookieValue(request.headers.get("cookie"));
-    const locale = routing.locales.includes(cookieLocale as Locale)
-      ? (cookieLocale as Locale)
-      : "id";
-    return Promise.resolve({
-      localeCookies: localeCookiesFor(request, locale),
-      pathname,
-    });
-  }
-
   return Promise.resolve({
     localeCookies: localeCookiesFor(
       request,

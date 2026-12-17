@@ -102,3 +102,33 @@ describe("legacy locale cookie migration", () => {
     ]);
   });
 });
+
+describe("first visit locale", () => {
+  const firstVisitLocale = async (headers: Record<string, string>) => {
+    const result = await applyLocaleMiddleware(
+      new Request("https://vibedeveloper.id/blog", { headers }),
+      "/blog"
+    );
+    if (result instanceof Response) {
+      throw new Error("unexpected response");
+    }
+    return result.localeCookies[0]?.value;
+  };
+
+  // SSR renders from the cookie only, so the cookie must match what the first
+  // page rendered (the default) instead of the browser language.
+  it("ignores Accept-Language so the next page does not switch language", async () => {
+    expect(
+      await firstVisitLocale({ "accept-language": "en-US,en;q=0.9" })
+    ).toBe("id");
+  });
+
+  it("still keeps a chosen locale", async () => {
+    expect(
+      await firstVisitLocale({
+        "accept-language": "en-US",
+        cookie: "vibedev_locale=en",
+      })
+    ).toBe("en");
+  });
+});
