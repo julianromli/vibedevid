@@ -30,17 +30,23 @@ vi.mock("@/lib/db", () => ({
           state.set = config.set;
           return chain;
         },
-        returning: () => Promise.resolve([{ count: state.returnedCount }]),
+        returning: () =>
+          Promise.resolve([
+            { count: state.returnedCount, windowStart: new Date() },
+          ]),
       };
       return chain;
     },
   }),
 }));
 
-const { consumeRateLimit } = await import("@/lib/server/rate-limit");
+const { consumeRateLimit, consumeWindowedRateLimit } = await import(
+  "@/lib/server/rate-limit"
+);
 
 const dialect = new PgDialect();
 const render = (value: unknown) => dialect.sqlToQuery(value as SQL).sql;
+const params = (value: unknown) => dialect.sqlToQuery(value as SQL).params;
 
 describe("consumeRateLimit (Postgres)", () => {
   beforeEach(() => {
@@ -73,5 +79,27 @@ describe("consumeRateLimit (Postgres)", () => {
     await expect(consumeRateLimit("b", 2, 60_000)).resolves.toBe(true);
     state.returnedCount = 3;
     await expect(consumeRateLimit("b", 2, 60_000)).resolves.toBe(false);
+  });
+});
+
+describe("consumeWindowedRateLimit (Postgres)", () => {
+  beforeEach(() => {
+    state.calls = [];
+    state.set = undefined;
+    state.returnedCount = 1;
+  });
+
+  // postgres-js rejects a Date bound through a raw `sql` param
+  // (ERR_INVALID_ARG_TYPE), which silently forced the in-memory fallback.
+  it("binds no raw Date objects in its SQL expressions", async () => {
+    await consumeWindowedRateLimit("otp", 1, 60_000, 1_700_000_000_000);
+
+    expect(state.calls).toEqual(["insert"]);
+    const bound = [
+      ...params(state.set?.count),
+      ...params(state.set?.windowStart),
+    ];
+    expect(bound.some((value) => value instanceof Date)).toBe(false);
+    expect(bound).toContain("2023-11-14T22:13:20.000Z");
   });
 });

@@ -118,8 +118,12 @@ async function consumeAnchoredDatabase(
   now: number
 ): Promise<WindowedLimitResult> {
   const nowDate = new Date(now);
+  // Raw `sql` params bypass the column's Date mapping, and postgres-js
+  // rejects a Date there (ERR_INVALID_ARG_TYPE), which silently sent every
+  // call to the per-isolate memory fallback. Bind an ISO string instead.
+  const nowParam = sql`${nowDate.toISOString()}::timestamptz`;
   const windowSeconds = windowMs / 1000;
-  const expired = sql`${rateLimitBuckets.windowStart} + make_interval(secs => ${windowSeconds}) <= ${nowDate}`;
+  const expired = sql`${rateLimitBuckets.windowStart} + make_interval(secs => ${windowSeconds}) <= ${nowParam}`;
   const [row] = await getDb()
     .insert(rateLimitBuckets)
     .values({ bucket, count: 1, windowStart: nowDate })
@@ -127,7 +131,7 @@ async function consumeAnchoredDatabase(
       target: rateLimitBuckets.bucket,
       set: {
         count: sql`CASE WHEN ${expired} THEN 1 ELSE ${rateLimitBuckets.count} + 1 END`,
-        windowStart: sql`CASE WHEN ${expired} THEN ${nowDate} ELSE ${rateLimitBuckets.windowStart} END`,
+        windowStart: sql`CASE WHEN ${expired} THEN ${nowParam} ELSE ${rateLimitBuckets.windowStart} END`,
       },
     })
     .returning({
