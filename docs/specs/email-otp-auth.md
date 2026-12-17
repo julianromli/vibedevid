@@ -42,7 +42,7 @@ Email + password, Google and GitHub sign-in are removed.
   - `sign-in/email-otp` finds the user by lowercased email. If none and `disableSignUp` is false, it creates the user with `emailVerified: true`. If the user exists but is unverified, it sets `emailVerified: true`.
   - Wrong codes bump an attempt counter stored as `<otp>:<n>` in `verification`. At `allowedAttempts` it returns `TOO_MANY_ATTEMPTS`.
   - `sendVerificationOTP` runs through `runInBackgroundOrAwait`, so errors are logged and swallowed. That is why the config check happens in a before hook.
-  - Built-in plugin rate limit is per IP in Worker memory. Our limits use `rate_limit_buckets` in Neon (memory fallback when the table is missing).
+  - Built-in plugin rate limit is per IP in Worker memory. Our limits use `rate_limit_buckets` in Postgres (memory fallback when the table is missing).
 - `users.username_claimed_at timestamptz`. Migration `09_email_otp_onboarding.sql` adds it and backfills existing rows to `joined_at` only on the run that adds the column, so re-runs never mark new accounts as claimed.
 - The profile trigger gives a new account with an empty name a temporary username `u_<10 hex>` and the same display name, so the email local part never shows on a public page.
 - The onboarding gate is a pure function in `lib/auth/onboarding-gate.ts`, called from `applyAuthMiddleware`. Exempt: `/user/auth`, `/user/onboarding`, `/api/*`, `/_serverFn/*`, `/terms-of-service`, `/privacy-policy`, non-GET requests.
@@ -63,7 +63,7 @@ Email + password, Google and GitHub sign-in are removed.
 
 ## Out of scope (follow-ups)
 
-- Supabase leftovers: `VITE_SUPABASE_*` in `vite-env.d.ts`, `scripts/test-db-connection.ts`, `scripts/test-supabase-connection.ts`, comments in a few routes, and 15 avatars hosted on Supabase storage.
+- Supabase leftovers: comments in a few routes and 15 avatars hosted on Supabase storage. (`VITE_SUPABASE_*` and the Supabase test scripts were removed.)
 - UI polish by the design bot on this branch.
 
 ## Tickets

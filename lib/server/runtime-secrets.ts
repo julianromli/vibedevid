@@ -47,7 +47,7 @@ export function getServerRuntimeSecrets(): ServerRuntimeSecrets {
     emailFrom: readEnv("EMAIL_FROM"),
     openrouterApiKey: readEnv("OPENROUTER_API_KEY"),
     uploadthingToken: readEnv("UPLOADTHING_TOKEN"),
-    siteUrl: readEnv("NEXT_PUBLIC_SITE_URL") || readEnv("VITE_SITE_URL"),
+    siteUrl: readEnv("NEXT_PUBLIC_SITE_URL"),
     newAccountAllowedEmails: readEnv("NEW_ACCOUNT_ALLOWED_EMAILS"),
     authPreviewHostSuffix: readEnv("AUTH_PREVIEW_HOST_SUFFIX"),
     githubToken: readEnv("GITHUB_TOKEN") || readEnv("GH_TOKEN"),

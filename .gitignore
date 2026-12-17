@@ -23,8 +23,6 @@ yarn-error.log*
 .env*
 !.env.example
 
-# Neon workspace link (org/project/branch ids)
-.neon
 
 # leftover Vercel / Next.js local files
 .vercel

@@ -35,8 +35,8 @@
   },
   "vars": {
     "EMAIL_FROM": "noreply@vibedeveloper.id",
-    // Exact addresses (comma-separated) that may sign up outside the email domain list.
-    "NEW_ACCOUNT_ALLOWED_EMAILS": "faiz@mail.grokbot.com",
+    // NEW_ACCOUNT_ALLOWED_EMAILS is a Worker secret (scripts/sync-wrangler-secrets.ts),
+    // so personal addresses stay out of the repo.
     // Preview URLs of this worker (<branch>-vibedevid...) trust their own origin for auth.
     "AUTH_PREVIEW_HOST_SUFFIX": "-vibedevid.faizintifada.workers.dev",
   },

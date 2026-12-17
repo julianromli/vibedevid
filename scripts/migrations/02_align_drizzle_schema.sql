@@ -1,4 +1,4 @@
--- Align existing Neon databases with the Drizzle schema after the initial bootstrap.
+-- Align existing databases with the Drizzle schema after the initial bootstrap.
 
 ALTER TABLE users ADD COLUMN IF NOT EXISTS is_suspended BOOLEAN DEFAULT FALSE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS suspension_reason TEXT;

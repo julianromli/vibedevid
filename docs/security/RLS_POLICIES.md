@@ -1,4 +1,4 @@
-# Authorization Model (Post-Neon Migration)
+# Authorization Model
 
 > **Updated:** June 2026 — migrated from Supabase RLS to application-layer authorization.
 
@@ -13,7 +13,7 @@ Row Level Security (RLS) has been **removed**. All database access goes through 
 | Identity  | Better Auth (`user`, `account`, `session`, `verification` tables) |
 | Profile   | `public.users` (1:1 with Better Auth user ID)                     |
 | Session   | Better Auth cookies via `tanstackStartCookies()` plugin           |
-| DB access | Drizzle ORM + Neon Postgres (HTTP driver)                         |
+| DB access | Drizzle ORM + postgres.js, self-hosted Postgres 17 via Hyperdrive |
 
 ## Role model
 
@@ -57,4 +57,4 @@ Previous policies used `auth.uid()` and `is_admin_or_moderator()`. Equivalent ch
 - `lib/server/auth.ts` — session + profile
 - Each `lib/actions/*.ts` file — per-operation guards
 
-See [Neon migration guide](../migrations/neon-better-auth.md) for setup and data migration steps.
+The one-time Supabase migration is archived in [docs/archive/neon-better-auth.md](../archive/neon-better-auth.md).

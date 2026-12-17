@@ -45,7 +45,7 @@ _Indonesia's premier community for developers, vibe coders, and AI enthusiasts. 
 - **Framework**: TanStack Start (Vite + Nitro) with `@tanstack/react-router` file-based routing
 - **Build/Dev**: Vite 8 + Nitro server output
 - **Language**: TypeScript 5.x
-- **Database**: Neon Postgres in `aws-ap-southeast-1` (Drizzle ORM). See [Neon Postgres](#neon-postgres).
+- **Database**: Self-hosted Postgres 17 in Jakarta via Cloudflare Hyperdrive (Drizzle ORM). See [Database (Postgres)](#database-postgres).
 - **Authentication**: Better Auth (`/api/auth/*`) with email OTP only. New accounts claim a username at `/user/onboarding`
 - **Styling**: Tailwind CSS v4
 - **UI Components**: Radix UI + shadcn/ui (50+ components)
@@ -71,20 +71,20 @@ _Indonesia's premier community for developers, vibe coders, and AI enthusiasts. 
 | Leftover                                               | Why it stays                                                                                |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
 | `NEXT_LOCALE` cookie                                   | Live locale source. Public pages and tests still read this name.                            |
-| `NEXT_PUBLIC_SITE_URL`                                 | Live server/SEO site URL. Also a Worker secret. `VITE_SITE_URL` is the browser twin.        |
+| `NEXT_PUBLIC_SITE_URL`                                 | Live server/SEO site URL. Also a Worker secret.                                             |
 | `next-themes`                                          | Theme library. It is not the Next.js framework.                                             |
 | `public/sw.js` + root unregister script                | Uninstall shim for the old Next.js service worker. Already-installed clients still need it. |
 | Next-named folders under `app/` (except `app/routes/`) | Live view modules. Routes import them.                                                      |
 
 ## Getting Started
 
-This path is for a local clone. You apply the schema to **your** Neon project, then load demo rows. Do not point `.env.local` at production.
+This path is for a local clone. You apply the schema to **your own** Postgres database, then load demo rows. Do not point `.env.local` at production.
 
 ### Prerequisites
 
 - Node.js 18+ or **Bun** (recommended)
 - [Vite+](https://viteplus.dev/) (`vp` CLI) — this project uses the Vite+ unified toolchain
-- A free [Neon](https://neon.tech) Postgres project (not the production database)
+- A Postgres 15+ database of your own (Docker, local install, or a free hosted one). Never the production database.
 
 UploadThing, Resend, and OpenRouter are optional locally. Without Resend, the sign-in code prints in the server log, so you can log in with seed email accounts without any email keys.
 
@@ -105,9 +105,11 @@ vp install
 
 > Vite+ ships `vite`/`vitest` in `devDependencies` as npm aliases to `@voidzero-dev/vite-plus-core` / `@voidzero-dev/vite-plus-test`, and the `overrides` field in `package.json` pins both to those same alias specs. The `vitest` override **must match the `devDependencies.vitest` spec exactly** (i.e. the `npm:@voidzero-dev/vite-plus-test@latest` alias, not a plain version like `4.1.9`). Bun tolerates a mismatch, but npm/`npx` (used by `npx wrangler deploy` on Cloudflare) rejects it with `EOVERRIDE: Override for vitest conflicts with direct dependency`. If you upgrade `vite-plus` and `vp install` changes the alias, re-sync `overrides.vitest` to match `devDependencies.vitest`. Do **not** route this pin through a `catalog:` reference.
 
-3. Create a Neon project at [neon.tech](https://neon.tech) (free plan). Copy the **pooled** connection string (`-pooler` in the host) and the **direct** connection string.
+3. Start a Postgres database. With Docker:
 
-   Optional throwaway database: `npx neon-new` creates a Claimable Neon project without an account. Unclaimed projects expire after 72 hours.
+```bash
+docker run -d --name vibedevid-db -p 5432:5432 -e POSTGRES_PASSWORD=postgres postgres:17
+```
 
 4. Copy env and set the required local values:
 
@@ -116,16 +118,13 @@ cp .env.example .env.local
 ```
 
 ```env
-DATABASE_URL=postgresql://user:pass@ep-xxx-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
-DATABASE_URL_UNPOOLED=postgresql://user:pass@ep-xxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres
 BETTER_AUTH_SECRET=replace-with-openssl-rand-base64-32
 BETTER_AUTH_URL=http://localhost:3000
-VITE_BETTER_AUTH_URL=http://localhost:3000
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
-VITE_SITE_URL=http://localhost:3000
 ```
 
-Keep `VITE_SITE_URL` and `NEXT_PUBLIC_SITE_URL` on localhost. The seed script refuses `vibedeveloper.id` and `vibedevid.com`. It also refuses a database that already has a non-seed user. That guard stops demo rows from landing on production again.
+Keep `NEXT_PUBLIC_SITE_URL` and `BETTER_AUTH_URL` on localhost. The seed script refuses `vibedeveloper.id` and `vibedevid.com`. It also refuses a database that already has a non-seed user. That guard stops demo rows from landing on production again.
 
 5. Apply the schema and load demo data:
 
@@ -143,8 +142,6 @@ bun run db:purge-seed         # delete demo rows only; real content stays
 ```
 
 `db:seed` is idempotent. It upserts seed rows only and does not wipe rows you create after that. If demo seed rows were loaded into production, the next request to `https://vibedeveloper.id` deletes only those rows (seed accounts, `seed-*` slugs, the "Community highlight" videos, and the Ayu Pratama / Bimo Santoso testimonials). You can run the same delete with `bun run db:purge-seed` against that database.
-
-One-time Supabase → Neon import is not part of this path. See [docs/migrations/neon-better-auth.md](docs/migrations/neon-better-auth.md).
 
 6. Start the app:
 
@@ -181,7 +178,7 @@ The seed includes categories, projects, published and draft posts, comments, lik
 # Install dependencies
 vp install
 
-# Apply schema + demo rows to your local Neon project
+# Apply schema + demo rows to your local Postgres database
 bun run db:setup
 bun run db:seed
 bun run db:seed -- --reset
@@ -229,19 +226,18 @@ bunx playwright test -g "should track views when visiting project page"
 
 ## Environment Variables
 
-| Variable                | Description                                                      | Required for local |
-| ----------------------- | ---------------------------------------------------------------- | ------------------ |
-| `DATABASE_URL`          | Neon pooled URL (hostname includes `-pooler`)                    | Yes                |
-| `DATABASE_URL_UNPOOLED` | Neon direct URL for drizzle-kit, `migrate:schema`, and `db:seed` | For schema/seed    |
-| `BETTER_AUTH_SECRET`    | Random secret for Better Auth (min 32 chars)                     | Yes                |
-| `BETTER_AUTH_URL`       | Public app URL for auth callbacks                                | Yes                |
-| `VITE_BETTER_AUTH_URL`  | Same URL, exposed to browser                                     | Yes                |
-| `NEXT_PUBLIC_SITE_URL`  | Canonical site URL (server + SEO)                                | Yes                |
-| `VITE_SITE_URL`         | Same URL, exposed to browser                                     | Yes                |
-| `UPLOADTHING_TOKEN`     | UploadThing API token (uploads only)                             | Optional           |
-| `OPENROUTER_API_KEY`    | AI blog features                                                 | Optional           |
-| `RESEND_API_KEY`        | Resend API key for sign-in codes (required in production)        | Optional           |
-| `EMAIL_FROM`            | Verified Resend sender (required in production)                  | Optional           |
+| Variable                     | Description                                                               | Required for local |
+| ---------------------------- | ------------------------------------------------------------------------- | ------------------ |
+| `DATABASE_URL`               | Postgres URL for the app (local dev, scripts, tests)                      | Yes                |
+| `DATABASE_URL_UNPOOLED`      | Direct URL for schema tools, if your host has a separate one              | Optional           |
+| `BETTER_AUTH_SECRET`         | Random secret for Better Auth (min 32 chars)                              | Yes                |
+| `BETTER_AUTH_URL`            | Public app URL for auth callbacks                                         | Yes                |
+| `NEXT_PUBLIC_SITE_URL`       | Canonical site URL (server + SEO)                                         | Yes                |
+| `UPLOADTHING_TOKEN`          | UploadThing API token (uploads only)                                      | Optional           |
+| `OPENROUTER_API_KEY`         | AI blog features                                                          | Optional           |
+| `RESEND_API_KEY`             | Resend API key for sign-in codes (required in production)                 | Optional           |
+| `EMAIL_FROM`                 | Verified Resend sender (required in production)                           | Optional           |
+| `NEW_ACCOUNT_ALLOWED_EMAILS` | Exact emails (comma-separated) allowed to sign up outside the domain list | Optional           |
 
 ## Deployment (Cloudflare Workers)
 
@@ -263,18 +259,28 @@ The theme is set before first paint by a plain-string script at the top of
 default (`dark`) as next-themes. The next-themes `<body>` script is rendered
 inert (`type="text/plain"`), so it does not run twice.
 
+Deploys run in **Cloudflare Workers Builds**, connected to this repo:
+
+| Branch    | Build command   | Deploy command                                   |
+| --------- | --------------- | ------------------------------------------------ |
+| `main`    | `bun run build` | `npx wrangler deploy` (production)               |
+| any other | `bun run build` | `npx wrangler versions upload` (preview version) |
+
+The build needs no environment variables. The browser bundle holds no site URL:
+the auth client calls `/api/auth` on the origin the page was loaded from, so
+production, preview URLs, and localhost each sign in on their own origin. The
+server reads the site URL at runtime from the `NEXT_PUBLIC_SITE_URL` Worker secret.
+
+`tests/unit/scripts/deploy-config.spec.ts` fails if `no_bundle` is turned off, or if
+`overrides.vite` / `overrides.vitest` stop matching their `devDependencies` specs
+(npm in Workers Builds rejects a mismatch with `EOVERRIDE`).
+
+Manual deploy from a local machine, if Workers Builds is unavailable:
+
 ```bash
-# 1. Build with production client URLs baked in (VITE_* are compile-time)
-NEXT_PUBLIC_SITE_URL=https://vibedeveloper.id \
-VITE_SITE_URL=https://vibedeveloper.id \
-VITE_BETTER_AUTH_URL=https://vibedeveloper.id \
 bun run build
-
-# 2. Preview locally on Workers runtime (copy .env.local → .dev.vars)
-bunx wrangler dev
-
-# 3. Set Worker secrets (runtime — see list below), then deploy
-bun run scripts/sync-wrangler-secrets.ts   # reads .env.local → wrangler secret bulk
+bunx wrangler dev                            # optional: Workers runtime preview (.dev.vars)
+bun run scripts/sync-wrangler-secrets.ts     # reads .env.local → wrangler secret bulk
 bunx wrangler deploy
 ```
 
@@ -285,16 +291,17 @@ Notes:
 - Server-only secrets must be read via `getServerRuntimeSecrets()`
   (`lib/server/runtime-secrets.ts`), not `process.env` directly. On Workers,
   bindings are exposed on `globalThis.__env__` per request.
-- **`VITE_*` values are inlined at build time** — rebuild before deploy whenever
-  `VITE_BETTER_AUTH_URL` or `VITE_SITE_URL` changes.
 - Worker secrets (runtime): `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_SITE_URL`, `UPLOADTHING_TOKEN`, `OPENROUTER_API_KEY`,
   `RESEND_API_KEY`, and `EMAIL_FROM` (sign-in fails with 503 without the last
-  two; the `EMAIL_FROM` domain must be verified in Resend). The Worker reaches the database through
+  two; the `EMAIL_FROM` domain must be verified in Resend). Optional:
+  `NEW_ACCOUNT_ALLOWED_EMAILS`, exact addresses (comma-separated) that may sign up
+  outside the email domain list. It is a secret so addresses stay out of the repo.
+  The Worker reaches the database through
   the `HYPERDRIVE` binding, so do not put `DATABASE_URL` or `DATABASE_URL_UNPOOLED` on the Worker.
   Keep them in local `.env.local` for scripts and schema tools.
 - For `wrangler dev`, create a gitignored `.dev.vars` file with the same keys.
 - Email OTP rollout uses two migrations. Apply
-  `scripts/migrations/neon/09_email_otp_onboarding.sql` before deploying: it adds
+  `scripts/migrations/09_email_otp_onboarding.sql` before deploying: it adds
   `users.username_claimed_at` and backfills existing users, and is safe with the old
   app running. Apply `10_email_otp_signup_trigger.sql` right after the deploy (or run
   `bun run migrate:schema`, which applies every file): it gives new accounts a
@@ -308,20 +315,28 @@ Notes:
   `/sitemap.xml`. A curl from a non-Google IP can receive a challenge even
   when the user-agent string says Googlebot. Confirm the real crawler in
   Cloudflare security events before you treat that challenge as a block.
-- After cutover, remove legacy Supabase secrets from the Worker if still present.
+- Remove secrets the app no longer reads from the Worker (for example old Supabase, OAuth, or `VITE_*` values).
 
-## Neon Postgres
+## Database (Postgres)
 
-Production data is Neon Postgres in `aws-ap-southeast-1` (Singapore). All server
+Production data is self-hosted Postgres 17 on a VPS in Jakarta
+(`db.vibedeveloper.id`, behind Cloudflare Tunnel + Access). All server
 reads and writes go through Drizzle `getDb()` plus Better Auth checks
 (`requireUser`, `requireAdminOrModeratorUser`).
 
-- **App / Workers** connect through the `HYPERDRIVE` binding (`wrangler.jsonc`) to
-  self-hosted Postgres 17, with `drizzle-orm/postgres-js`. `getDb()` and `getAuth()`
+- **App / Workers** connect through the `HYPERDRIVE` binding (`wrangler.jsonc`,
+  caching off so reads see writes), with `drizzle-orm/postgres-js`. `getDb()` and `getAuth()`
   build one client per request (Workers cannot reuse sockets across requests). When
   no binding exists (local `bun run dev`, scripts, tests) they use `DATABASE_URL`.
-- **Schema tools** use `DATABASE_URL_UNPOOLED` (direct). `drizzle.config.ts`,
-  `bun run migrate:schema`, and `bun run db:seed` prefer this URL when it is set.
+  The Worker runs next to the database (`placement.region` = `gcp:asia-southeast2`).
+- **Local development** works with any Postgres 15+ (Docker, a local install, or a
+  free hosted database). Do not point `.env.local` at production.
+- **Schema tools** use `DATABASE_URL_UNPOOLED` when it is set, else `DATABASE_URL`.
+  Set it only if your host gives a separate direct (non-pooled) URL. `drizzle.config.ts`,
+  `bun run migrate:schema`, and `bun run db:seed` read it.
+- **Migrations** — `bun run migrate:schema` (`scripts/migrate.ts`) applies every
+  file in `scripts/migrations/` in name order on each run. Nothing records which
+  files ran, so every file must be idempotent. Add `--dry-run` to list the files.
 - **Local demo data** — `bun run db:seed` upserts seed-owned rows (users, projects,
   posts, events, and related tables). It refuses `vibedeveloper.id` and
   `vibedevid.com` site URLs, and it refuses a database that already has a
@@ -329,9 +344,7 @@ reads and writes go through Drizzle `getDb()` plus Better Auth checks
   `bun run db:purge-seed` deletes demo rows and leaves real content. The
   production Worker also runs that delete once per isolate when the request
   host is `vibedeveloper.id`.
-- **Branch policy** is in `neon.ts`: new non-default branches get a 7-day TTL,
-  0.25–1 CU, and a 5-minute suspend.
-- **Harden migration** `scripts/migrations/neon/03_harden_schema.sql` runs after
+- **Harden migration** `scripts/migrations/03_harden_schema.sql` runs after
   `01_schema.sql`. It is idempotent. It adds unique likes and post slugs, parent
   XOR checks, extra indexes, expired session/verification cleanup, and drops
   `supabase_auth_staging`.
@@ -340,11 +353,11 @@ reads and writes go through Drizzle `getDb()` plus Better Auth checks
   locally). Admin vibe-video mutations clear the video cache key.
 - **Auth cleanup** — `getServerSession` deletes expired `session` and
   `verification` rows at most once per isolate every 10 minutes.
-- **One-time Supabase import** scripts live in `scripts/migrate-to-neon.ts`.
-  Staging schema `supabase_auth_staging` holds password hashes. Drop it after
-  `migrate:users` succeeds.
+- **History** — the app moved from Supabase to Neon to self-hosted Postgres. The
+  one-time Supabase import is archived in [docs/archive/neon-better-auth.md](docs/archive/neon-better-auth.md);
+  its scripts were removed (still in git history).
 
-Workspace link file `.neon` is gitignored. Do not commit connection strings.
+Do not commit connection strings.
 
 ## Database Schema
 
@@ -354,21 +367,21 @@ Workspace link file `.neon` is gitignored. Do not commit connection strings.
 
 **projects** - Project showcase with slug-based URLs for SEO, tags, and category
 
-**project_upload_files** - Ledger of project screenshots (`key`, `user_id`, `url`, `project_id`). A signed-in user can save or delete an UploadThing key only when this row says they uploaded it. Public project reads do not include keys. Apply `scripts/migrations/neon/05_project_upload_files.sql` with `bun run migrate:schema` before deploying the upload-authorization change. Existing project rows keep their current images; only new uploads need a ledger row.
+**project_upload_files** - Ledger of project screenshots (`key`, `user_id`, `url`, `project_id`). A signed-in user can save or delete an UploadThing key only when this row says they uploaded it. Public project reads do not include keys. Apply `scripts/migrations/05_project_upload_files.sql` with `bun run migrate:schema` before deploying the upload-authorization change. Existing project rows keep their current images; only new uploads need a ledger row.
 
-**rate_limit_buckets** - Fixed-window counters for guest comments (5 per 10 minutes per IP) and GitHub import (20 per hour per signed-in user). Apply `scripts/migrations/neon/07_rate_limit_buckets.sql` with `bun run migrate:schema`. If the table is missing, those routes use an in-memory limit inside the current Worker isolate instead of failing. No extra Redis or Upstash env vars.
+**rate_limit_buckets** - Fixed-window counters for guest comments (5 per 10 minutes per IP) and GitHub import (20 per hour per signed-in user). Apply `scripts/migrations/07_rate_limit_buckets.sql` with `bun run migrate:schema`. If the table is missing, those routes use an in-memory limit inside the current Worker isolate instead of failing. No extra Redis or Upstash env vars.
 
 Home and `/project/list` keep the category and sort in the `filter` and `sort` search params. "Load more" asks for the next page of 18. A failed load shows an error instead of a blank grid. Deleting a project deletes that one row; comments, likes, and views are removed by the foreign-key cascade.
 
 Each card on the home grid and `/project/list` shows the view total from the `views` table. That total is a `count(*)` subquery in the same page query as the project rows. Top and Trending still rank by likes. The lookup uses `idx_views_project_id`. No new migration is required.
 
-Project list indexes: `scripts/migrations/neon/08_project_list_indexes.sql` (`created_at`, and `category` + `created_at`). Apply with `bun run migrate:schema`. A profile that has more than the 10 shown projects links to `/project/list?author=<username>`. Category badges on a profile use the category display name.
+Project list indexes: `scripts/migrations/08_project_list_indexes.sql` (`created_at`, and `category` + `created_at`). Apply with `bun run migrate:schema`. A profile that has more than the 10 shown projects links to `/project/list?author=<username>`. Category badges on a profile use the category display name.
 
 **comments** - Unified comments for Blog and Projects. XOR check: exactly one parent.
 
 **likes** - User likes. Unique per `(user_id, project_id)` or `(user_id, post_id)`. XOR check: exactly one parent.
 
-**views** - Session-based views tracking. A project page records one row per browser session per calendar day (`scripts/migrations/neon/06_project_view_dedupe.sql`, apply with `bun run migrate:schema`). Crawler user agents are skipped. XOR check: exactly one parent.
+**views** - Session-based views tracking. A project page records one row per browser session per calendar day (`scripts/migrations/06_project_view_dedupe.sql`, apply with `bun run migrate:schema`). Crawler user agents are skipped. XOR check: exactly one parent.
 
 **posts** - Blog posts with rich text content (JSON), featured flag, read time, unique `slug`
 
@@ -389,7 +402,7 @@ Project list indexes: `scripts/migrations/neon/08_project_list_indexes.sql` (`cr
 ### Security
 
 - Authorization enforced in application code (Drizzle queries + `requireUser` /
-  `requireAdminOrModeratorUser`) — no Supabase RLS on Neon
+  `requireAdminOrModeratorUser`) — no database row-level security
 - Authenticated insert/update untuk data milik user sendiri
 - Guest comments diizinkan dengan `author_name` field
 - Admin/moderator role diperlukan untuk moderation
@@ -435,7 +448,7 @@ Project list indexes: `scripts/migrations/neon/08_project_list_indexes.sql` (`cr
 │   │                       #   Direct imports of action modules pull
 │   │                       #   @tanstack/react-start/server into the browser
 │   │                       #   chunk and throw AsyncLocalStorage is not a constructor.
-│   ├── db/                 # Drizzle schema + `getDb()` (Neon serverless)
+│   ├── db/                 # Drizzle schema + `getDb()` (postgres.js via Hyperdrive)
 │   ├── auth/               # Better Auth server/client config
 │   ├── server/             # Server-only utilities (auth, runtime secrets,
 │   │                       #   short-ttl-cache.ts);
@@ -449,8 +462,7 @@ Project list indexes: `scripts/migrations/neon/08_project_list_indexes.sql` (`cr
 │   └── ai/                 # AI integration (OpenRouter)
 ├── i18n/                   # react-i18next config (index.ts, routing.ts)
 ├── types/                  # TypeScript type definitions
-├── neon.ts                 # Neon branch compute policy
-├── scripts/                # migrate-to-neon.ts + scripts/migrations/neon/
+├── scripts/                # migrate.ts + scripts/migrations/*.sql, seed, deploy helpers
 ├── tests/                  # Vitest unit tests + Playwright E2E tests
 ├── messages/               # i18n messages (en.json, id.json)
 ├── DESIGN.md               # Design system (tokens, themes, components)
@@ -561,7 +573,7 @@ The landing reviews section shows approved rows (newest first). Each marquee
 column gets the full list, rotated, so a small set still shows on mobile
 (columns 2 and 3 stay hidden below `md` / `lg`). If approved count is 0, it
 falls back to the i18n seed in `messages/*/reviews.testimonials`. Schema:
-`testimonials` table + `scripts/migrations/neon/04_testimonials.sql`. Apply with
+`testimonials` table + `scripts/migrations/04_testimonials.sql`. Apply with
 `bun run migrate:schema`.
 
 ### Admin Board Loader
@@ -630,7 +642,7 @@ Search-engine optimization is handled at the route level:
 
 - **Server-rendered meta** - Each public route sets its own title, description, canonical, Open Graph, and Twitter tags through `publicPageHead()` in `lib/seo/page-meta.ts`. The root layout sets a fallback title (`VibeDev ID`) and a short description for routes that do not set `head`, plus the site name and Twitter account. TanStack Router keeps one meta tag per `name` or `property`, and the deepest route wins.
 - **Structured data** - Organization and WebSite JSON-LD are in the root route. The homepage FAQ section and its FAQPage schema both read the `faq` i18n strings, and the answers stay in the HTML when the accordion is closed. Blog posts, events, projects, and profiles keep their own schema. BreadcrumbList is rendered with the visible trail in `components/seo/page-breadcrumbs.tsx`. There is no site search box, so WebSite has no SearchAction. Project schema does not invent a price.
-- **Dynamic sitemap** - `app/routes/sitemap[.]xml.ts` queries Neon (Drizzle) for published posts, approved events, and public profiles, plus static routes. The `projects` table has no draft, hidden, or published column, so every saved project is listed. `/terms` is not listed because it redirects to `/terms-of-service`. Reserved profile slugs are skipped with the same exact names robots blocks (`admin`, not `administrator`). `lastmod` is set only when the row has a real timestamp. A database error returns 503 with `Cache-Control: no-store`.
+- **Dynamic sitemap** - `app/routes/sitemap[.]xml.ts` queries Postgres (Drizzle) for published posts, approved events, and public profiles, plus static routes. The `projects` table has no draft, hidden, or published column, so every saved project is listed. `/terms` is not listed because it redirects to `/terms-of-service`. Reserved profile slugs are skipped with the same exact names robots blocks (`admin`, not `administrator`). `lastmod` is set only when the row has a real timestamp. A database error returns 503 with `Cache-Control: no-store`.
 - **robots.txt** - `app/routes/robots[.]txt.ts` allows `/` for `User-agent: *`. Private paths use an exact rule and a directory rule (`Disallow: /admin$` and `Disallow: /admin/`) so a profile such as `/administrator` stays allowed. The sitemap URL is `https://vibedeveloper.id/sitemap.xml`. `Host` is the canonical apex. If Cloudflare's managed robots.txt is enabled it will shadow this route — keep only one source of truth.
 - **Canonical URLs** - Self-referencing canonicals on content and list pages (`https://vibedeveloper.id/...`). The homepage and `/project/list` consolidate `?filter`/`?sort` variants onto their clean URLs. The root layout does not emit a homepage canonical, so child pages do not get two canonical tags. Site origin, host aliases, and WhatsApp links live in `lib/seo/site-url.ts` (`getSiteUrl` / `CANONICAL_SITE_ORIGIN`). `getSiteUrl` uses `typeof process` plus `process.env?.[name]`. A browser bundle without `process`, or an edge runtime that exposes `process` without `env`, can still fall through to Worker bindings, Vite, or the production default. Alias hosts, a trailing slash, `/terms`, and `/calendar` redirect in one response (301 for GET/HEAD, 308 for other methods so POST server functions keep their method and body). A request whose only change is stripping `/en` stays a 302 and sets `NEXT_LOCALE=en`. Any redirect that sets that cookie uses `Cache-Control: private, no-store`. DNS trailing-dot hosts (`vibedevid.com.`) are normalized before alias comparison.
 - **noindex** - Admin, dashboard, blog editor, project submit, `/testimonial`, and auth routes emit `robots: noindex, nofollow` via the shared `NOINDEX_META` helper in `lib/seo/site-url.ts`. Unknown profiles use the same tag. The not-found page and the route error page also emit `noindex`.
