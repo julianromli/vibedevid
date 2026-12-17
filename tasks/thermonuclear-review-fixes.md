@@ -117,7 +117,7 @@ helper; events and project specs updated; new spec covers exhaustion.
 ## Phase 4 — Submission module: schema the typed input, drop the wire layer
 
 **Files:** `lib/project-submission.ts`, `lib/actions/projects.ts`,
-`components/ui/submit-project-form.tsx`, `components/project/ProjectEditClient.tsx`,
+`components/ui/submit-project-form.tsx`, `components/project/project-edit-client.tsx`,
 `lib/project-url.ts`, `tests/unit/lib/project-submission.spec.ts`.
 
 **Changes**
@@ -170,7 +170,7 @@ exactly one union member + one case.
 
 ## Phase 6 — Hardening / hygiene follow-ups
 
-**Files:** `lib/actions/projects.ts`, `components/project/ProjectEditClient.tsx`,
+**Files:** `lib/actions/projects.ts`, `components/project/project-edit-client.tsx`,
 `components/ui/submit-project-form.tsx`, `lib/project-submission.ts`.
 
 **Changes**

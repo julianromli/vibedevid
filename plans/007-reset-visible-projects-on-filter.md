@@ -9,9 +9,9 @@
 
 ## Problem
 
-`hooks/useProjectFilters.ts:77` starts `visibleProjects` at 6. `loadMore` at line 157 only increments. Filter and sort refetch projects at line 108, but they do not reset the window. After “Load more”, a new filter can show 18 cards instead of 6.
+`hooks/use-project-filters.ts:77` starts `visibleProjects` at 6. `loadMore` at line 157 only increments. Filter and sort refetch projects at line 108, but they do not reset the window. After “Load more”, a new filter can show 18 cards instead of 6.
 
-    // hooks/useProjectFilters.ts:75 — current
+    // hooks/use-project-filters.ts:75 — current
     const [selectedFilter, setSelectedFilter] = useState(initialFilter);
     const [selectedTrending, setSelectedTrending] = useState<SortBy>(initialSort);
     const [visibleProjects, setVisibleProjects] = useState(6);
@@ -47,7 +47,7 @@ Do not reset on `authReady` alone. That would shrink the list after the first au
 
 ## Steps
 
-1. At `hooks/useProjectFilters.ts`, add an effect that sets `visibleProjects` to 6 when `selectedFilter` or `selectedTrending` changes.
+1. At `hooks/use-project-filters.ts`, add an effect that sets `visibleProjects` to 6 when `selectedFilter` or `selectedTrending` changes.
 2. Do not change `loadFilteredProjects` or the skip-initial-fetch ref.
 3. If a caller wraps `setSelectedFilter` / `setSelectedTrending`, leave those names unchanged.
 

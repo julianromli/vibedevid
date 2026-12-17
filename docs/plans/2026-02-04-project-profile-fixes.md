@@ -323,7 +323,7 @@ git commit -m "refactor: replace any types with proper TypeScript interfaces"
 
 **Files:**
 
-- Modify: `components/project/ProjectEditClient.tsx`
+- Modify: `components/project/project-edit-client.tsx`
 
 **Step 1: Add sonner import**
 
@@ -371,7 +371,7 @@ Expected: No errors
 **Step 5: Commit**
 
 ```bash
-git add components/project/ProjectEditClient.tsx
+git add components/project/project-edit-client.tsx
 git commit -m "refactor: replace alert() with toast notifications in ProjectEditClient"
 ```
 
@@ -381,7 +381,7 @@ git commit -m "refactor: replace alert() with toast notifications in ProjectEdit
 
 **Files:**
 
-- Modify: `components/project/ProjectActionsClient.tsx`
+- Modify: `components/project/project-actions-client.tsx`
 
 **Step 1: Add sonner import**
 
@@ -411,7 +411,7 @@ Expected: No errors
 **Step 4: Commit**
 
 ```bash
-git add components/project/ProjectActionsClient.tsx
+git add components/project/project-actions-client.tsx
 git commit -m "refactor: replace alert() with toast notifications in ProjectActionsClient"
 ```
 
@@ -503,13 +503,13 @@ git commit -m "chore: format files after refactoring"
 | 1    | `lib/actions/user.ts`                         | Add `updateUserProfile` server action with username validation |
 | 2    | `app/[username]/page.tsx`                     | Use server action, add toast notifications                     |
 | 3    | `app/[username]/page.tsx`                     | Replace `any` types with `User`, `ProfileUser`, `UserProject`  |
-| 4    | `components/project/ProjectEditClient.tsx`    | Replace `alert()` with `toast.error()`                         |
-| 5    | `components/project/ProjectActionsClient.tsx` | Replace `alert()` with `toast.error()`                         |
+| 4    | `components/project/project-edit-client.tsx`    | Replace `alert()` with `toast.error()`                         |
+| 5    | `components/project/project-actions-client.tsx` | Replace `alert()` with `toast.error()`                         |
 | 6    | `app/[username]/page.tsx`                     | Fix link from `/project/new` to `/project/submit`              |
 
 ## Files Modified
 
 - `lib/actions/user.ts`
 - `app/[username]/page.tsx`
-- `components/project/ProjectEditClient.tsx`
-- `components/project/ProjectActionsClient.tsx`
+- `components/project/project-edit-client.tsx`
+- `components/project/project-actions-client.tsx`

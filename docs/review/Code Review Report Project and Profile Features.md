@@ -236,8 +236,8 @@ const [user, setUser] = useState<User | null>(null);
 - `app/project/[slug]/page.tsx` - Project detail page
 - `app/project/submit/page.tsx` - Project submission page
 - `app/project/list/page.tsx` - Project list page
-- `components/project/ProjectEditClient.tsx` - Edit form component
-- `components/project/ProjectActionsClient.tsx` - Delete action component
+- `components/project/project-edit-client.tsx` - Edit form component
+- `components/project/project-actions-client.tsx` - Delete action component
 - `components/ui/submit-project-form.tsx` - Submission form
 - `lib/actions.ts` - Server actions (submit, edit, delete, fetch)
 - `lib/actions/admin/projects.ts` - Admin project actions

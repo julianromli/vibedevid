@@ -305,7 +305,7 @@ export function ShareModal({
 **Files to modify**:
 
 - `components/blog/post-content.tsx` - Add share button
-- `components/project/ProjectActionsClient.tsx` - Add share button
+- `components/project/project-actions-client.tsx` - Add share button
 
 **Pattern**:
 

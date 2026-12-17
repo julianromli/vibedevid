@@ -97,7 +97,7 @@ Keep the logged-out early return in `handleReport` before `setReportingId`.
 
 ## Repo conventions to follow
 
-- Imitate `hooks/useProjectFilters.ts:143` (`finally` + request guard).
+- Imitate `hooks/use-project-filters.ts:143` (`finally` + request guard).
 - Keep Sonner toasts and the existing success copy.
 - Do not introduce a data library.
 

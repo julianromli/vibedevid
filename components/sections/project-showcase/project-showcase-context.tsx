@@ -11,7 +11,7 @@
 "use client";
 
 import { createContext, use, useMemo } from "react";
-import { useProjectFilters } from "@/hooks/useProjectFilters";
+import { useProjectFilters } from "@/hooks/use-project-filters";
 import type { Project, ProjectFilterOption, SortBy } from "@/types/homepage";
 
 interface ProjectShowcaseState {

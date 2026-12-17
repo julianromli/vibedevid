@@ -93,8 +93,8 @@ Client components (`'use client'`) importing server-only mutation code from `lib
 | Client component                              | Imports                                            |
 | --------------------------------------------- | -------------------------------------------------- |
 | `components/ui/submit-project-form.tsx`       | `submitProject`, `cleanupProjectProvisionalUpload` |
-| `components/project/ProjectEditClient.tsx`    | `editProject`                                      |
-| `components/project/ProjectActionsClient.tsx` | `deleteProject`                                    |
+| `components/project/project-edit-client.tsx`    | `editProject`                                      |
+| `components/project/project-actions-client.tsx` | `deleteProject`                                    |
 | `components/ui/comment-section.tsx`           | `createComment`, `getComments`, `reportComment`    |
 | `components/event/submit-event-modal.tsx`     | `submitEvent`                                      |
 | `components/blog/blog-view-tracker.tsx`       | `incrementBlogPostViews`                           |

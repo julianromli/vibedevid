@@ -11,7 +11,7 @@
 import { ChevronDown } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { useClickOutside } from "@/hooks/useClickOutside";
+import { useClickOutside } from "@/hooks/use-click-outside";
 import { cn } from "@/lib/utils";
 import type { ProjectFilterOption } from "@/types/homepage";
 

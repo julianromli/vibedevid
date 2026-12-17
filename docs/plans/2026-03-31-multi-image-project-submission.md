@@ -78,7 +78,7 @@ Currently, the `projects` table stores a single `image_url TEXT` column, and the
 
 ## Phase 7: Edit Project Form - Multi-Image Support
 
-**Files:** `components/project/ProjectEditClient.tsx`
+**Files:** `components/project/project-edit-client.tsx`
 
 - Update state to handle array of images
 - Add UploadButton for adding new images
@@ -146,7 +146,7 @@ Currently, the `projects` table stores a single `image_url TEXT` column, and the
 | 4     | Edit Actions       | `lib/actions.ts`                           |
 | 5     | Carousel Component | `components/ui/project-image-carousel.tsx` |
 | 6     | Submit Form        | `components/ui/submit-project-form.tsx`    |
-| 7     | Edit Form          | `components/project/ProjectEditClient.tsx` |
+| 7     | Edit Form          | `components/project/project-edit-client.tsx` |
 | 8     | Display Page       | `app/project/[slug]/page.tsx`              |
 | 9     | Data Fetching      | `lib/actions.ts`                           |
 

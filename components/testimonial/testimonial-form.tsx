@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useTestimonialForm } from "@/hooks/useTestimonialForm";
+import { useTestimonialForm } from "@/hooks/use-testimonial-form";
 import { submitTestimonialFn } from "@/lib/actions/testimonials.functions";
 import { compressImageFile } from "@/lib/image-compression";
 import { TESTIMONIAL_BODY_MAX } from "@/lib/testimonial-form-utils";

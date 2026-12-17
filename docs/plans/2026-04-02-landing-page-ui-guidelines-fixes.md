@@ -151,7 +151,7 @@ Why:
 
 Files:
 
-- `hooks/useProjectFilters.ts`
+- `hooks/use-project-filters.ts`
 - `components/sections/project-showcase.tsx` if small UI wiring changes are needed
 - `app/home-page-client.tsx` if initial state plumbing changes are needed
 

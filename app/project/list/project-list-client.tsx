@@ -15,7 +15,7 @@ import { ProjectGridSkeleton } from "@/components/ui/skeleton";
 import { UserDisplayName } from "@/components/ui/user-display-name";
 import { ViewCountDisplay } from "@/components/ui/view-count-display";
 import { useMediaQuery } from "@/hooks/use-media-query";
-import { useProjectFilters } from "@/hooks/useProjectFilters";
+import { useProjectFilters } from "@/hooks/use-project-filters";
 import type { Project, ProjectFilterOption, SortBy } from "@/types/homepage";
 
 const EAGER_PROJECT_THUMBNAIL_COUNT = 3;

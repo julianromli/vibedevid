@@ -22,7 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useEventForm } from "@/hooks/useEventForm";
+import { useEventForm } from "@/hooks/use-event-form";
 import { submitEventFn } from "@/lib/actions/events.functions";
 import { useRouter } from "@/lib/navigation";
 import type { EventFormData } from "@/types/events";
