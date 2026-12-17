@@ -1,2 +1,4 @@
-# Ultracite (Biome) reformat. Use: git config blame.ignoreRevsFile .git-blame-ignore-revs
-96fb1227d8b2984371cd78869209dec069f94cda
+# Ultracite (Biome) adoption, squash-merged as #73. Mostly reformatting and lint
+# fixes; real fixes in it are hidden from blame too (see the PR for details).
+# Use: git config blame.ignoreRevsFile .git-blame-ignore-revs
+b0fe478ec42184e1c2cec9a5ed236df980cdd41d
