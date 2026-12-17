@@ -8,12 +8,12 @@ export default defineConfig({
   plugins: [react(), tsconfigPaths()] as any,
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "."),
+      "@": path.resolve(import.meta.dirname, "."),
       // Vite+ resolves `zod` through its `@zod/source` export condition in test
       // graphs; the source tree has no runtime `z` namespace (assembled only by
       // the package bundler). Pin zod to its built entry so `import { z } from
       // "zod"` works under the runner.
-      zod: path.resolve(__dirname, "tests/setup/zod-shim.ts"),
+      zod: path.resolve(import.meta.dirname, "tests/setup/zod-shim.ts"),
     },
   },
   test: {

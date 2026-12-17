@@ -14,7 +14,8 @@ import { cn } from "@/lib/utils";
 
 export function TestimonialForm() {
   const { t } = useTranslation("testimonialSubmit");
-  const { formData, avatar, errors, setField, setAvatarFile, validateForm } = useTestimonialForm();
+  const { formData, avatar, errors, setField, setAvatarFile, validateForm } =
+    useTestimonialForm();
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -44,10 +45,14 @@ export function TestimonialForm() {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isSubmitting) return;
+    if (isSubmitting) {
+      return;
+    }
 
     setSubmitError(null);
-    if (!validateForm()) return;
+    if (!validateForm()) {
+      return;
+    }
 
     setIsSubmitting(true);
     try {
@@ -75,30 +80,41 @@ export function TestimonialForm() {
 
   if (submitted) {
     return (
-      <div className="rounded-2xl border bg-background p-8 text-center" role="status">
-        <h2 className="text-2xl font-semibold tracking-tight text-balance">{t("thanksTitle")}</h2>
-        <p className="text-muted-foreground mt-2 text-pretty">{t("thanksBody")}</p>
+      <div
+        className="bg-background rounded-2xl border p-8 text-center"
+        role="status"
+      >
+        <h2 className="text-2xl font-semibold tracking-tight text-balance">
+          {t("thanksTitle")}
+        </h2>
+        <p className="text-muted-foreground mt-2 text-pretty">
+          {t("thanksBody")}
+        </p>
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+    <form className="space-y-6" noValidate onSubmit={handleSubmit}>
       <div className="space-y-2">
         <Label htmlFor="fullName">{t("fullName")}</Label>
         <Input
+          aria-describedby={errors.fullName ? "fullName-error" : undefined}
+          aria-invalid={errors.fullName ? true : undefined}
+          autoComplete="name"
           id="fullName"
           name="fullName"
-          type="text"
-          autoComplete="name"
-          value={formData.fullName}
           onChange={(event) => setField("fullName", event.target.value)}
           placeholder={t("fullNamePlaceholder")}
-          aria-invalid={errors.fullName ? true : undefined}
-          aria-describedby={errors.fullName ? "fullName-error" : undefined}
+          type="text"
+          value={formData.fullName}
         />
         {errors.fullName ? (
-          <p id="fullName-error" className="text-destructive text-sm" role="alert">
+          <p
+            className="text-destructive text-sm"
+            id="fullName-error"
+            role="alert"
+          >
             {errors.fullName}
           </p>
         ) : null}
@@ -107,18 +123,18 @@ export function TestimonialForm() {
       <div className="space-y-2">
         <Label htmlFor="role">{t("role")}</Label>
         <Input
+          aria-describedby={errors.role ? "role-error" : undefined}
+          aria-invalid={errors.role ? true : undefined}
+          autoComplete="organization-title"
           id="role"
           name="role"
-          type="text"
-          autoComplete="organization-title"
-          value={formData.role}
           onChange={(event) => setField("role", event.target.value)}
           placeholder={t("rolePlaceholder")}
-          aria-invalid={errors.role ? true : undefined}
-          aria-describedby={errors.role ? "role-error" : undefined}
+          type="text"
+          value={formData.role}
         />
         {errors.role ? (
-          <p id="role-error" className="text-destructive text-sm" role="alert">
+          <p className="text-destructive text-sm" id="role-error" role="alert">
             {errors.role}
           </p>
         ) : null}
@@ -127,21 +143,24 @@ export function TestimonialForm() {
       <div className="space-y-2">
         <Label htmlFor="body">{t("body")}</Label>
         <Textarea
+          aria-describedby={errors.body ? "body-error" : "body-count"}
+          aria-invalid={errors.body ? true : undefined}
+          className="min-h-32"
           id="body"
+          maxLength={TESTIMONIAL_BODY_MAX}
           name="body"
-          value={formData.body}
           onChange={(event) => setField("body", event.target.value)}
           placeholder={t("bodyPlaceholder")}
-          maxLength={TESTIMONIAL_BODY_MAX}
-          aria-invalid={errors.body ? true : undefined}
-          aria-describedby={errors.body ? "body-error" : "body-count"}
-          className="min-h-32"
+          value={formData.body}
         />
-        <p id="body-count" className="text-muted-foreground text-xs tabular-nums">
+        <p
+          className="text-muted-foreground text-xs tabular-nums"
+          id="body-count"
+        >
           {formData.body.length}/{TESTIMONIAL_BODY_MAX}
         </p>
         {errors.body ? (
-          <p id="body-error" className="text-destructive text-sm" role="alert">
+          <p className="text-destructive text-sm" id="body-error" role="alert">
             {errors.body}
           </p>
         ) : null}
@@ -149,50 +168,63 @@ export function TestimonialForm() {
 
       <div className="space-y-2">
         <Label htmlFor={fileInputId}>{t("avatar")}</Label>
-        <p id="avatar-hint" className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-sm" id="avatar-hint">
           {t("avatarHint")}
         </p>
         <div className="flex items-center gap-4">
-          <div className="bg-muted size-16 overflow-hidden rounded-full outline outline-black/8 -outline-offset-1 dark:outline-white/8">
-            {previewUrl ? <img src={previewUrl} alt="" className="size-full object-cover" /> : null}
+          <div className="bg-muted size-16 overflow-hidden rounded-full outline -outline-offset-1 outline-black/8 dark:outline-white/8">
+            {previewUrl ? (
+              <img alt="" className="size-full object-cover" src={previewUrl} />
+            ) : null}
           </div>
           <Button
+            className="transition-transform active:scale-[0.98]"
+            onClick={() => fileInputRef.current?.click()}
             type="button"
             variant="outline"
-            className="active:scale-[0.98] transition-transform"
-            onClick={() => fileInputRef.current?.click()}
           >
             {avatar ? t("changePhoto") : t("choosePhoto")}
           </Button>
           <input
-            id={fileInputId}
-            ref={fileInputRef}
-            name="avatar"
-            type="file"
             accept="image/jpeg,image/png,image/webp"
-            className="sr-only"
-            aria-describedby={errors.avatar ? "avatar-error avatar-hint" : "avatar-hint"}
+            aria-describedby={
+              errors.avatar ? "avatar-error avatar-hint" : "avatar-hint"
+            }
             aria-invalid={errors.avatar ? true : undefined}
-            onChange={(event) => void handleAvatarChange(event.target.files?.[0] ?? null)}
+            className="sr-only"
+            id={fileInputId}
+            name="avatar"
+            onChange={(event) =>
+              void handleAvatarChange(event.target.files?.[0] ?? null)
+            }
+            ref={fileInputRef}
+            type="file"
           />
         </div>
         {errors.avatar ? (
-          <p id="avatar-error" className="text-destructive text-sm" role="alert">
+          <p
+            className="text-destructive text-sm"
+            id="avatar-error"
+            role="alert"
+          >
             {errors.avatar}
           </p>
         ) : null}
       </div>
 
-      <div className="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true">
+      <div
+        aria-hidden="true"
+        className="absolute -left-[9999px] h-0 w-0 overflow-hidden"
+      >
         <label htmlFor={honeypotId}>Website</label>
         <input
+          autoComplete="off"
           id={honeypotId}
           name="website"
-          type="text"
-          tabIndex={-1}
-          autoComplete="off"
-          value={formData.honeypot}
           onChange={(event) => setField("honeypot", event.target.value)}
+          tabIndex={-1}
+          type="text"
+          value={formData.honeypot}
         />
       </div>
 
@@ -203,9 +235,9 @@ export function TestimonialForm() {
       ) : null}
 
       <Button
-        type="submit"
+        className={cn("w-full transition-transform active:scale-[0.98]")}
         disabled={isSubmitting}
-        className={cn("w-full active:scale-[0.98] transition-transform")}
+        type="submit"
       >
         {isSubmitting ? t("submitting") : t("submit")}
       </Button>

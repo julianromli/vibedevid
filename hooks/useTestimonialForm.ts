@@ -1,6 +1,6 @@
 import { useState } from "react";
+import type { TestimonialFieldInput } from "@/lib/testimonial-form-utils";
 import {
-  type TestimonialFieldInput,
   validateTestimonialAvatar,
   validateTestimonialFields,
 } from "@/lib/testimonial-form-utils";

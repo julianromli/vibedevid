@@ -3,17 +3,21 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { authInputClassName } from "@/components/ui/form-classes";
 import { Input } from "@/components/ui/input";
-import { FieldFooter, FieldLabel, hintId } from "@/components/ui/submit-project-form/field-parts";
+import {
+  FieldFooter,
+  FieldLabel,
+  hintId,
+} from "@/components/ui/submit-project-form/field-parts";
 import { cn } from "@/lib/utils";
 
 export interface SourceStepProps {
-  githubRepoUrl: string;
-  setGithubRepoUrl: (value: string) => void;
   disabled: boolean;
-  isImporting: boolean;
+  githubRepoUrl: string;
   importError: string | null;
+  isImporting: boolean;
   onImport: () => void;
   onSkip: () => void;
+  setGithubRepoUrl: (value: string) => void;
 }
 
 export function SourceStep({
@@ -33,42 +37,48 @@ export function SourceStep({
         <FieldLabel htmlFor="github_repo">{t("form.importGithub")}</FieldLabel>
         <div className="mt-2 flex flex-col gap-2 sm:flex-row">
           <Input
-            id="github_repo"
-            placeholder={t("form.importGithubPlaceholder")}
+            aria-describedby={
+              importError
+                ? `${hintId("github_repo")} github_repo-error`
+                : hintId("github_repo")
+            }
+            aria-invalid={importError ? true : undefined}
+            autoCapitalize="none"
+            autoCorrect="off"
             className={cn(authInputClassName, "flex-1")}
-            value={githubRepoUrl}
+            disabled={disabled || isImporting}
+            enterKeyHint="go"
+            id="github_repo"
+            inputMode="url"
             onChange={(e) => setGithubRepoUrl(e.target.value)}
             onKeyDown={(e) => {
               // Enter here imports instead of moving to the next step.
               if (e.key === "Enter") {
                 e.preventDefault();
-                if (!disabled && !isImporting) onImport();
+                if (!(disabled || isImporting)) {
+                  onImport();
+                }
               }
             }}
-            inputMode="url"
-            autoCapitalize="none"
-            autoCorrect="off"
+            placeholder={t("form.importGithubPlaceholder")}
             spellCheck={false}
-            enterKeyHint="go"
-            disabled={disabled || isImporting}
-            aria-invalid={importError ? true : undefined}
-            aria-describedby={
-              importError ? `${hintId("github_repo")} github_repo-error` : hintId("github_repo")
-            }
+            value={githubRepoUrl}
           />
           <Button
-            type="button"
-            variant="secondary"
-            onClick={onImport}
-            disabled={disabled || isImporting}
             aria-busy={isImporting || undefined}
             className="h-12 rounded-xl px-5 text-base sm:min-w-28"
+            disabled={disabled || isImporting}
+            onClick={onImport}
+            type="button"
+            variant="secondary"
           >
             <span className="grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
-              <span className={cn(isImporting && "invisible")}>{t("form.import")}</span>
+              <span className={cn(isImporting && "invisible")}>
+                {t("form.import")}
+              </span>
               {isImporting && (
                 <span className="flex items-center gap-2">
-                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                  <Loader2 aria-hidden="true" className="size-4 animate-spin" />
                   <span className="sr-only">{t("form.importing")}</span>
                 </span>
               )}
@@ -76,16 +86,16 @@ export function SourceStep({
           </Button>
         </div>
         <FieldFooter
+          error={importError ?? undefined}
           field="github_repo"
           hint={t("form.importGithubHelper")}
-          error={importError ?? undefined}
         />
       </div>
       <button
-        type="button"
-        onClick={onSkip}
+        className="text-primary focus-visible:ring-ring min-h-11 text-sm font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none disabled:opacity-50"
         disabled={disabled || isImporting}
-        className="min-h-11 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+        onClick={onSkip}
+        type="button"
       >
         {t("form.skipImport")}
       </button>

@@ -18,20 +18,28 @@ import { CommentPreview } from "./comment-preview";
 import { ReportActions } from "./report-actions";
 
 interface ReportsTableProps {
+  currentPage: number;
   reports: ReportedComment[];
   totalCount: number;
-  currentPage: number;
 }
 
-export function ReportsTable({ reports, totalCount, currentPage }: ReportsTableProps) {
-  const [viewingReport, setViewingReport] = useState<ReportedComment | null>(null);
+export function ReportsTable({
+  reports,
+  totalCount,
+  currentPage,
+}: ReportsTableProps) {
+  const [viewingReport, setViewingReport] = useState<ReportedComment | null>(
+    null
+  );
 
   if (reports.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-12 text-center border rounded-lg">
-        <IconMessageCircle className="h-12 w-12 text-muted-foreground mb-4" />
+      <div className="flex flex-col items-center justify-center rounded-lg border py-12 text-center">
+        <IconMessageCircle className="text-muted-foreground mb-4 h-12 w-12" />
         <p className="text-muted-foreground">No reported comments found</p>
-        <p className="text-sm text-muted-foreground mt-1">Reports from users will appear here</p>
+        <p className="text-muted-foreground mt-1 text-sm">
+          Reports from users will appear here
+        </p>
       </div>
     );
   }
@@ -39,9 +47,13 @@ export function ReportsTable({ reports, totalCount, currentPage }: ReportsTableP
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "pending":
-        return <Badge className="bg-yellow-500/10 text-yellow-600">Pending</Badge>;
+        return (
+          <Badge className="bg-yellow-500/10 text-yellow-600">Pending</Badge>
+        );
       case "reviewed":
-        return <Badge className="bg-green-500/10 text-green-600">Reviewed</Badge>;
+        return (
+          <Badge className="bg-green-500/10 text-green-600">Reviewed</Badge>
+        );
       case "dismissed":
         return <Badge variant="outline">Dismissed</Badge>;
       default:
@@ -51,7 +63,7 @@ export function ReportsTable({ reports, totalCount, currentPage }: ReportsTableP
 
   return (
     <>
-      <div className="border rounded-lg overflow-hidden">
+      <div className="overflow-hidden rounded-lg border">
         <Table>
           <TableHeader>
             <TableRow>
@@ -70,14 +82,18 @@ export function ReportsTable({ reports, totalCount, currentPage }: ReportsTableP
                 <TableCell>
                   <div className="flex items-start gap-3">
                     <Avatar className="h-8 w-8">
-                      <AvatarImage src={report.comment.author?.avatar_url || ""} />
+                      <AvatarImage
+                        src={report.comment.author?.avatar_url || ""}
+                      />
                       <AvatarFallback>
                         {report.comment.author?.display_name[0] || "?"}
                       </AvatarFallback>
                     </Avatar>
                     <div className="max-w-[200px]">
-                      <p className="text-sm truncate">{report.comment.content}</p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="truncate text-sm">
+                        {report.comment.content}
+                      </p>
+                      <p className="text-muted-foreground text-xs">
                         by {report.comment.author?.display_name || "Unknown"}
                       </p>
                     </div>
@@ -85,34 +101,41 @@ export function ReportsTable({ reports, totalCount, currentPage }: ReportsTableP
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm">{report.reporter.display_name}</span>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-sm">
+                      {report.reporter.display_name}
+                    </span>
+                    <span className="text-muted-foreground text-xs">
                       @{report.reporter.username}
                     </span>
                   </div>
                 </TableCell>
                 <TableCell>
-                  <p className="text-sm max-w-[150px] truncate">{report.reason}</p>
+                  <p className="max-w-[150px] truncate text-sm">
+                    {report.reason}
+                  </p>
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-1">
-                    <IconFileText className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span className="text-xs text-muted-foreground truncate max-w-[100px]">
+                    <IconFileText className="text-muted-foreground h-3.5 w-3.5" />
+                    <span className="text-muted-foreground max-w-[100px] truncate text-xs">
                       {report.entity_title}
                     </span>
                   </div>
-                  <Badge variant="outline" className="text-xs mt-1">
+                  <Badge className="mt-1 text-xs" variant="outline">
                     {report.entity_type}
                   </Badge>
                 </TableCell>
                 <TableCell>{getStatusBadge(report.status)}</TableCell>
                 <TableCell>
-                  <span className="text-sm text-muted-foreground">
+                  <span className="text-muted-foreground text-sm">
                     {new Date(report.created_at).toLocaleDateString()}
                   </span>
                 </TableCell>
                 <TableCell className="text-right">
-                  <ReportActions report={report} onView={() => setViewingReport(report)} />
+                  <ReportActions
+                    onView={() => setViewingReport(report)}
+                    report={report}
+                  />
                 </TableCell>
               </TableRow>
             ))}
@@ -121,31 +144,31 @@ export function ReportsTable({ reports, totalCount, currentPage }: ReportsTableP
       </div>
 
       <div className="flex items-center justify-between py-4">
-        <div className="text-sm text-muted-foreground">
+        <div className="text-muted-foreground text-sm">
           Showing {reports.length} of {totalCount} reports
         </div>
         <div className="flex items-center gap-2">
           <Button
-            variant="outline"
-            size="sm"
             disabled={currentPage <= 1}
             onClick={() => {
               const params = new URLSearchParams(window.location.search);
               params.set("page", String(currentPage - 1));
               window.location.search = params.toString();
             }}
+            size="sm"
+            variant="outline"
           >
             Previous
           </Button>
           <Button
-            variant="outline"
-            size="sm"
             disabled={reports.length < 20}
             onClick={() => {
               const params = new URLSearchParams(window.location.search);
               params.set("page", String(currentPage + 1));
               window.location.search = params.toString();
             }}
+            size="sm"
+            variant="outline"
           >
             Next
           </Button>
@@ -154,9 +177,9 @@ export function ReportsTable({ reports, totalCount, currentPage }: ReportsTableP
 
       {viewingReport && (
         <CommentPreview
-          report={viewingReport}
-          open={!!viewingReport}
           onOpenChange={(open: boolean) => !open && setViewingReport(null)}
+          open={!!viewingReport}
+          report={viewingReport}
         />
       )}
     </>

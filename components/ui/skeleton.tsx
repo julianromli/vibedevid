@@ -5,7 +5,10 @@ interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {}
 function Skeleton({ className, ...props }: SkeletonProps) {
   return (
     <div
-      className={cn("bg-muted animate-pulse rounded-md skeleton-shimmer", className)}
+      className={cn(
+        "bg-muted skeleton-shimmer animate-pulse rounded-md",
+        className
+      )}
       {...props}
     />
   );
@@ -88,7 +91,7 @@ function CommentsSkeleton() {
 
       <div className="space-y-4">
         {getSkeletonKeys("comment", 2).map((key) => (
-          <div key={key} className="rounded-lg border p-4">
+          <div className="rounded-lg border p-4" key={key}>
             <div className="flex items-start gap-3">
               <Skeleton className="h-8 w-8 rounded-full" />
               <div className="flex-1 space-y-2">
@@ -125,7 +128,7 @@ function BlogGridSkeleton({ count = 6 }: { count?: number }) {
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
       {getSkeletonKeys("blog-card", count).map((key) => (
-        <div key={key} className="space-y-4">
+        <div className="space-y-4" key={key}>
           <div className="bg-muted relative overflow-hidden rounded-lg">
             <div className="aspect-video">
               <Skeleton className="h-full w-full" />
@@ -156,7 +159,7 @@ function ArticleHeaderSkeleton() {
   return (
     <header className="relative min-h-[60vh] overflow-hidden pt-16">
       <Skeleton className="absolute inset-0 h-full w-full" />
-      <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent" />
+      <div className="from-background via-background/60 absolute inset-0 bg-gradient-to-t to-transparent" />
 
       <div className="absolute top-20 left-4 md:left-8 lg:left-16">
         <Skeleton className="h-5 w-32" />
@@ -226,7 +229,7 @@ function ProjectStatsSkeleton() {
         <Skeleton className="mb-4 h-5 w-24" />
         <div className="space-y-3">
           {getSkeletonKeys("stat-row", 3).map((key) => (
-            <div key={key} className="flex items-center justify-between">
+            <div className="flex items-center justify-between" key={key}>
               <Skeleton className="h-4 w-16" />
               <Skeleton className="h-6 w-8" />
             </div>
@@ -277,7 +280,10 @@ function ProfileHeaderSkeleton() {
 
         <div className="flex justify-center gap-6 md:flex-col md:items-end md:justify-start md:gap-3">
           {getSkeletonKeys("profile-stat", 3).map((key) => (
-            <div key={key} className="bg-muted/30 min-w-[80px] rounded-xl p-4 text-center">
+            <div
+              className="bg-muted/30 min-w-[80px] rounded-xl p-4 text-center"
+              key={key}
+            >
               <Skeleton className="mx-auto mb-1 h-8 w-8" />
               <Skeleton className="mx-auto h-3 w-12" />
             </div>
@@ -298,12 +304,16 @@ function ProjectGridSkeleton({
   className?: string;
 }) {
   const gridCols =
-    columns === 2 ? "md:grid-cols-2" : columns === 3 ? "md:grid-cols-3" : `md:grid-cols-${columns}`;
+    columns === 2
+      ? "md:grid-cols-2"
+      : columns === 3
+        ? "md:grid-cols-3"
+        : `md:grid-cols-${columns}`;
 
   return (
     <div className={className ?? `grid ${gridCols} gap-6`}>
       {getSkeletonKeys("project-card", count).map((key) => (
-        <div key={key} className="space-y-4">
+        <div className="space-y-4" key={key}>
           <div className="bg-muted relative overflow-hidden rounded-lg">
             <div className="aspect-video">
               <Skeleton className="h-full w-full" />
@@ -335,23 +345,23 @@ function ProfileProjectsSkeleton() {
     <div className="rounded-lg border">
       <div className="p-6">
         <Skeleton className="mb-6 h-6 w-20" />
-        <ProjectGridSkeleton count={4} columns={2} />
+        <ProjectGridSkeleton columns={2} count={4} />
       </div>
     </div>
   );
 }
 
 export {
-  Skeleton,
   ArticleContentSkeleton,
   ArticleHeaderSkeleton,
   BlogGridSkeleton,
   BlogHeaderSkeleton,
-  ProjectImageSkeleton,
-  ProjectInfoSkeleton,
   CommentsSkeleton,
-  ProjectStatsSkeleton,
   ProfileHeaderSkeleton,
   ProfileProjectsSkeleton,
   ProjectGridSkeleton,
+  ProjectImageSkeleton,
+  ProjectInfoSkeleton,
+  ProjectStatsSkeleton,
+  Skeleton,
 };

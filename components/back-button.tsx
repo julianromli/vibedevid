@@ -1,12 +1,17 @@
 "use client";
 
 import { useRouter } from "@/lib/navigation";
-import { Button, type ButtonProps } from "./ui/button";
+import type { ButtonProps } from "./ui/button";
+import { Button } from "./ui/button";
 
-export function BackButton({ variant = "outline", children = "Go Back", ...props }: ButtonProps) {
+export function BackButton({
+  variant = "outline",
+  children = "Go Back",
+  ...props
+}: ButtonProps) {
   const router = useRouter();
   return (
-    <Button variant={variant} onClick={() => router.back()} {...props}>
+    <Button onClick={() => router.back()} variant={variant} {...props}>
       {children}
     </Button>
   );

@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
+import type { Query } from "@/lib/server/legacy-auth-cleanup";
 import {
   assertApplyAllowed,
   parseCleanupArgs,
-  type Query,
   runLegacyAuthCleanup,
 } from "@/lib/server/legacy-auth-cleanup";
 
-const URL_ = "postgresql://user:pw@ep-dev-123.ap-southeast-1.aws.neon.tech/neondb";
+const URL_ =
+  "postgresql://user:pw@ep-dev-123.ap-southeast-1.aws.neon.tech/neondb";
 
 /** In-memory `account` table with just provider_id/user_id. */
 function fakeDb(rows: { provider: string; user: string }[]) {
@@ -19,11 +20,15 @@ function fakeDb(rows: { provider: string; user: string }[]) {
       table = table.filter((row) => !legacy(row));
       return removed.map(() => ({ deleted: 1 }));
     }
-    if (text.includes("distinct"))
-      return [{ count: new Set(table.filter(legacy).map((row) => row.user)).size }];
+    if (text.includes("distinct")) {
+      return [
+        { count: new Set(table.filter(legacy).map((row) => row.user)).size },
+      ];
+    }
     const counts = new Map<string, number>();
-    for (const row of table.filter(legacy))
+    for (const row of table.filter(legacy)) {
       counts.set(row.provider, (counts.get(row.provider) ?? 0) + 1);
+    }
     return [...counts].map(([provider_id, count]) => ({ provider_id, count }));
   };
   return { query, rows: () => table };
@@ -39,7 +44,9 @@ const sample = [
 describe("parseCleanupArgs", () => {
   it("defaults to a dry run", () => {
     expect(parseCleanupArgs([])).toEqual({ apply: false });
-    expect(parseCleanupArgs(["--apply", "--dry-run"])).toEqual({ apply: false });
+    expect(parseCleanupArgs(["--apply", "--dry-run"])).toEqual({
+      apply: false,
+    });
     expect(parseCleanupArgs(["--apply"])).toEqual({ apply: true });
   });
 
@@ -50,9 +57,15 @@ describe("parseCleanupArgs", () => {
 
 describe("assertApplyAllowed", () => {
   it("needs the matching host", () => {
-    expect(() => assertApplyAllowed(URL_, undefined)).toThrow("CONFIRM_DATABASE_HOST");
-    expect(() => assertApplyAllowed(URL_, "other.neon.tech")).toThrow("does not match");
-    expect(() => assertApplyAllowed(URL_, "EP-DEV-123.ap-southeast-1.aws.neon.tech")).not.toThrow();
+    expect(() => assertApplyAllowed(URL_, undefined)).toThrow(
+      "CONFIRM_DATABASE_HOST"
+    );
+    expect(() => assertApplyAllowed(URL_, "other.neon.tech")).toThrow(
+      "does not match"
+    );
+    expect(() =>
+      assertApplyAllowed(URL_, "EP-DEV-123.ap-southeast-1.aws.neon.tech")
+    ).not.toThrow();
   });
 
   it("never echoes the URL or host in errors", () => {
@@ -83,7 +96,9 @@ describe("runLegacyAuthCleanup", () => {
     });
     expect(result.deleted).toBe(0);
     expect(db.rows()).toHaveLength(5);
-    expect(lines.join("\n")).toContain("Dry run: 4 legacy account rows (3 users)");
+    expect(lines.join("\n")).toContain(
+      "Dry run: 4 legacy account rows (3 users)"
+    );
   });
 
   it("apply deletes legacy rows once and is idempotent", async () => {
@@ -110,7 +125,7 @@ describe("runLegacyAuthCleanup", () => {
         confirmHost: undefined,
         query: db.query,
         log: () => {},
-      }),
+      })
     ).rejects.toThrow();
     expect(db.rows()).toHaveLength(4);
   });

@@ -78,7 +78,11 @@ git commit -m "feat: add blog schema columns and tables"
 
 ```typescript
 // tests/unit/blog-actions.spec.ts
-import { createBlogPost, updateBlogPost, deleteBlogPost } from "@/lib/actions/blog";
+import {
+  createBlogPost,
+  updateBlogPost,
+  deleteBlogPost,
+} from "@/lib/actions/blog";
 import { createClient } from "@/lib/supabase/client";
 
 vi.mock("@/lib/supabase/client");
@@ -145,7 +149,9 @@ export async function createBlogPost(data: {
     slug = `${baseSlug}-${Date.now().toString(36)}`;
   }
 
-  const readTime = Math.ceil(JSON.stringify(data.content).split(" ").length / 200);
+  const readTime = Math.ceil(
+    JSON.stringify(data.content).split(" ").length / 200
+  );
 
   const { error } = await supabase.from("posts").insert({
     title: data.title,
@@ -175,7 +181,7 @@ export async function updateBlogPost(
     content: Record<string, any>;
     excerpt: string;
     cover_image: string;
-  }>,
+  }>
 ) {
   const supabase = createClient();
   const { data: authData } = await supabase.auth.getUser();
@@ -184,7 +190,11 @@ export async function updateBlogPost(
     return { success: false, error: "Unauthorized" };
   }
 
-  const { data: post } = await supabase.from("posts").select("author_id").eq("id", id).single();
+  const { data: post } = await supabase
+    .from("posts")
+    .select("author_id")
+    .eq("id", id)
+    .single();
 
   if (!post || post.author_id !== authData.user.id) {
     return { success: false, error: "Not authorized" };
@@ -197,10 +207,15 @@ export async function updateBlogPost(
   }
 
   if (data.content) {
-    updateData.read_time_minutes = Math.ceil(JSON.stringify(data.content).split(" ").length / 200);
+    updateData.read_time_minutes = Math.ceil(
+      JSON.stringify(data.content).split(" ").length / 200
+    );
   }
 
-  const { error } = await supabase.from("posts").update(updateData).eq("id", id);
+  const { error } = await supabase
+    .from("posts")
+    .update(updateData)
+    .eq("id", id);
 
   if (error) {
     return { success: false, error: "Failed to update post" };
@@ -358,7 +373,7 @@ export async function getComments(postId: string) {
       content,
       created_at,
       user:users!comments_user_id_fkey(id, display_name, avatar_url)
-    `,
+    `
     )
     .eq("post_id", postId)
     .order("created_at", { ascending: true });

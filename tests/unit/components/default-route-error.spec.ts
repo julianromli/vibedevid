@@ -21,12 +21,17 @@ describe("DefaultRouteError", () => {
       React.createElement(DefaultRouteError, {
         error: { message: { code: 500 } } as unknown as Error,
         reset: () => {},
-      }),
+      })
     );
 
     expect(screen.getByRole("heading", { name: "500" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Reload page" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Back to home" })).toHaveAttribute("href", "/");
+    expect(
+      screen.getByRole("button", { name: "Reload page" })
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to home" })).toHaveAttribute(
+      "href",
+      "/"
+    );
 
     await user.click(screen.getByRole("button", { name: "Show details" }));
 

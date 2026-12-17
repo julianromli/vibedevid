@@ -42,9 +42,13 @@ export function EmailStep({
   // on setSelectionRange, so only focus.
   useEffect(() => {
     const input = inputRef.current;
-    if (!input) return;
+    if (!input) {
+      return;
+    }
     const cameBack = input.value.length > 0;
-    if (!cameBack && !window.matchMedia("(pointer: fine)").matches) return;
+    if (!(cameBack || window.matchMedia("(pointer: fine)").matches)) {
+      return;
+    }
     input.focus();
   }, []);
 
@@ -52,7 +56,9 @@ export function EmailStep({
     ? error.key === "emailDomain"
       ? t("errors.emailDomain", { domain: error.domain })
       : error.key === "codeExpiredBody"
-        ? t("errors.codeExpiredBody", { minutes: OTP_CONFIG.expiresInSeconds / 60 })
+        ? t("errors.codeExpiredBody", {
+            minutes: OTP_CONFIG.expiresInSeconds / 60,
+          })
         : t(`errors.${error.key}`)
     : null;
 
@@ -63,35 +69,39 @@ export function EmailStep({
       <AuthSubtitle>{t("email.subtitle")}</AuthSubtitle>
 
       <form
-        noValidate
         className="mt-6 space-y-4"
+        noValidate
         onSubmit={async (event) => {
           event.preventDefault();
           const ok = await onSubmit();
-          if (!ok) inputRef.current?.focus();
+          if (!ok) {
+            inputRef.current?.focus();
+          }
         }}
       >
         <div className="space-y-2">
-          <Label htmlFor="email" className="text-sm font-medium">
+          <Label className="text-sm font-medium" htmlFor="email">
             {t("email.label")}
           </Label>
           <Input
-            ref={inputRef}
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            autoCapitalize="none"
-            spellCheck={false}
-            enterKeyHint="send"
-            placeholder={t("email.placeholder")}
-            value={email}
-            readOnly={sending}
-            onChange={(event) => onChange(event.target.value)}
-            aria-invalid={error && error.key !== "codeExpiredBody" ? true : undefined}
             aria-describedby={message ? MESSAGE_ID : undefined}
+            aria-invalid={
+              error && error.key !== "codeExpiredBody" ? true : undefined
+            }
+            autoCapitalize="none"
+            autoComplete="email"
             className={authInputClassName}
+            enterKeyHint="send"
+            id="email"
+            inputMode="email"
+            name="email"
+            onChange={(event) => onChange(event.target.value)}
+            placeholder={t("email.placeholder")}
+            readOnly={sending}
+            ref={inputRef}
+            spellCheck={false}
+            type="email"
+            value={email}
           />
           {message ? (
             <FieldMessage
@@ -104,14 +114,14 @@ export function EmailStep({
         </div>
 
         <Button
-          type="submit"
-          disabled={sending}
           aria-busy={sending || undefined}
           className={cn(authPrimaryButtonClassName)}
+          disabled={sending}
+          type="submit"
         >
           {sending ? (
             <>
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              <Loader2 aria-hidden="true" className="size-4 animate-spin" />
               {t("email.sending")}
             </>
           ) : (
@@ -120,19 +130,19 @@ export function EmailStep({
         </Button>
       </form>
 
-      <p className="mt-6 text-center text-xs text-muted-foreground">
+      <p className="text-muted-foreground mt-6 text-center text-xs">
         <Trans
-          t={t}
-          i18nKey="email.terms"
           components={{
             link: (
               // py-3.5 grows the hit area to 44px without moving the line.
               <Link
+                className="hover:text-foreground focus-visible:outline-ring rounded-sm py-3.5 underline underline-offset-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
                 to="/terms-of-service"
-                className="rounded-sm py-3.5 underline underline-offset-2 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               />
             ),
           }}
+          i18nKey="email.terms"
+          t={t}
         />
       </p>
     </div>

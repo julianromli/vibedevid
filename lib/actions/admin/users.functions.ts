@@ -1,6 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { RoleSchema, SuspensionReasonSchema, UserIdSchema } from "@/lib/actions/admin/schemas";
+import {
+  RoleSchema,
+  SuspensionReasonSchema,
+  UserIdSchema,
+} from "@/lib/actions/admin/schemas";
 import {
   suspendUser as suspendUserAction,
   updateUserRole as updateUserRoleAction,
@@ -16,6 +20,8 @@ export const suspendUserFn = createServerFn({ method: "POST" })
       userId: UserIdSchema,
       suspended: z.boolean(),
       reason: SuspensionReasonSchema,
-    }),
+    })
   )
-  .handler(async ({ data }) => suspendUserAction(data.userId, data.suspended, data.reason));
+  .handler(async ({ data }) =>
+    suspendUserAction(data.userId, data.suspended, data.reason)
+  );

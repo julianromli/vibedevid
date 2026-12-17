@@ -1,10 +1,10 @@
+import { asc, count, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { requireAdmin } from "@/lib/auth/permissions";
 import { getDb } from "@/lib/db";
 import { containsPattern } from "@/lib/db/like-pattern";
-import { users, authUser } from "@/lib/db/schema";
+import { authUser, users } from "@/lib/db/schema";
 import { requireUser } from "@/lib/server/auth";
-import { requireAdmin } from "@/lib/auth/permissions";
 import { ROLES, RoleSchema, UserIdSchema } from "./schemas";
-import { eq, and, asc, inArray, or, ilike, count, sql } from "drizzle-orm";
 
 type UserProfileRow = {
   id: string;
@@ -15,26 +15,27 @@ type UserProfileRow = {
 };
 
 export interface PrivilegedUser {
-  id: string;
-  username: string;
+  avatar_url: string | null;
   display_name: string;
   email: string;
-  avatar_url: string | null;
-  role: number;
-  joined_at: string;
+  id: string;
   is_current_user: boolean;
+  joined_at: string;
+  role: number;
+  username: string;
 }
 
 export interface PrivilegedUsersResult {
-  success: boolean;
-  users?: PrivilegedUser[];
   adminCount?: number;
-  moderatorCount?: number;
   currentUserId?: string;
   error?: string;
+  moderatorCount?: number;
+  success: boolean;
+  users?: PrivilegedUser[];
 }
 
 export interface UserSearchResult {
+  error?: string;
   success: boolean;
   users?: Array<{
     id: string;
@@ -44,7 +45,6 @@ export interface UserSearchResult {
     avatar_url: string | null;
     role: number;
   }>;
-  error?: string;
 }
 
 async function getAdminSession() {
@@ -56,7 +56,9 @@ async function getAdminSession() {
 async function getEmailMap(userIds: string[]) {
   const emailMap: Record<string, string> = {};
 
-  if (userIds.length === 0) return emailMap;
+  if (userIds.length === 0) {
+    return emailMap;
+  }
 
   const db = getDb();
   const authRows = await db
@@ -81,7 +83,7 @@ function formatPrivilegedUser(
     joined_at: string;
   },
   emailMap: Record<string, string>,
-  currentUserId: string,
+  currentUserId: string
 ): PrivilegedUser {
   return {
     id: user.id,
@@ -123,27 +125,31 @@ export async function getPrivilegedUsers(): Promise<PrivilegedUsersResult> {
     }));
 
     const emailMap = await getEmailMap(formattedRows.map((u) => u.id));
-    const formatted = formattedRows.map((user) => formatPrivilegedUser(user, emailMap, userId));
+    const formatted = formattedRows.map((user) =>
+      formatPrivilegedUser(user, emailMap, userId)
+    );
 
     return {
       success: true,
       users: formatted,
       adminCount: formatted.filter((u) => u.role === ROLES.ADMIN).length,
-      moderatorCount: formatted.filter((u) => u.role === ROLES.MODERATOR).length,
+      moderatorCount: formatted.filter((u) => u.role === ROLES.MODERATOR)
+        .length,
       currentUserId: userId,
     };
   } catch (error) {
     console.error("Get privileged users error:", error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to load admin users",
+      error:
+        error instanceof Error ? error.message : "Failed to load admin users",
     };
   }
 }
 
 async function searchUsersByProfile(
   query: string,
-  limit: number,
+  limit: number
 ): Promise<{ users: UserProfileRow[]; error?: string }> {
   const pattern = containsPattern(query);
   const db = getDb();
@@ -158,7 +164,9 @@ async function searchUsersByProfile(
         role: users.role,
       })
       .from(users)
-      .where(or(ilike(users.username, pattern), ilike(users.displayName, pattern)))
+      .where(
+        or(ilike(users.username, pattern), ilike(users.displayName, pattern))
+      )
       .orderBy(asc(users.displayName))
       .limit(limit);
 
@@ -177,7 +185,10 @@ async function searchUsersByProfile(
   }
 }
 
-async function searchUsersByEmail(query: string, limit: number): Promise<UserProfileRow[]> {
+async function searchUsersByEmail(
+  query: string,
+  limit: number
+): Promise<UserProfileRow[]> {
   const db = getDb();
 
   const authRows = await db
@@ -211,7 +222,9 @@ async function searchUsersByEmail(query: string, limit: number): Promise<UserPro
   }));
 }
 
-export async function searchUsersForAdminGrant(query: string): Promise<UserSearchResult> {
+export async function searchUsersForAdminGrant(
+  query: string
+): Promise<UserSearchResult> {
   try {
     await getAdminSession();
 
@@ -273,7 +286,7 @@ async function countAdmins() {
 
 export async function setPrivilegedUserRole(
   userId: string,
-  role: number,
+  role: number
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const parsedUserId = UserIdSchema.parse(userId);
@@ -297,16 +310,23 @@ export async function setPrivilegedUserRole(
     }
 
     const currentRole = targetUser.role ?? ROLES.USER;
-    const isDemotingAdmin = currentRole === ROLES.ADMIN && parsedRole !== ROLES.ADMIN;
+    const isDemotingAdmin =
+      currentRole === ROLES.ADMIN && parsedRole !== ROLES.ADMIN;
 
     if (isDemotingAdmin) {
       if (parsedUserId === currentUserId) {
-        return { success: false, error: "You cannot remove your own admin access" };
+        return {
+          success: false,
+          error: "You cannot remove your own admin access",
+        };
       }
 
       const adminCount = await countAdmins();
       if (adminCount <= 1) {
-        return { success: false, error: "Cannot remove the last admin on the platform" };
+        return {
+          success: false,
+          error: "Cannot remove the last admin on the platform",
+        };
       }
     }
 

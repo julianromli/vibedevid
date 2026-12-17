@@ -37,8 +37,8 @@ export function UserSearch() {
       search: {
         tab: BOARD_TAB,
         search: search || undefined,
-        role: role !== "all" ? role : undefined,
-        status: status !== "all" ? status : undefined,
+        role: role === "all" ? undefined : role,
+        status: status === "all" ? undefined : status,
         page: undefined,
       },
     });
@@ -55,19 +55,19 @@ export function UserSearch() {
 
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-      <div className="relative flex-1 max-w-sm">
-        <IconSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+      <div className="relative max-w-sm flex-1">
+        <IconSearch className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
         <Input
-          placeholder="Search users..."
-          value={search}
+          className="pl-10"
           onChange={(e) => setSearch(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && applyFilters()}
-          className="pl-10"
+          placeholder="Search users..."
+          value={search}
         />
       </div>
 
       <div className="flex items-center gap-2">
-        <Select value={role} onValueChange={setRole}>
+        <Select onValueChange={setRole} value={role}>
           <SelectTrigger className="w-[140px]">
             <SelectValue placeholder="Role" />
           </SelectTrigger>
@@ -79,7 +79,7 @@ export function UserSearch() {
           </SelectContent>
         </Select>
 
-        <Select value={status} onValueChange={setStatus}>
+        <Select onValueChange={setStatus} value={status}>
           <SelectTrigger className="w-[140px]">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
@@ -90,13 +90,13 @@ export function UserSearch() {
           </SelectContent>
         </Select>
 
-        <Button variant="secondary" size="sm" onClick={applyFilters}>
-          <IconFilter className="h-4 w-4 mr-1" />
+        <Button onClick={applyFilters} size="sm" variant="secondary">
+          <IconFilter className="mr-1 h-4 w-4" />
           Filter
         </Button>
 
         {hasFilters && (
-          <Button variant="ghost" size="sm" onClick={clearFilters}>
+          <Button onClick={clearFilters} size="sm" variant="ghost">
             Clear
           </Button>
         )}

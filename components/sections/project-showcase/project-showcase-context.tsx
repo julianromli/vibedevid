@@ -15,36 +15,37 @@ import { useProjectFilters } from "@/hooks/useProjectFilters";
 import type { Project, ProjectFilterOption, SortBy } from "@/types/homepage";
 
 interface ProjectShowcaseState {
-  projects: Project[];
+  error: string | null;
+  filterOptions: ProjectFilterOption[];
+  hasMore: boolean;
   loading: boolean;
   loadingMore: boolean;
-  hasMore: boolean;
-  error: string | null;
+  projects: Project[];
   selectedFilter: string;
   selectedTrending: SortBy;
-  filterOptions: ProjectFilterOption[];
 }
 
 interface ProjectShowcaseActions {
+  loadMore: () => void;
   setSelectedFilter: (filter: string) => void;
   setSelectedTrending: (trending: SortBy) => void;
-  loadMore: () => void;
 }
 
 interface ProjectShowcaseContextValue {
-  state: ProjectShowcaseState;
   actions: ProjectShowcaseActions;
+  state: ProjectShowcaseState;
 }
 
-const ProjectShowcaseContext = createContext<ProjectShowcaseContextValue | null>(null);
+const ProjectShowcaseContext =
+  createContext<ProjectShowcaseContextValue | null>(null);
 
 interface ProjectShowcaseProviderProps {
   children: React.ReactNode;
-  initialProjects: Project[];
-  initialNextCursor?: string | null;
-  initialError?: string | null;
   initialCategories: ProjectFilterOption[];
+  initialError?: string | null;
   initialFilter: string;
+  initialNextCursor?: string | null;
+  initialProjects: Project[];
   initialSort: SortBy;
 }
 
@@ -97,16 +98,20 @@ export function ProjectShowcaseProvider({
       projectFilters.filterOptions,
       projectFilters.setSelectedFilter,
       projectFilters.setSelectedTrending,
-    ],
+    ]
   );
 
-  return <ProjectShowcaseContext value={value}>{children}</ProjectShowcaseContext>;
+  return (
+    <ProjectShowcaseContext value={value}>{children}</ProjectShowcaseContext>
+  );
 }
 
 export function useProjectShowcase(): ProjectShowcaseContextValue {
   const context = use(ProjectShowcaseContext);
   if (!context) {
-    throw new Error("useProjectShowcase must be used within a ProjectShowcaseProvider");
+    throw new Error(
+      "useProjectShowcase must be used within a ProjectShowcaseProvider"
+    );
   }
   return context;
 }

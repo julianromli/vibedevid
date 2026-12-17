@@ -24,17 +24,18 @@ import {
 import { cn } from "@/lib/utils";
 
 interface NodeType {
-  name: string;
-  icon: React.ReactNode;
   command: (editor: ReturnType<typeof useEditor>["editor"]) => void;
+  icon: React.ReactNode;
   isActive: (editor: ReturnType<typeof useEditor>["editor"]) => boolean;
+  name: string;
 }
 
 const NODE_TYPES: NodeType[] = [
   {
     name: "Text",
     icon: <Text className="h-4 w-4" />,
-    command: (editor) => editor?.chain().focus().toggleNode("paragraph", "paragraph").run(),
+    command: (editor) =>
+      editor?.chain().focus().toggleNode("paragraph", "paragraph").run(),
     isActive: (editor) =>
       (editor?.isActive("paragraph") ?? false) &&
       !(editor?.isActive("bulletList") ?? false) &&
@@ -43,19 +44,22 @@ const NODE_TYPES: NodeType[] = [
   {
     name: "Heading 1",
     icon: <Heading1 className="h-4 w-4" />,
-    command: (editor) => editor?.chain().focus().toggleHeading({ level: 1 }).run(),
+    command: (editor) =>
+      editor?.chain().focus().toggleHeading({ level: 1 }).run(),
     isActive: (editor) => editor?.isActive("heading", { level: 1 }) ?? false,
   },
   {
     name: "Heading 2",
     icon: <Heading2 className="h-4 w-4" />,
-    command: (editor) => editor?.chain().focus().toggleHeading({ level: 2 }).run(),
+    command: (editor) =>
+      editor?.chain().focus().toggleHeading({ level: 2 }).run(),
     isActive: (editor) => editor?.isActive("heading", { level: 2 }) ?? false,
   },
   {
     name: "Heading 3",
     icon: <Heading3 className="h-4 w-4" />,
-    command: (editor) => editor?.chain().focus().toggleHeading({ level: 3 }).run(),
+    command: (editor) =>
+      editor?.chain().focus().toggleHeading({ level: 3 }).run(),
     isActive: (editor) => editor?.isActive("heading", { level: 3 }) ?? false,
   },
   {
@@ -73,7 +77,8 @@ const NODE_TYPES: NodeType[] = [
   {
     name: "To-do List",
     icon: <CheckSquare className="h-4 w-4" />,
-    command: (editor) => editor?.chain().focus().toggleList("taskList", "taskItem").run(),
+    command: (editor) =>
+      editor?.chain().focus().toggleList("taskList", "taskItem").run(),
     isActive: (editor) => editor?.isActive("taskList") ?? false,
   },
   {
@@ -106,15 +111,22 @@ export function NovelNodeSelector({ className }: NovelNodeSelectorProps) {
 
   // Find the currently active node type
   const activeNode = useMemo(() => {
-    if (!editor) return NODE_TYPES[0];
+    if (!editor) {
+      return NODE_TYPES[0];
+    }
     return NODE_TYPES.find((node) => node.isActive(editor)) ?? NODE_TYPES[0];
   }, [editor]);
 
-  if (!editor) return null;
+  if (!editor) {
+    return null;
+  }
 
   return (
-    <div ref={containerRef} className={cn("relative flex items-center", className)}>
-      <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
+    <div
+      className={cn("relative flex items-center", className)}
+      ref={containerRef}
+    >
+      <DropdownMenu onOpenChange={setIsOpen} open={isOpen}>
         <DropdownMenuTrigger asChild>
           <EditorBubbleItem
             onSelect={() => {
@@ -122,9 +134,12 @@ export function NovelNodeSelector({ className }: NovelNodeSelectorProps) {
             }}
           >
             <Button
+              className={cn(
+                "h-8 gap-1 rounded-none border-none px-2",
+                isOpen && "bg-accent"
+              )}
               size="sm"
               variant="ghost"
-              className={cn("h-8 gap-1 rounded-none border-none px-2", isOpen && "bg-accent")}
             >
               {activeNode.icon}
               <span className="text-xs">{activeNode.name}</span>
@@ -134,23 +149,23 @@ export function NovelNodeSelector({ className }: NovelNodeSelectorProps) {
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="start"
+          className="z-[99999] w-44"
+          container={containerRef.current}
+          onCloseAutoFocus={(e) => e.preventDefault()}
           side="bottom"
           sideOffset={4}
-          container={containerRef.current}
-          className="z-[99999] w-44"
-          onCloseAutoFocus={(e) => e.preventDefault()}
         >
           {NODE_TYPES.map((node) => (
             <DropdownMenuItem
+              className={cn(
+                "flex cursor-pointer items-center gap-2",
+                node.isActive(editor) && "bg-accent"
+              )}
               key={node.name}
               onSelect={() => {
                 node.command(editor);
                 setIsOpen(false);
               }}
-              className={cn(
-                "flex cursor-pointer items-center gap-2",
-                node.isActive(editor) && "bg-accent",
-              )}
             >
               {node.icon}
               <span>{node.name}</span>

@@ -22,14 +22,21 @@ describe("OTP config", () => {
     expect(options.storeOTP).toBe("hashed");
     expect(options.sendVerificationOnSignUp).toBe(false);
 
-    await options.sendVerificationOTP({ email: "a@gmail.com", otp: "123456", type: "sign-in" });
+    await options.sendVerificationOTP({
+      email: "a@gmail.com",
+      otp: "123456",
+      type: "sign-in",
+    });
     expect(send).toHaveBeenCalledOnce();
   });
 
   it("generates numeric codes of the configured length", () => {
     const options = buildEmailOtpOptions(async () => {});
     for (let i = 0; i < 20; i++) {
-      const otp = options.generateOTP?.({ email: "a@gmail.com", type: "sign-in" });
+      const otp = options.generateOTP?.({
+        email: "a@gmail.com",
+        type: "sign-in",
+      });
       expect(otp).toMatch(/^\d{6}$/);
     }
   });

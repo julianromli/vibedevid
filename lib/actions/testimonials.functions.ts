@@ -1,12 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import type { AdminTestimonialsFilter } from "@/lib/actions/testimonials";
 import {
   approveTestimonial,
   listAdminTestimonials,
   rejectTestimonial,
   submitTestimonialFromFormData,
   unpublishTestimonial,
-  type AdminTestimonialsFilter,
 } from "@/lib/actions/testimonials";
 
 export const submitTestimonialFn = createServerFn({ method: "POST" })
@@ -28,9 +28,9 @@ const ListFilterSchema = z.object({
 
 export const listAdminTestimonialsFn = createServerFn({ method: "GET" })
   .validator(ListFilterSchema)
-  .handler(async ({ data }) => {
-    return listAdminTestimonials((data.status ?? "pending") as AdminTestimonialsFilter);
-  });
+  .handler(async ({ data }) =>
+    listAdminTestimonials((data.status ?? "pending") as AdminTestimonialsFilter)
+  );
 
 export const approveTestimonialFn = createServerFn({ method: "POST" })
   .validator(TestimonialIdSchema)

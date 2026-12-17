@@ -238,7 +238,10 @@ hydrateRoot(document, <StartClient router={router} />);
 **`app/ssr.tsx`**
 
 ```tsx
-import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
+import {
+  createStartHandler,
+  defaultStreamHandler,
+} from "@tanstack/react-start/server";
 import { getRouter } from "./router";
 
 export default createStartHandler({
@@ -708,7 +711,7 @@ For external/remote images, configure Unpic with Cloudflare Images:
   height={400}
   cdn="cloudflare"
   transformer={cloudflareImagesTransformer}
-/>
+/>;
 ```
 
 Create `src/lib/image-transformer.ts` with the Cloudflare account hash. This requires a Cloudflare Images subscription.

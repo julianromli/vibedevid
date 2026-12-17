@@ -10,10 +10,10 @@ import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Button } from "@/components/ui/button";
 import { FilterControls } from "@/components/ui/filter-controls";
 import { HeartButtonDisplay } from "@/components/ui/heart-button-display";
-import { ViewCountDisplay } from "@/components/ui/view-count-display";
 import { OptimizedAvatar } from "@/components/ui/optimized-avatar";
 import { ProjectGridSkeleton } from "@/components/ui/skeleton";
 import { UserDisplayName } from "@/components/ui/user-display-name";
+import { ViewCountDisplay } from "@/components/ui/view-count-display";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useProjectFilters } from "@/hooks/useProjectFilters";
 import type { Project, ProjectFilterOption, SortBy } from "@/types/homepage";
@@ -21,63 +21,75 @@ import type { Project, ProjectFilterOption, SortBy } from "@/types/homepage";
 const EAGER_PROJECT_THUMBNAIL_COUNT = 3;
 
 interface ProjectListClientProps {
-  initialProjects: Project[];
-  initialNextCursor?: string | null;
-  initialFilter: string;
-  initialSort: SortBy;
-  initialAuthor?: string;
   filterOptions: ProjectFilterOption[];
+  initialAuthor?: string;
+  initialFilter: string;
+  initialNextCursor?: string | null;
+  initialProjects: Project[];
+  initialSort: SortBy;
 }
 
 interface ProjectListCardProps {
-  project: Project;
   index: number;
   prefersReducedMotion: boolean;
+  project: Project;
 }
 
-function ProjectListCard({ project, index, prefersReducedMotion }: ProjectListCardProps) {
+function ProjectListCard({
+  project,
+  index,
+  prefersReducedMotion,
+}: ProjectListCardProps) {
   const shouldEagerLoadThumbnail = index < EAGER_PROJECT_THUMBNAIL_COUNT;
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
 
   return (
     <motion.div
-      ref={ref}
+      animate={
+        prefersReducedMotion || isInView
+          ? { opacity: 1, y: 0 }
+          : { opacity: 0, y: 30 }
+      }
+      className="group my-4 cursor-pointer py-0"
       initial={prefersReducedMotion ? false : { opacity: 0, y: 30 }}
-      animate={prefersReducedMotion || isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 30 }}
+      ref={ref}
       transition={{
         duration: prefersReducedMotion ? 0 : 0.36,
         delay: prefersReducedMotion ? 0 : Math.min((index % 3) * 0.08, 0.24),
         ease: [0.2, 0, 0, 1],
       }}
       whileHover={prefersReducedMotion ? undefined : { y: -2 }}
-      className="group my-4 cursor-pointer py-0"
     >
-      <Link to="/project/$slug" params={{ slug: project.slug }} className="block">
-        <div className="relative mb-4 overflow-hidden rounded-lg bg-background shadow-md transition-shadow duration-300 hover:shadow-lg motion-reduce:transition-none">
+      <Link
+        className="block"
+        params={{ slug: project.slug }}
+        to="/project/$slug"
+      >
+        <div className="bg-background relative mb-4 overflow-hidden rounded-lg shadow-md transition-shadow duration-300 hover:shadow-lg motion-reduce:transition-none">
           <AspectRatio ratio={16 / 9}>
             <Image
-              src={project.image || "/vibedev-guest-avatar.png"}
               alt={project.title}
+              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+              decoding="async"
               layout="fullWidth"
               loading={shouldEagerLoadThumbnail ? "eager" : "lazy"}
-              decoding="async"
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
               onError={(e) => {
                 e.currentTarget.src = "/vibedev-guest-avatar.png";
               }}
+              src={project.image || "/vibedev-guest-avatar.png"}
             />
           </AspectRatio>
 
           <div className="absolute top-3 left-3">
-            <span className="rounded-full bg-black/70 px-2 py-1 text-white text-xs backdrop-blur-sm">
+            <span className="rounded-full bg-black/70 px-2 py-1 text-xs text-white backdrop-blur-sm">
               {project.category}
             </span>
           </div>
         </div>
 
         <div className="space-y-3">
-          <h3 className="line-clamp-2 py-0 font-semibold text-foreground text-lg leading-tight transition-colors duration-300 group-hover:text-primary">
+          <h3 className="text-foreground group-hover:text-primary line-clamp-2 py-0 text-lg leading-tight font-semibold transition-colors duration-300">
             {project.title}
           </h3>
         </div>
@@ -86,21 +98,21 @@ function ProjectListCard({ project, index, prefersReducedMotion }: ProjectListCa
       <div className="mt-3 flex items-center justify-between py-0">
         <div className="flex items-center gap-2.5">
           <Link
-            to="/$username"
-            params={{ username: project.author.username }}
             className="relative z-10 flex cursor-pointer items-center gap-2.5 transition-opacity hover:opacity-80"
+            params={{ username: project.author.username }}
+            to="/$username"
           >
             <OptimizedAvatar
-              src={project.author.avatar}
               alt={project.author.name}
-              size="sm"
-              className="ring-2 ring-muted"
+              className="ring-muted ring-2"
               showSkeleton={false}
+              size="sm"
+              src={project.author.avatar}
             />
             <UserDisplayName
+              className="text-muted-foreground text-sm font-medium"
               name={project.author.name}
               role={project.author.role}
-              className="font-medium text-muted-foreground text-sm"
             />
           </Link>
         </div>
@@ -123,7 +135,9 @@ export function ProjectListClient({
 }: ProjectListClientProps) {
   const { t } = useTranslation("projectList");
   const { t: tCommon } = useTranslation("common");
-  const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const prefersReducedMotion = useMediaQuery(
+    "(prefers-reduced-motion: reduce)"
+  );
 
   const {
     selectedFilter,
@@ -141,7 +155,10 @@ export function ProjectListClient({
     authReady: true,
     initialProjects,
     initialNextCursor,
-    initialCategories: [{ value: "all", label: tCommon("all") }, ...filterOptions],
+    initialCategories: [
+      { value: "all", label: tCommon("all") },
+      ...filterOptions,
+    ],
     initialFilter,
     initialSort,
     initialAuthor,
@@ -160,7 +177,10 @@ export function ProjectListClient({
       <div className="mb-8">
         <div className="space-y-4 md:hidden">
           <div className="flex justify-center">
-            <Button asChild className="bg-primary hover:bg-primary/90 w-full max-w-sm">
+            <Button
+              asChild
+              className="bg-primary hover:bg-primary/90 w-full max-w-sm"
+            >
               <Link to="/project/submit">
                 <Plus className="mr-2 h-4 w-4" />
                 {t("submitButton")}
@@ -178,10 +198,10 @@ export function ProjectListClient({
 
             <div className="relative">
               <select
-                value={selectedTrending}
-                onChange={(e) => setSelectedTrending(e.target.value as SortBy)}
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
                 aria-label="Sort projects"
+                className="border-border bg-background w-full rounded-lg border px-3 py-2 text-sm"
+                onChange={(e) => setSelectedTrending(e.target.value as SortBy)}
+                value={selectedTrending}
               >
                 {trendingOptions.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -213,10 +233,10 @@ export function ProjectListClient({
 
           <div className="relative justify-self-end">
             <select
-              value={selectedTrending}
-              onChange={(e) => setSelectedTrending(e.target.value as SortBy)}
-              className="rounded-lg border border-border bg-background px-3 py-2 text-sm"
               aria-label="Sort projects"
+              className="border-border bg-background rounded-lg border px-3 py-2 text-sm"
+              onChange={(e) => setSelectedTrending(e.target.value as SortBy)}
+              value={selectedTrending}
             >
               {trendingOptions.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -229,7 +249,7 @@ export function ProjectListClient({
       </div>
 
       {error ? (
-        <p role="alert" className="mb-6 text-center text-destructive">
+        <p className="text-destructive mb-6 text-center" role="alert">
           {error}
         </p>
       ) : null}
@@ -239,7 +259,9 @@ export function ProjectListClient({
           <ProjectGridSkeleton count={9} />
         ) : projects.length === 0 ? (
           <div className="col-span-full py-12 text-center">
-            <p className="mb-4 text-muted-foreground text-xl">{t("noProjects")}</p>
+            <p className="text-muted-foreground mb-4 text-xl">
+              {t("noProjects")}
+            </p>
             <Button asChild>
               <Link to="/project/submit">
                 <Plus className="mr-2 h-4 w-4" />
@@ -249,23 +271,23 @@ export function ProjectListClient({
           </div>
         ) : (
           projects.map((project, index) => (
-              <ProjectListCard
-                key={project.id}
-                project={project}
-                index={index}
-                prefersReducedMotion={prefersReducedMotion}
-              />
-            ))
+            <ProjectListCard
+              index={index}
+              key={project.id}
+              prefersReducedMotion={prefersReducedMotion}
+              project={project}
+            />
+          ))
         )}
       </div>
 
       {!loading && hasMore && (
         <div className="mt-8 text-center">
           <Button
-            variant="outline"
-            onClick={loadMore}
-            disabled={loadingMore}
             className="px-8 py-2"
+            disabled={loadingMore}
+            onClick={loadMore}
+            variant="outline"
           >
             {t("loadMoreButton")}
           </Button>

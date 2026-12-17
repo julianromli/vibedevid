@@ -17,8 +17,11 @@ export const Route = createFileRoute("/api/auth-check")({
 
         if (!session?.user) {
           return Response.redirect(
-            new URL(`/user/auth?redirectTo=${encodeURIComponent(redirectTo)}`, request.url),
-            302,
+            new URL(
+              `/user/auth?redirectTo=${encodeURIComponent(redirectTo)}`,
+              request.url
+            ),
+            302
           );
         }
 

@@ -2,17 +2,23 @@ import { eq } from "drizzle-orm";
 import type { z } from "zod";
 import { getDb } from "@/lib/db";
 import { categories, projects, users } from "@/lib/db/schema";
-import { alignProjectImages, INVALID_PROJECT_IMAGE_MESSAGE } from "@/lib/project-images";
+import {
+  alignProjectImages,
+  INVALID_PROJECT_IMAGE_MESSAGE,
+} from "@/lib/project-images";
+import type {
+  ProjectFieldErrors,
+  ProjectSubmissionInput,
+} from "@/lib/project-submission";
 import {
   buildProjectFieldErrors,
   buildProjectSubmissionSchema,
-  type ProjectFieldErrors,
-  type ProjectSubmissionInput,
   parseProjectFormData,
   parseResultToFieldErrors,
 } from "@/lib/project-submission";
 import { mutationBlockReason } from "@/lib/server/account-status";
 import { getServerSession, requireUser } from "@/lib/server/auth";
+import { getProjectIdBySlug } from "@/lib/server/project-slug";
 import {
   claimProvisionalUploadKey,
   forgetProjectUpload,
@@ -21,36 +27,36 @@ import {
 } from "@/lib/server/project-uploads";
 import { fetchFavicon, resolveProjectFavicon } from "../favicon-utils";
 import { insertWithUniqueSlug, slugifyTitle } from "../slug";
-import { getProjectIdBySlug } from "@/lib/server/project-slug";
 
 type SubmitProjectFieldErrors = ProjectFieldErrors;
 
 interface SubmitProjectResult {
-  success: boolean;
-  slug?: string;
   error?: string;
   fieldErrors?: SubmitProjectFieldErrors;
+  slug?: string;
+  success: boolean;
 }
 
 // The validated submission model is the shared ProjectSubmissionInput.
 type SubmitProjectInput = ProjectSubmissionInput;
 
 interface ProvisionalUploadCleanupResult {
-  success: boolean;
   deletedCount: number;
+  success: boolean;
 }
 
 const UNEXPECTED_ERROR_MESSAGE = "An unexpected error occurred";
-const VALIDATION_ERROR_MESSAGE = "Please fix the highlighted fields and try again";
+const VALIDATION_ERROR_MESSAGE =
+  "Please fix the highlighted fields and try again";
 
 interface SubmitProjectValidationSuccess {
-  success: true;
   data: SubmitProjectInput;
+  success: true;
 }
 
 interface SubmitProjectValidationFailure {
-  success: false;
   result: SubmitProjectResult;
+  success: false;
 }
 
 const buildValidationErrorResult = (error: z.ZodError): SubmitProjectResult => {
@@ -66,7 +72,7 @@ const buildValidationErrorResult = (error: z.ZodError): SubmitProjectResult => {
 
 export async function validateAndNormalizeSubmitProjectInput(
   formData: FormData,
-  activeCategoryNames: readonly string[],
+  activeCategoryNames: readonly string[]
 ): Promise<SubmitProjectValidationSuccess | SubmitProjectValidationFailure> {
   const parsed = parseProjectFormData(formData);
   if (!parsed.ok) {
@@ -97,7 +103,7 @@ export async function validateAndNormalizeSubmitProjectInput(
 }
 
 const cleanupProvisionalUploadByKey = async (
-  imageKey: string | null | undefined,
+  imageKey: string | null | undefined
 ): Promise<ProvisionalUploadCleanupResult> => {
   const normalizedKey = imageKey?.trim();
 
@@ -119,7 +125,10 @@ const cleanupProvisionalUploadByKey = async (
   }
 };
 
-const getActiveCategoryNames = async (): Promise<{ data: string[]; error: string | null }> => {
+const getActiveCategoryNames = async (): Promise<{
+  data: string[];
+  error: string | null;
+}> => {
   const db = getDb();
 
   try {
@@ -142,10 +151,12 @@ const getActiveCategoryNames = async (): Promise<{ data: string[]; error: string
 
 const resolveAuthorId = async (
   authenticatedUserId: string,
-  providedUserId: string,
+  providedUserId: string
 ): Promise<string> => {
   const candidateUserId =
-    providedUserId.trim() === authenticatedUserId ? providedUserId.trim() : authenticatedUserId;
+    providedUserId.trim() === authenticatedUserId
+      ? providedUserId.trim()
+      : authenticatedUserId;
   const db = getDb();
   const [profile] = await db
     .select({ id: users.id })
@@ -160,7 +171,7 @@ const insertProject = async (
   input: SubmitProjectInput,
   authorId: string,
   faviconUrl: string,
-  slug: string,
+  slug: string
 ) => {
   const db = getDb();
   return db
@@ -174,8 +185,8 @@ const insertProject = async (
       imageUrls: input.imageUrls,
       imageKeys: input.imageKeys,
       tagline: input.tagline || null,
-      faviconUrl: faviconUrl,
-      authorId: authorId,
+      faviconUrl,
+      authorId,
       tags: input.tags,
       slug,
     })
@@ -185,13 +196,15 @@ const insertProject = async (
 const createProjectWithRetry = async (
   input: SubmitProjectInput,
   authorId: string,
-  faviconUrl: string,
+  faviconUrl: string
 ): Promise<SubmitProjectResult & { id?: number }> => {
   const baseSlug = slugifyTitle(input.title);
 
   try {
-    const { slug, result } = await insertWithUniqueSlug(baseSlug, (candidateSlug) =>
-      insertProject(input, authorId, faviconUrl, candidateSlug),
+    const { slug, result } = await insertWithUniqueSlug(
+      baseSlug,
+      (candidateSlug) =>
+        insertProject(input, authorId, faviconUrl, candidateSlug)
     );
     const id = result[0]?.id;
     return { success: true, slug, id };
@@ -204,8 +217,15 @@ const createProjectWithRetry = async (
 async function resolveStoredImages(
   userId: string,
   input: SubmitProjectInput,
-  existing: { projectId: number | null; imageUrls: string[]; imageKeys: string[] },
-): Promise<{ ok: true; imageUrls: string[]; imageKeys: string[] } | { ok: false; error: string }> {
+  existing: {
+    projectId: number | null;
+    imageUrls: string[];
+    imageKeys: string[];
+  }
+): Promise<
+  | { ok: true; imageUrls: string[]; imageKeys: string[] }
+  | { ok: false; error: string }
+> {
   const knownUploads = await listOwnedProjectUploads(userId, input.imageKeys);
   return alignProjectImages({
     submittedUrls: input.imageUrls,
@@ -219,7 +239,7 @@ async function resolveStoredImages(
 }
 
 export async function cleanupProjectProvisionalUpload(
-  imageKey: string,
+  imageKey: string
 ): Promise<ProvisionalUploadCleanupResult> {
   const session = await getServerSession();
 
@@ -247,7 +267,7 @@ export async function cleanupProjectProvisionalUpload(
 
 export async function cleanupReplacedProjectProvisionalUpload(
   previousImageKey: string,
-  nextImageKey: string,
+  nextImageKey: string
 ): Promise<ProvisionalUploadCleanupResult> {
   const session = await getServerSession();
 
@@ -271,7 +291,11 @@ export async function cleanupReplacedProjectProvisionalUpload(
   return cleanupProjectProvisionalUpload(normalizedPreviousKey);
 }
 export async function editProject(projectSlug: string, formData: FormData) {
-  if (!projectSlug || typeof projectSlug !== "string" || projectSlug.trim() === "") {
+  if (
+    !projectSlug ||
+    typeof projectSlug !== "string" ||
+    projectSlug.trim() === ""
+  ) {
     return { success: false, error: "Project slug is required" };
   }
 
@@ -363,7 +387,8 @@ export async function editProject(projectSlug: string, formData: FormData) {
 
     // Preserve the existing favicon unless the website URL actually changed —
     // avoids a network fetch + surprise favicon swap on unrelated edits.
-    const websiteChanged = (input.websiteUrl ?? null) !== (project.websiteUrl ?? null);
+    const websiteChanged =
+      (input.websiteUrl ?? null) !== (project.websiteUrl ?? null);
     // A favicon the user entered always wins.
     let faviconUrl: string | undefined = input.faviconUrl ?? undefined;
     if (!faviconUrl && websiteChanged && input.websiteUrl) {
@@ -394,7 +419,7 @@ export async function editProject(projectSlug: string, formData: FormData) {
     await syncProjectUploadAttachments(user.id, projectId, aligned.imageKeys);
 
     const removedKeys = (project.imageKeys ?? []).filter(
-      (key) => key && !aligned.imageKeys.includes(key),
+      (key) => key && !aligned.imageKeys.includes(key)
     );
     if (removedKeys.length > 0) {
       try {
@@ -414,7 +439,11 @@ export async function editProject(projectSlug: string, formData: FormData) {
 }
 
 export async function deleteProject(projectSlug: string) {
-  if (!projectSlug || typeof projectSlug !== "string" || projectSlug.trim() === "") {
+  if (
+    !projectSlug ||
+    typeof projectSlug !== "string" ||
+    projectSlug.trim() === ""
+  ) {
     return { success: false, error: "Project slug is required" };
   }
 
@@ -432,7 +461,10 @@ export async function deleteProject(projectSlug: string) {
   try {
     user = await requireUser();
   } catch {
-    return { success: false, error: "You must be logged in to delete projects" };
+    return {
+      success: false,
+      error: "You must be logged in to delete projects",
+    };
   }
 
   const blocked = await mutationBlockReason(user.id);
@@ -467,13 +499,21 @@ export async function deleteProject(projectSlug: string) {
       try {
         const { deleteUploadthingFiles } = await import("../uploadthing");
         await deleteUploadthingFiles(project.imageKeys);
-        await Promise.all(project.imageKeys.map((key) => forgetProjectUpload(key)));
+        await Promise.all(
+          project.imageKeys.map((key) => forgetProjectUpload(key))
+        );
       } catch {
-        console.warn("Failed to cleanup uploaded images for deleted project:", projectSlug);
+        console.warn(
+          "Failed to cleanup uploaded images for deleted project:",
+          projectSlug
+        );
       }
     }
 
-    console.log("[Delete Project] Successfully deleted project with slug:", projectSlug);
+    console.log(
+      "[Delete Project] Successfully deleted project with slug:",
+      projectSlug
+    );
     return { success: true };
   } catch (error) {
     console.error("Delete project error:", error);
@@ -483,7 +523,7 @@ export async function deleteProject(projectSlug: string) {
 
 export async function submitProject(
   formData: FormData,
-  userId: string,
+  userId: string
 ): Promise<SubmitProjectResult> {
   let provisionalImageKeys: string[] = [];
   let actorId = "";
@@ -492,7 +532,10 @@ export async function submitProject(
     const session = await getServerSession();
 
     if (!session?.user) {
-      return { success: false, error: "You must be logged in to submit projects" };
+      return {
+        success: false,
+        error: "You must be logged in to submit projects",
+      };
     }
     actorId = session.user.id;
 
@@ -508,7 +551,7 @@ export async function submitProject(
 
     const validationResult = await validateAndNormalizeSubmitProjectInput(
       formData,
-      activeCategories.data,
+      activeCategories.data
     );
     if (!validationResult.success) {
       return validationResult.result;
@@ -540,10 +583,16 @@ export async function submitProject(
       resolveAuthorId(session.user.id, userId),
     ]);
 
-    const result = await createProjectWithRetry(storedInput, authorId, faviconUrl);
-    if (!result.success || !result.slug || result.id == null) {
+    const result = await createProjectWithRetry(
+      storedInput,
+      authorId,
+      faviconUrl
+    );
+    if (!(result.success && result.slug) || result.id == null) {
       await cleanupOwnedProvisionalKeys(actorId, aligned.imageKeys);
-      return result.success ? { success: false, error: UNEXPECTED_ERROR_MESSAGE } : result;
+      return result.success
+        ? { success: false, error: UNEXPECTED_ERROR_MESSAGE }
+        : result;
     }
 
     await syncProjectUploadAttachments(actorId, result.id, aligned.imageKeys);
@@ -555,10 +604,14 @@ export async function submitProject(
 }
 
 async function cleanupOwnedProvisionalKeys(userId: string, keys: string[]) {
-  if (!userId) return;
+  if (!userId) {
+    return;
+  }
   for (const key of keys) {
     const ownedKey = await claimProvisionalUploadKey(userId, key);
-    if (!ownedKey) continue;
+    if (!ownedKey) {
+      continue;
+    }
     const result = await cleanupProvisionalUploadByKey(ownedKey);
     if (result.success && result.deletedCount > 0) {
       await forgetProjectUpload(ownedKey);

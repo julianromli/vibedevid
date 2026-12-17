@@ -9,10 +9,10 @@ export function ViewCountDisplay({ views }: { views: number }) {
 
   return (
     <span
-      className="flex items-center gap-1 text-sm font-medium text-muted-foreground tabular-nums"
       aria-label={t("viewCount", { count })}
+      className="text-muted-foreground flex items-center gap-1 text-sm font-medium tabular-nums"
     >
-      <Eye className="h-4 w-4" aria-hidden="true" />
+      <Eye aria-hidden="true" className="h-4 w-4" />
       {count.toLocaleString()}
     </span>
   );

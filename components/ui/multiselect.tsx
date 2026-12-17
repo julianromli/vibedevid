@@ -3,14 +3,19 @@
 import { Cross2Icon } from "@radix-ui/react-icons";
 import { Command as CommandPrimitive, useCommandState } from "cmdk";
 import * as React from "react";
-import { Command, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
+import {
+  Command,
+  CommandGroup,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 import { cn } from "@/lib/utils";
 
 export interface Option {
-  value: string;
-  label: string;
   disable?: boolean;
   fixed?: boolean;
+  label: string;
+  value: string;
   [key: string]: string | boolean | undefined;
 }
 
@@ -19,39 +24,39 @@ interface GroupOption {
 }
 
 interface MultipleSelectorProps {
-  value?: Option[];
-  defaultOptions?: Option[];
-  options?: Option[];
-  placeholder?: string;
-  loadingIndicator?: React.ReactNode;
-  emptyIndicator?: React.ReactNode;
-  delay?: number;
-  triggerSearchOnFocus?: boolean;
-  onSearch?: (value: string) => Promise<Option[]>;
-  onSearchSync?: (value: string) => Option[];
-  onChange?: (options: Option[]) => void;
-  maxSelected?: number;
-  onMaxSelected?: (maxLimit: number) => void;
-  hidePlaceholderWhenSelected?: boolean;
-  disabled?: boolean;
-  groupBy?: string;
-  className?: string;
   badgeClassName?: string;
-  selectFirstItem?: boolean;
-  creatable?: boolean;
+  className?: string;
   commandProps?: React.ComponentPropsWithoutRef<typeof Command>;
+  creatable?: boolean;
+  defaultOptions?: Option[];
+  delay?: number;
+  disabled?: boolean;
+  emptyIndicator?: React.ReactNode;
+  groupBy?: string;
+  hideClearAllButton?: boolean;
+  hidePlaceholderWhenSelected?: boolean;
   inputProps?: Omit<
     React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input>,
     "value" | "placeholder" | "disabled"
   >;
-  hideClearAllButton?: boolean;
+  loadingIndicator?: React.ReactNode;
+  maxSelected?: number;
+  onChange?: (options: Option[]) => void;
+  onMaxSelected?: (maxLimit: number) => void;
+  onSearch?: (value: string) => Promise<Option[]>;
+  onSearchSync?: (value: string) => Option[];
+  options?: Option[];
+  placeholder?: string;
+  selectFirstItem?: boolean;
+  triggerSearchOnFocus?: boolean;
+  value?: Option[];
 }
 
 export interface MultipleSelectorRef {
-  selectedValue: Option[];
-  input: HTMLInputElement;
   focus: () => void;
+  input: HTMLInputElement;
   reset: () => void;
+  selectedValue: Option[];
 }
 
 export function useDebounce<T>(value: T, delay?: number): T {
@@ -92,14 +97,18 @@ function removePickedOption(groupOption: GroupOption, picked: Option[]) {
   const cloneOption = JSON.parse(JSON.stringify(groupOption)) as GroupOption;
 
   for (const [key, value] of Object.entries(cloneOption)) {
-    cloneOption[key] = value.filter((val) => !picked.find((p) => p.value === val.value));
+    cloneOption[key] = value.filter(
+      (val) => !picked.find((p) => p.value === val.value)
+    );
   }
   return cloneOption;
 }
 
 function isOptionsExist(groupOption: GroupOption, targetOption: Option[]) {
   for (const [, value] of Object.entries(groupOption)) {
-    if (value.some((option) => targetOption.find((p) => p.value === option.value))) {
+    if (
+      value.some((option) => targetOption.find((p) => p.value === option.value))
+    ) {
       return true;
     }
   }
@@ -108,7 +117,9 @@ function isOptionsExist(groupOption: GroupOption, targetOption: Option[]) {
 
 function CommandEmpty({ className, ...props }: React.ComponentProps<"div">) {
   const render = useCommandState((state) => state.filtered.count === 0);
-  if (!render) return null;
+  if (!render) {
+    return null;
+  }
   return (
     <div
       className={cn("px-2 py-4 text-center text-sm", className)}
@@ -152,7 +163,7 @@ function MultipleSelector({
 
   const [selected, setSelected] = React.useState<Option[]>(value || []);
   const [options, setOptions] = React.useState<GroupOption>(
-    transToGroupOption(arrayDefaultOptions, groupBy),
+    transToGroupOption(arrayDefaultOptions, groupBy)
   );
   const [inputValue, setInputValue] = React.useState("");
   const debouncedSearchTerm = useDebounce(inputValue, delay || 500);
@@ -165,7 +176,7 @@ function MultipleSelector({
       focus: () => inputRef?.current?.focus(),
       reset: () => setSelected([]),
     }),
-    [selected],
+    [selected]
   );
 
   const handleUnselect = React.useCallback(
@@ -174,19 +185,21 @@ function MultipleSelector({
       setSelected(newOptions);
       onChange?.(newOptions);
     },
-    [onChange, selected],
+    [onChange, selected]
   );
 
   const handleKeyDown = React.useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
       const input = inputRef.current;
       if (input) {
-        if (e.key === "Delete" || e.key === "Backspace") {
-          if (input.value === "" && selected.length > 0) {
-            const lastSelectOption = selected[selected.length - 1];
-            if (lastSelectOption && !lastSelectOption.fixed) {
-              handleUnselect(lastSelectOption);
-            }
+        if (
+          (e.key === "Delete" || e.key === "Backspace") &&
+          input.value === "" &&
+          selected.length > 0
+        ) {
+          const lastSelectOption = selected[selected.length - 1];
+          if (lastSelectOption && !lastSelectOption.fixed) {
+            handleUnselect(lastSelectOption);
           }
         }
         if (e.key === "Escape") {
@@ -194,7 +207,7 @@ function MultipleSelector({
         }
       }
     },
-    [handleUnselect, selected],
+    [handleUnselect, selected]
   );
 
   React.useEffect(() => {
@@ -220,7 +233,9 @@ function MultipleSelector({
     };
 
     const exec = async () => {
-      if (!onSearchSync || !open) return;
+      if (!(onSearchSync && open)) {
+        return;
+      }
       if (triggerSearchOnFocus) {
         doSearchSync();
       }
@@ -241,7 +256,9 @@ function MultipleSelector({
     };
 
     const exec = async () => {
-      if (!onSearch || !open) return;
+      if (!(onSearch && open)) {
+        return;
+      }
       if (triggerSearchOnFocus) {
         await doSearch();
       }
@@ -255,25 +272,27 @@ function MultipleSelector({
 
   let commandFilter = commandProps?.filter;
   if (!commandFilter && creatable) {
-    commandFilter = (value: string, search: string) => {
-      return value.toLowerCase().includes(search.toLowerCase()) ? 1 : -1;
-    };
+    commandFilter = (value: string, search: string) =>
+      value.toLowerCase().includes(search.toLowerCase()) ? 1 : -1;
   }
 
   const CreatableItem = () => {
-    if (!creatable) return undefined;
+    if (!creatable) {
+      return;
+    }
     if (
       isOptionsExist(options, [{ value: inputValue, label: inputValue }]) ||
       selected.find((s) => s.value === inputValue)
     ) {
-      return undefined;
+      return;
     }
-    if (!inputValue || inputValue.length === 0) return undefined;
+    if (!inputValue || inputValue.length === 0) {
+      return;
+    }
 
     return (
       <CommandItem
-        value={inputValue}
-        className="cursor-pointer mx-1 mb-1"
+        className="mx-1 mb-1 cursor-pointer"
         onMouseDown={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -288,6 +307,7 @@ function MultipleSelector({
           setSelected(newOptions);
           onChange?.(newOptions);
         }}
+        value={inputValue}
       >
         {`Create "${inputValue}"`}
       </CommandItem>
@@ -295,28 +315,35 @@ function MultipleSelector({
   };
 
   const EmptyItem = React.useCallback(() => {
-    if (!emptyIndicator) return undefined;
+    if (!emptyIndicator) {
+      return;
+    }
     return <CommandEmpty>{emptyIndicator}</CommandEmpty>;
   }, [emptyIndicator]);
 
   const selectables = React.useMemo<GroupOption>(
     () => removePickedOption(options, selected),
-    [options, selected],
+    [options, selected]
   );
 
   return (
     <Command
       ref={dropdownRef}
       {...commandProps}
+      className={cn(
+        "h-auto overflow-visible bg-transparent",
+        commandProps?.className
+      )}
+      filter={commandFilter}
       onKeyDown={(e) => {
         handleKeyDown(e);
         commandProps?.onKeyDown?.(e);
       }}
-      className={cn("h-auto overflow-visible bg-transparent", commandProps?.className)}
       shouldFilter={
-        commandProps?.shouldFilter !== undefined ? commandProps.shouldFilter : !onSearch
+        commandProps?.shouldFilter === undefined
+          ? !onSearch
+          : commandProps.shouldFilter
       }
-      filter={commandFilter}
     >
       <div
         className={cn(
@@ -326,27 +353,31 @@ function MultipleSelector({
             "cursor-text": !disabled && selected.length !== 0,
           },
           !hideClearAllButton && "pe-9",
-          className,
+          className
         )}
         onClick={() => {
-          if (disabled) return;
+          if (disabled) {
+            return;
+          }
           inputRef?.current?.focus();
         }}
       >
         <div className="flex flex-wrap gap-1">
           {selected.map((option) => (
             <div
-              key={option.value}
               className={cn(
                 "animate-fadeIn bg-background text-secondary-foreground hover:bg-background relative inline-flex h-7 cursor-default items-center rounded-md border border-solid ps-2 pe-7 pl-2 text-xs font-medium transition-all disabled:cursor-not-allowed disabled:opacity-50 data-[fixed]:pe-2",
-                badgeClassName,
+                badgeClassName
               )}
-              data-fixed={option.fixed}
               data-disabled={disabled || undefined}
+              data-fixed={option.fixed}
+              key={option.value}
             >
               {option.label}
               <button
+                aria-label="Remove"
                 className="text-muted-foreground/80 hover:text-foreground focus-visible:outline-ring/70 absolute -inset-y-px -end-px flex size-7 items-center justify-center rounded-e-lg border border-transparent p-0 outline-0 transition-colors focus-visible:outline focus-visible:outline-2"
+                onClick={() => handleUnselect(option)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     handleUnselect(option);
@@ -356,22 +387,28 @@ function MultipleSelector({
                   e.preventDefault();
                   e.stopPropagation();
                 }}
-                onClick={() => handleUnselect(option)}
-                aria-label="Remove"
               >
-                <Cross2Icon width={14} height={14} strokeWidth={2} aria-hidden="true" />
+                <Cross2Icon
+                  aria-hidden="true"
+                  height={14}
+                  strokeWidth={2}
+                  width={14}
+                />
               </button>
             </div>
           ))}
           <CommandPrimitive.Input
             {...inputProps}
-            ref={inputRef}
-            value={inputValue}
+            className={cn(
+              "placeholder:text-muted-foreground flex-1 bg-transparent outline-none disabled:cursor-not-allowed",
+              {
+                "w-full": hidePlaceholderWhenSelected,
+                "px-3 py-2": selected.length === 0,
+                "ml-1": selected.length !== 0,
+              },
+              inputProps?.className
+            )}
             disabled={disabled}
-            onValueChange={(value) => {
-              setInputValue(value);
-              inputProps?.onValueChange?.(value);
-            }}
             onBlur={(event) => {
               if (open) {
                 setOpen(false);
@@ -385,34 +422,40 @@ function MultipleSelector({
               }
               inputProps?.onFocus?.(event);
             }}
-            placeholder={hidePlaceholderWhenSelected && selected.length !== 0 ? "" : placeholder}
-            className={cn(
-              "placeholder:text-muted-foreground flex-1 bg-transparent outline-none disabled:cursor-not-allowed",
-              {
-                "w-full": hidePlaceholderWhenSelected,
-                "px-3 py-2": selected.length === 0,
-                "ml-1": selected.length !== 0,
-              },
-              inputProps?.className,
-            )}
+            onValueChange={(value) => {
+              setInputValue(value);
+              inputProps?.onValueChange?.(value);
+            }}
+            placeholder={
+              hidePlaceholderWhenSelected && selected.length !== 0
+                ? ""
+                : placeholder
+            }
+            ref={inputRef}
+            value={inputValue}
           />
           <button
-            type="button"
-            onClick={() => {
-              setSelected(selected.filter((s) => s.fixed));
-              onChange?.(selected.filter((s) => s.fixed));
-            }}
+            aria-label="Clear all"
             className={cn(
               "text-muted-foreground/80 hover:text-foreground focus-visible:outline-ring/70 absolute end-0 top-0 flex size-9 items-center justify-center rounded-lg border border-transparent transition-colors focus-visible:outline focus-visible:outline-2",
               (hideClearAllButton ||
                 disabled ||
                 selected.length < 1 ||
                 selected.filter((s) => s.fixed).length === selected.length) &&
-                "hidden",
+                "hidden"
             )}
-            aria-label="Clear all"
+            onClick={() => {
+              setSelected(selected.filter((s) => s.fixed));
+              onChange?.(selected.filter((s) => s.fixed));
+            }}
+            type="button"
           >
-            <Cross2Icon width={16} height={16} strokeWidth={2} aria-hidden="true" />
+            <Cross2Icon
+              aria-hidden="true"
+              height={16}
+              strokeWidth={2}
+              width={16}
+            />
           </button>
         </div>
       </div>
@@ -421,15 +464,15 @@ function MultipleSelector({
           className={cn(
             "border-input absolute top-2 z-10 w-full overflow-hidden rounded-lg border",
             "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
-            !open && "hidden",
+            !open && "hidden"
           )}
           data-state={open ? "open" : "closed"}
         >
           {open && (
             <CommandList
               className="bg-popover text-popover-foreground shadow-lg shadow-black/5 outline-none"
-              onMouseLeave={() => setOpen(false)}
               onMouseEnter={() => setOpen(true)}
+              onMouseLeave={() => setOpen(false)}
               onMouseUp={() => inputRef?.current?.focus()}
             >
               {isLoading ? (
@@ -438,41 +481,45 @@ function MultipleSelector({
                 <>
                   {EmptyItem()}
                   {CreatableItem()}
-                  {!selectFirstItem && <CommandItem value="-" className="hidden" />}
+                  {!selectFirstItem && (
+                    <CommandItem className="hidden" value="-" />
+                  )}
                   {Object.entries(selectables).map(([key, dropdowns]) => (
-                    <CommandGroup key={key} heading={key} className="h-full overflow-auto">
+                    <CommandGroup
+                      className="h-full overflow-auto"
+                      heading={key}
+                      key={key}
+                    >
                       <>
-                        {dropdowns.map((option) => {
-                          return (
-                            <CommandItem
-                              key={option.value}
-                              value={option.value}
-                              disabled={option.disable}
-                              onMouseDown={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                              }}
-                              onSelect={() => {
-                                if (selected.length >= maxSelected) {
-                                  onMaxSelected?.(selected.length);
-                                  return;
-                                }
-                                setInputValue("");
-                                const newOptions = [...selected, option];
-                                setSelected(newOptions);
-                                onChange?.(newOptions);
-                                setOpen(false);
-                                inputRef?.current?.blur();
-                              }}
-                              className={cn(
-                                "cursor-pointer",
-                                option.disable && "cursor-not-allowed opacity-50",
-                              )}
-                            >
-                              {option.label}
-                            </CommandItem>
-                          );
-                        })}
+                        {dropdowns.map((option) => (
+                          <CommandItem
+                            className={cn(
+                              "cursor-pointer",
+                              option.disable && "cursor-not-allowed opacity-50"
+                            )}
+                            disabled={option.disable}
+                            key={option.value}
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                            }}
+                            onSelect={() => {
+                              if (selected.length >= maxSelected) {
+                                onMaxSelected?.(selected.length);
+                                return;
+                              }
+                              setInputValue("");
+                              const newOptions = [...selected, option];
+                              setSelected(newOptions);
+                              onChange?.(newOptions);
+                              setOpen(false);
+                              inputRef?.current?.blur();
+                            }}
+                            value={option.value}
+                          >
+                            {option.label}
+                          </CommandItem>
+                        ))}
                       </>
                     </CommandGroup>
                   ))}

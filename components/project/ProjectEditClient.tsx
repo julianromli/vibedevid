@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import MultipleSelector, { type Option } from "@/components/ui/multiselect";
+import type { Option } from "@/components/ui/multiselect";
+import MultipleSelector from "@/components/ui/multiselect";
 import {
   Select,
   SelectContent,
@@ -32,12 +33,15 @@ import {
   PROJECT_FORM_FIELDS,
   PROJECT_LIMITS,
 } from "@/lib/project-submission";
+import type { ProjectUploadResult } from "@/lib/project-upload-result";
 import {
   getConfirmedUpload,
-  type ProjectUploadResult,
   UNCONFIRMED_UPLOAD_MESSAGE,
 } from "@/lib/project-upload-result";
-import { isValidProjectWebsiteUrl, normalizeProjectWebsiteUrl } from "@/lib/project-url";
+import {
+  isValidProjectWebsiteUrl,
+  normalizeProjectWebsiteUrl,
+} from "@/lib/project-url";
 import type { OurFileRouter } from "@/lib/uploadthing-router";
 
 const { MAX_DESCRIPTION_LENGTH } = PROJECT_LIMITS;
@@ -64,6 +68,8 @@ const techOptions: Option[] = [
 ];
 
 interface ProjectEditClientProps {
+  categories: Category[];
+  isOwner: boolean;
   project: {
     title: string;
     description: string;
@@ -76,9 +82,7 @@ interface ProjectEditClientProps {
     tags: string[];
     faviconUrl: string;
   };
-  categories: Category[];
   projectSlug: string;
-  isOwner: boolean;
 }
 
 export function ProjectEditClient({
@@ -104,10 +108,13 @@ export function ProjectEditClient({
   const [editWebsiteUrl, setEditWebsiteUrl] = useState<string>("");
   const [editFaviconUrl, setEditFaviconUrl] = useState<string>("");
 
-  if (!isOwner) return null;
+  if (!isOwner) {
+    return null;
+  }
 
   const handleEditProject = () => {
-    const projectImageUrls = project?.imageUrls || (project?.image ? [project.image] : []);
+    const projectImageUrls =
+      project?.imageUrls || (project?.image ? [project.image] : []);
     const projectImageKeys = project?.imageKeys || [];
 
     setEditFormData({
@@ -133,7 +140,9 @@ export function ProjectEditClient({
   };
 
   const handleSaveEdit = async () => {
-    if (!projectSlug) return;
+    if (!projectSlug) {
+      return;
+    }
 
     const formData = new FormData();
     formData.append(PROJECT_FORM_FIELDS.title, editFormData.title);
@@ -141,8 +150,14 @@ export function ProjectEditClient({
     formData.append(PROJECT_FORM_FIELDS.tagline, editFormData.tagline);
     formData.append(PROJECT_FORM_FIELDS.category, editFormData.category);
     formData.append(PROJECT_FORM_FIELDS.websiteUrl, editWebsiteUrl);
-    formData.append(PROJECT_FORM_FIELDS.imageUrls, JSON.stringify(editImageUrls));
-    formData.append(PROJECT_FORM_FIELDS.imageKeys, JSON.stringify(editImageKeys));
+    formData.append(
+      PROJECT_FORM_FIELDS.imageUrls,
+      JSON.stringify(editImageUrls)
+    );
+    formData.append(
+      PROJECT_FORM_FIELDS.imageKeys,
+      JSON.stringify(editImageKeys)
+    );
 
     const tagsValues = selectedEditTags.map((tag) => tag.value);
     formData.append(PROJECT_FORM_FIELDS.tags, JSON.stringify(tagsValues));
@@ -166,7 +181,9 @@ export function ProjectEditClient({
       grandfatheredImageUrls: project.imageUrls,
     }).safeParse(typedInput);
     if (!validation.success) {
-      toast.error(formatProjectFieldErrors(buildProjectFieldErrors(validation.error)));
+      toast.error(
+        formatProjectFieldErrors(buildProjectFieldErrors(validation.error))
+      );
       return;
     }
 
@@ -179,12 +196,10 @@ export function ProjectEditClient({
         toast.success("Project updated successfully");
         setIsEditing(false);
         void router.invalidate();
+      } else if (result.fieldErrors) {
+        toast.error(formatProjectFieldErrors(result.fieldErrors));
       } else {
-        if (result.fieldErrors) {
-          toast.error(formatProjectFieldErrors(result.fieldErrors));
-        } else {
-          toast.error(result.error || "Failed to update project");
-        }
+        toast.error(result.error || "Failed to update project");
       }
     } catch {
       toast.error("Failed to update project");
@@ -214,7 +229,9 @@ export function ProjectEditClient({
       return;
     }
 
-    const confirmed = res.map(getConfirmedUpload).filter((upload) => upload !== null);
+    const confirmed = res
+      .map(getConfirmedUpload)
+      .filter((upload) => upload !== null);
     const newUrls = confirmed.map((upload) => upload.url);
     const newKeys = confirmed.map((upload) => upload.key);
 
@@ -225,7 +242,9 @@ export function ProjectEditClient({
     if (newUrls.length > 0) {
       setEditImageUrls((prev) => [...prev, ...newUrls]);
       setEditImageKeys((prev) => [...prev, ...newKeys]);
-      toast.success(`Added ${newUrls.length} image${newUrls.length !== 1 ? "s" : ""}`);
+      toast.success(
+        `Added ${newUrls.length} image${newUrls.length === 1 ? "" : "s"}`
+      );
     }
   };
 
@@ -240,21 +259,27 @@ export function ProjectEditClient({
 
   const removeImage = (index: number) => {
     const url = editImageUrls[index];
-    if (!url) return;
+    if (!url) {
+      return;
+    }
     // Keys are only stored for uploads, so a GitHub preview shifts the indexes:
     // find the key by URL, and use the index only when nothing shifted it.
     const key =
       imageKeyForUrl(url, editImageKeys) ??
-      (editImageKeys.length === editImageUrls.length ? editImageKeys[index] : null);
+      (editImageKeys.length === editImageUrls.length
+        ? editImageKeys[index]
+        : null);
     setEditImageUrls((prev) => prev.filter((_, i) => i !== index));
-    if (key) setEditImageKeys((prev) => prev.filter((item) => item !== key));
+    if (key) {
+      setEditImageKeys((prev) => prev.filter((item) => item !== key));
+    }
   };
 
   return (
     <>
       {!isEditing && (
         <div className="mb-4 flex justify-center md:justify-start">
-          <Button onClick={handleEditProject} variant="outline" size="sm">
+          <Button onClick={handleEditProject} size="sm" variant="outline">
             <Edit className="mr-2 h-4 w-4" />
             Edit Project
           </Button>
@@ -267,12 +292,13 @@ export function ProjectEditClient({
             <h3 className="mb-6 text-xl font-semibold">Edit Project</h3>
             <div className="space-y-6">
               <div className="space-y-2">
-                <Label htmlFor="edit-title" className="form-label-enhanced">
+                <Label className="form-label-enhanced" htmlFor="edit-title">
                   Project Title *
                 </Label>
                 <Input
+                  className="form-input-enhanced"
+                  disabled={isSaving}
                   id="edit-title"
-                  value={editFormData.title}
                   onChange={(e) =>
                     setEditFormData({
                       ...editFormData,
@@ -280,18 +306,18 @@ export function ProjectEditClient({
                     })
                   }
                   placeholder="Enter project title"
-                  className="form-input-enhanced"
-                  disabled={isSaving}
+                  value={editFormData.title}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="edit-tagline" className="form-label-enhanced">
+                <Label className="form-label-enhanced" htmlFor="edit-tagline">
                   Tagline
                 </Label>
                 <Input
+                  className="form-input-enhanced"
+                  disabled={isSaving}
                   id="edit-tagline"
-                  value={editFormData.tagline}
                   onChange={(e) =>
                     setEditFormData({
                       ...editFormData,
@@ -299,18 +325,22 @@ export function ProjectEditClient({
                     })
                   }
                   placeholder="A short tagline that describes your project"
-                  className="form-input-enhanced"
-                  disabled={isSaving}
+                  value={editFormData.tagline}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="edit-description" className="form-label-enhanced">
+                <Label
+                  className="form-label-enhanced"
+                  htmlFor="edit-description"
+                >
                   Description *
                 </Label>
                 <Textarea
+                  className="form-input-enhanced"
+                  disabled={isSaving}
                   id="edit-description"
-                  value={editFormData.description}
+                  maxLength={MAX_DESCRIPTION_LENGTH}
                   onChange={(e) =>
                     setEditFormData({
                       ...editFormData,
@@ -318,13 +348,13 @@ export function ProjectEditClient({
                     })
                   }
                   placeholder="Describe your project, its features, and what makes it special"
-                  className="form-input-enhanced"
                   rows={4}
-                  disabled={isSaving}
-                  maxLength={MAX_DESCRIPTION_LENGTH}
+                  value={editFormData.description}
                 />
                 <div className="flex items-center justify-between text-sm">
-                  <p className="text-muted-foreground">Max {MAX_DESCRIPTION_LENGTH} characters</p>
+                  <p className="text-muted-foreground">
+                    Max {MAX_DESCRIPTION_LENGTH} characters
+                  </p>
                   <span
                     className={`font-medium ${
                       editFormData.description.length > MAX_DESCRIPTION_LENGTH
@@ -342,9 +372,11 @@ export function ProjectEditClient({
               <div className="space-y-2">
                 <Label htmlFor="edit-category">Category *</Label>
                 <Select
-                  value={editFormData.category}
-                  onValueChange={(value) => setEditFormData({ ...editFormData, category: value })}
                   disabled={isSaving}
+                  onValueChange={(value) =>
+                    setEditFormData({ ...editFormData, category: value })
+                  }
+                  value={editFormData.category}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Select a category" />
@@ -357,7 +389,7 @@ export function ProjectEditClient({
                         </SelectItem>
                       ))
                     ) : (
-                      <SelectItem value="no-categories" disabled>
+                      <SelectItem disabled value="no-categories">
                         No categories available
                       </SelectItem>
                     )}
@@ -368,13 +400,11 @@ export function ProjectEditClient({
               <div className="space-y-2">
                 <Label htmlFor="edit-website">Website URL</Label>
                 <Input
-                  id="edit-website"
-                  type="text"
-                  inputMode="url"
                   autoCapitalize="none"
                   autoCorrect="off"
-                  spellCheck={false}
-                  value={editWebsiteUrl}
+                  disabled={isSaving}
+                  id="edit-website"
+                  inputMode="url"
                   onChange={(e) => {
                     const url = e.target.value;
                     setEditWebsiteUrl(url);
@@ -384,20 +414,25 @@ export function ProjectEditClient({
                     });
                   }}
                   placeholder="your-project.com"
-                  disabled={isSaving}
+                  spellCheck={false}
+                  type="text"
+                  value={editWebsiteUrl}
                 />
-                <p className="form-helper-text mt-1 text-xs text-muted-foreground">
-                  {!editWebsiteUrl.trim() ? (
-                    "Optional. You can paste a full URL or just type google.com and we'll save it as https://google.com."
-                  ) : normalizeProjectWebsiteUrl(editWebsiteUrl) &&
-                    normalizeProjectWebsiteUrl(editWebsiteUrl) !== editWebsiteUrl.trim() ? (
-                    `Will be saved as ${normalizeProjectWebsiteUrl(editWebsiteUrl)}`
-                  ) : isValidProjectWebsiteUrl(editWebsiteUrl) ? (
-                    "Looking good! ✨"
+                <p className="form-helper-text text-muted-foreground mt-1 text-xs">
+                  {editWebsiteUrl.trim() ? (
+                    normalizeProjectWebsiteUrl(editWebsiteUrl) &&
+                    normalizeProjectWebsiteUrl(editWebsiteUrl) !==
+                      editWebsiteUrl.trim() ? (
+                      `Will be saved as ${normalizeProjectWebsiteUrl(editWebsiteUrl)}`
+                    ) : isValidProjectWebsiteUrl(editWebsiteUrl) ? (
+                      "Looking good! ✨"
+                    ) : (
+                      <span className="text-destructive">
+                        Enter a valid website URL or leave it empty
+                      </span>
+                    )
                   ) : (
-                    <span className="text-destructive">
-                      Enter a valid website URL or leave it empty
-                    </span>
+                    "Optional. You can paste a full URL or just type google.com and we'll save it as https://google.com."
                   )}
                 </p>
               </div>
@@ -406,14 +441,14 @@ export function ProjectEditClient({
                 <Label>Favicon</Label>
                 <div className="flex items-center gap-2">
                   <Image
-                    src={editFaviconUrl || getFaviconUrl(editWebsiteUrl)}
                     alt="Website favicon"
                     className="h-4 w-4 flex-shrink-0"
-                    onError={() => setEditFaviconUrl("")}
-                    width={16}
                     height={16}
+                    onError={() => setEditFaviconUrl("")}
+                    src={editFaviconUrl || getFaviconUrl(editWebsiteUrl)}
+                    width={16}
                   />
-                  <p className="form-helper-text text-xs text-muted-foreground">
+                  <p className="form-helper-text text-muted-foreground text-xs">
                     Updated automatically from your website URL.
                   </p>
                 </div>
@@ -422,52 +457,52 @@ export function ProjectEditClient({
               <div className="space-y-2">
                 <Label>Tech Stack / Tags</Label>
                 <MultipleSelector
-                  value={selectedEditTags}
-                  onChange={setSelectedEditTags}
+                  commandProps={{
+                    label: "Select tech stack",
+                  }}
+                  creatable
                   defaultOptions={techOptions}
-                  placeholder="Select technologies..."
+                  disabled={isSaving}
                   emptyIndicator={
                     <p className="text-muted-foreground text-center text-sm">
                       No technologies found.
                     </p>
                   }
-                  creatable
                   maxSelected={10}
-                  disabled={isSaving}
-                  commandProps={{
-                    label: "Select tech stack",
-                  }}
+                  onChange={setSelectedEditTags}
+                  placeholder="Select technologies..."
+                  value={selectedEditTags}
                 />
               </div>
 
               <div className="space-y-2">
                 <Label>Project Screenshots (up to 10)</Label>
-                <div className="rounded-lg border border-border p-4">
+                <div className="border-border rounded-lg border p-4">
                   {editImageUrls.length > 0 && (
                     <div className="mb-4">
-                      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
                         {editImageUrls.map((url, index) => (
-                          <div key={url} className="relative">
+                          <div className="relative" key={url}>
                             <AspectRatio ratio={16 / 9}>
                               <Image
-                                src={url}
                                 alt={`Screenshot ${index + 1}`}
-                                layout="fullWidth"
                                 className="rounded-lg object-cover"
+                                layout="fullWidth"
+                                src={url}
                               />
                             </AspectRatio>
                             <Button
+                              aria-label={`Remove screenshot ${index + 1}`}
+                              className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
+                              disabled={isSaving}
+                              onClick={() => removeImage(index)}
+                              size="icon"
                               type="button"
                               variant="destructive"
-                              size="icon"
-                              className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
-                              onClick={() => removeImage(index)}
-                              disabled={isSaving}
-                              aria-label={`Remove screenshot ${index + 1}`}
                             >
                               <X className="h-3 w-3" />
                             </Button>
-                            <span className="absolute bottom-1 left-1 bg-black/60 text-white text-[10px] px-1.5 py-0.5 rounded">
+                            <span className="absolute bottom-1 left-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-white">
                               {index + 1}
                             </span>
                           </div>
@@ -476,9 +511,10 @@ export function ProjectEditClient({
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between text-sm text-muted-foreground mb-3">
+                  <div className="text-muted-foreground mb-3 flex items-center justify-between text-sm">
                     <span>
-                      {editImageUrls.length} image{editImageUrls.length !== 1 ? "s" : ""}
+                      {editImageUrls.length} image
+                      {editImageUrls.length === 1 ? "" : "s"}
                     </span>
                     {editImageUrls.length < 10 && (
                       <span>{10 - editImageUrls.length} more can be added</span>
@@ -487,31 +523,37 @@ export function ProjectEditClient({
 
                   {editImageUrls.length < 10 && (
                     <UploadButton<OurFileRouter, "projectImageUploader">
-                      endpoint="projectImageUploader"
-                      onBeforeUploadBegin={compressImageFiles}
-                      onUploadBegin={handleUploadBegin}
-                      onClientUploadComplete={handleUploadComplete}
-                      onUploadError={handleUploadError}
-                      onUploadProgress={() => {}}
-                      config={{
-                        mode: "auto",
-                      }}
-                      content={{
-                        button({ ready }) {
-                          if (ready) return <div>Add Images</div>;
-                          return "Getting ready...";
-                        },
-                        allowedContent({ ready, fileTypes, isUploading }) {
-                          if (!ready) return "Checking what you allow";
-                          if (isUploading) return "Uploading...";
-                          return `${fileTypes.join(", ")} (max 10 total)`;
-                        },
-                      }}
                       appearance={{
                         button:
                           "bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 rounded-md",
                         allowedContent: "text-sm text-muted-foreground mt-2",
                       }}
+                      config={{
+                        mode: "auto",
+                      }}
+                      content={{
+                        button({ ready }) {
+                          if (ready) {
+                            return <div>Add Images</div>;
+                          }
+                          return "Getting ready...";
+                        },
+                        allowedContent({ ready, fileTypes, isUploading }) {
+                          if (!ready) {
+                            return "Checking what you allow";
+                          }
+                          if (isUploading) {
+                            return "Uploading...";
+                          }
+                          return `${fileTypes.join(", ")} (max 10 total)`;
+                        },
+                      }}
+                      endpoint="projectImageUploader"
+                      onBeforeUploadBegin={compressImageFiles}
+                      onClientUploadComplete={handleUploadComplete}
+                      onUploadBegin={handleUploadBegin}
+                      onUploadError={handleUploadError}
+                      onUploadProgress={() => {}}
                     />
                   )}
                 </div>
@@ -519,15 +561,17 @@ export function ProjectEditClient({
 
               <div className="flex gap-3 pt-4">
                 <Button
-                  onClick={handleSaveEdit}
                   disabled={
-                    !editFormData.title.trim() ||
-                    !editFormData.description.trim() ||
+                    !(
+                      editFormData.title.trim() &&
+                      editFormData.description.trim()
+                    ) ||
                     editFormData.description.length > MAX_DESCRIPTION_LENGTH ||
                     editImageUrls.length === 0 ||
                     isSaving ||
                     isUploading
                   }
+                  onClick={handleSaveEdit}
                 >
                   {isSaving ? (
                     <>
@@ -538,7 +582,11 @@ export function ProjectEditClient({
                     "Save Changes"
                   )}
                 </Button>
-                <Button variant="outline" onClick={handleCancelEdit} disabled={isSaving}>
+                <Button
+                  disabled={isSaving}
+                  onClick={handleCancelEdit}
+                  variant="outline"
+                >
                   Cancel
                 </Button>
               </div>

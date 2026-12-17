@@ -15,7 +15,9 @@ function generateSessionId(): string {
 }
 
 function getOrCreateSessionId(): string {
-  if (typeof window === "undefined") return "";
+  if (typeof window === "undefined") {
+    return "";
+  }
 
   const storageKey = "vibedev-blog-session-id";
   let sessionId = sessionStorage.getItem(storageKey);
@@ -33,7 +35,9 @@ export function BlogViewTracker({ postId }: BlogViewTrackerProps) {
 
   useEffect(() => {
     // Prevent double tracking in development (StrictMode)
-    if (trackedPostId.current === postId) return;
+    if (trackedPostId.current === postId) {
+      return;
+    }
     trackedPostId.current = postId;
 
     const trackView = async () => {

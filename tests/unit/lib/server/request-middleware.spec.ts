@@ -4,12 +4,15 @@ vi.mock("@/lib/auth/server", () => ({ getAuth: vi.fn() }));
 vi.mock("@/lib/db", () => ({ getDb: vi.fn() }));
 
 const { getAuth } = await import("@/lib/auth/server");
-const { applyAuthMiddleware, shouldSkipRequestMiddleware } =
-  await import("@/lib/server/request-middleware");
+const { applyAuthMiddleware, shouldSkipRequestMiddleware } = await import(
+  "@/lib/server/request-middleware"
+);
 
 describe("shouldSkipRequestMiddleware", () => {
   it("leaves Better Auth responses alone so the session cookie survives", () => {
-    expect(shouldSkipRequestMiddleware("/api/auth/sign-in/email-otp")).toBe(true);
+    expect(shouldSkipRequestMiddleware("/api/auth/sign-in/email-otp")).toBe(
+      true
+    );
     expect(shouldSkipRequestMiddleware("/api/auth/get-session")).toBe(true);
   });
 
@@ -28,12 +31,17 @@ describe("shouldSkipRequestMiddleware", () => {
 describe("applyAuthMiddleware", () => {
   const getSession = vi.fn(async () => null);
   vi.mocked(getAuth).mockReturnValue({ api: { getSession } } as never);
-  const request = (path: string) => new Request(`https://vibedeveloper.id${path}`);
+  const request = (path: string) =>
+    new Request(`https://vibedeveloper.id${path}`);
 
   it("skips the session lookup for server functions and API routes", async () => {
     getSession.mockClear();
     await applyAuthMiddleware(request("/_serverFn/abc"), "/_serverFn/abc", []);
-    await applyAuthMiddleware(request("/api/uploadthing"), "/api/uploadthing", []);
+    await applyAuthMiddleware(
+      request("/api/uploadthing"),
+      "/api/uploadthing",
+      []
+    );
     expect(getSession).not.toHaveBeenCalled();
   });
 

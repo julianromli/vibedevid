@@ -37,7 +37,9 @@ const detail: ProjectDetail = {
 
 describe("project list indexes", () => {
   it("defines created_at indexes for the list order", () => {
-    const names = getTableConfig(projects).indexes.map((index) => index.config.name);
+    const names = getTableConfig(projects).indexes.map(
+      (index) => index.config.name
+    );
     expect(names).toContain("idx_projects_created_at");
     expect(names).toContain("idx_projects_category_created_at");
   });
@@ -68,8 +70,12 @@ describe("project image ownership", () => {
 
 describe("admin project update schema", () => {
   it("accepts a title patch and rejects a bad website", () => {
-    expect(ProjectUpdateSchema.safeParse({ title: "Renamed" }).success).toBe(true);
-    expect(ProjectUpdateSchema.safeParse({ website_url: "not a url" }).success).toBe(false);
+    expect(ProjectUpdateSchema.safeParse({ title: "Renamed" }).success).toBe(
+      true
+    );
+    expect(
+      ProjectUpdateSchema.safeParse({ website_url: "not a url" }).success
+    ).toBe(false);
   });
 });
 

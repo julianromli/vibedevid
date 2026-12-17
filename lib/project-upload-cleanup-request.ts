@@ -11,7 +11,7 @@ const bodySchema = z.object({
  */
 export async function handleUploadCleanupRequest(
   request: Request,
-  cleanup: (key: string) => Promise<unknown>,
+  cleanup: (key: string) => Promise<unknown>
 ): Promise<Response> {
   if (request.headers.get("origin") !== new URL(request.url).origin) {
     return Response.json({ error: "Forbidden" }, { status: 403 });

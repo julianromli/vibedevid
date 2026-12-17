@@ -1,7 +1,14 @@
 "use client";
 
-import { useRouter } from "@/lib/navigation";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { toast } from "sonner";
 import { BlogGuideModal } from "@/components/blog/blog-guide-modal";
 import { CoverImageUploader } from "@/components/blog/cover-image-uploader";
@@ -9,20 +16,26 @@ import { PreviewDialog } from "@/components/blog/preview-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import MultipleSelector, { type Option } from "@/components/ui/multiselect";
+import type { Option } from "@/components/ui/multiselect";
+import MultipleSelector from "@/components/ui/multiselect";
 import { Navbar } from "@/components/ui/navbar";
-import { createBlogPostFn, getTagsFn, updateBlogPostFn } from "@/lib/actions/blog.functions";
+import {
+  createBlogPostFn,
+  getTagsFn,
+  updateBlogPostFn,
+} from "@/lib/actions/blog.functions";
+import { useRouter } from "@/lib/navigation";
 import type { User } from "@/types/homepage";
 
 const NovelEditor = lazy(() =>
   import("@/components/blog/novel-editor").then((mod) => ({
     default: mod.NovelEditor,
-  })),
+  }))
 );
 
 function EditorSkeleton() {
   return (
-    <div className="flex min-h-[400px] items-center justify-center overflow-hidden rounded-lg border bg-card">
+    <div className="bg-card flex min-h-[400px] items-center justify-center overflow-hidden rounded-lg border">
       <div className="text-muted-foreground">Loading editor...</div>
     </div>
   );
@@ -34,12 +47,14 @@ interface EditorRef {
 }
 
 interface BlogEditorClientProps {
-  user: User;
   initialData?: any;
   mode?: "create" | "edit";
+  user: User;
 }
 
-function parseHttpOrHttpsUrl(rawUrl: string): { url: string; isHttp: boolean } | null {
+function parseHttpOrHttpsUrl(
+  rawUrl: string
+): { url: string; isHttp: boolean } | null {
   try {
     const parsed = new URL(rawUrl);
 
@@ -68,17 +83,19 @@ export default function BlogEditorClient({
 
   // Tags state
   const [selectedTags, setSelectedTags] = useState<Option[]>(
-    initialData?.tags?.map((t: string) => ({ label: t, value: t })) || [],
+    initialData?.tags?.map((t: string) => ({ label: t, value: t })) || []
   );
 
   // Memoize content for preview
   const [currentContent, setCurrentContent] = useState<any>(
-    initialData?.content || { type: "doc", content: [] },
+    initialData?.content || { type: "doc", content: [] }
   );
 
   const initialEditorContent = useMemo(
-    () => initialData?.content || ({ type: "doc", content: [] } as Record<string, any>),
-    [initialData],
+    () =>
+      initialData?.content ||
+      ({ type: "doc", content: [] } as Record<string, any>),
+    [initialData]
   );
 
   useEffect(() => {
@@ -98,7 +115,9 @@ export default function BlogEditorClient({
       }
 
       const trimmedCoverImage = coverImage.trim();
-      const parsedCoverImageUrl = trimmedCoverImage ? parseHttpOrHttpsUrl(trimmedCoverImage) : null;
+      const parsedCoverImageUrl = trimmedCoverImage
+        ? parseHttpOrHttpsUrl(trimmedCoverImage)
+        : null;
 
       if (trimmedCoverImage && !parsedCoverImageUrl) {
         toast.error("Cover image URL must be http(s)");
@@ -117,7 +136,7 @@ export default function BlogEditorClient({
       // Log content before saving for debugging
       console.log(
         "[BlogEditorClient] Content before save:",
-        JSON.stringify(editorContent, null, 2),
+        JSON.stringify(editorContent, null, 2)
       );
 
       const contentJson = JSON.stringify(editorContent);
@@ -149,7 +168,9 @@ export default function BlogEditorClient({
         }
 
         if (result.success) {
-          toast.success(status === "published" ? "Post published!" : "Draft saved!");
+          toast.success(
+            status === "published" ? "Post published!" : "Draft saved!"
+          );
 
           const finalSlug = result.slug || initialData?.slug;
           console.log("[BlogEditor] Redirecting with slug:", finalSlug);
@@ -160,10 +181,8 @@ export default function BlogEditorClient({
             } else {
               router.navigate({ to: "/dashboard/posts" });
             }
-          } else {
-            if (status === "published") {
-              router.navigate({ to: `/blog/${finalSlug}` });
-            }
+          } else if (status === "published") {
+            router.navigate({ to: `/blog/${finalSlug}` });
           }
         } else {
           toast.error(result.error ?? "Failed to save");
@@ -174,7 +193,16 @@ export default function BlogEditorClient({
         setSaving(false);
       }
     },
-    [title, excerpt, coverImage, isUploadingCover, router, mode, initialData, selectedTags],
+    [
+      title,
+      excerpt,
+      coverImage,
+      isUploadingCover,
+      router,
+      mode,
+      initialData,
+      selectedTags,
+    ]
   );
 
   const handleEditorChange = useCallback((json: Record<string, any>) => {
@@ -187,13 +215,15 @@ export default function BlogEditorClient({
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="bg-background min-h-screen">
       <Navbar isLoggedIn={true} user={user} />
 
       <main className="py-12">
         <div className="mx-auto max-w-4xl px-4">
           <div className="mb-8 flex items-center justify-between">
-            <h1 className="font-bold text-3xl">{mode === "edit" ? "Edit Post" : "Write a Post"}</h1>
+            <h1 className="text-3xl font-bold">
+              {mode === "edit" ? "Edit Post" : "Write a Post"}
+            </h1>
             <div className="flex gap-3">
               <PreviewDialog
                 post={{
@@ -208,13 +238,16 @@ export default function BlogEditorClient({
                 }}
               />
               <Button
-                variant="outline"
-                onClick={() => handleSave("draft")}
                 disabled={saving || isUploadingCover}
+                onClick={() => handleSave("draft")}
+                variant="outline"
               >
                 {saving ? "Saving..." : "Save Draft"}
               </Button>
-              <Button onClick={() => handleSave("published")} disabled={saving || isUploadingCover}>
+              <Button
+                disabled={saving || isUploadingCover}
+                onClick={() => handleSave("published")}
+              >
                 {saving ? "Publishing..." : "Publish"}
               </Button>
             </div>
@@ -224,11 +257,11 @@ export default function BlogEditorClient({
             <div className="space-y-2">
               <Label htmlFor="title">Title</Label>
               <Input
+                className="text-lg font-semibold md:text-lg"
                 id="title"
+                onChange={(e) => setTitle(e.target.value)}
                 placeholder="Give your post a catchy title"
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                className="font-semibold text-lg md:text-lg"
               />
             </div>
 
@@ -236,31 +269,32 @@ export default function BlogEditorClient({
               <Label htmlFor="excerpt">Excerpt (optional)</Label>
               <Input
                 id="excerpt"
+                onChange={(e) => setExcerpt(e.target.value)}
                 placeholder="A brief summary of your post"
                 value={excerpt}
-                onChange={(e) => setExcerpt(e.target.value)}
               />
             </div>
 
             <div className="space-y-2">
               <Label>Tags</Label>
               <MultipleSelector
-                value={selectedTags}
+                creatable
+                emptyIndicator={
+                  <p className="text-muted-foreground text-center text-sm">
+                    No tags found.
+                  </p>
+                }
                 onChange={setSelectedTags}
                 onSearch={handleTagSearch}
                 placeholder="Add tags..."
-                creatable
-                emptyIndicator={
-                  <p className="text-center text-muted-foreground text-sm">No tags found.</p>
-                }
+                value={selectedTags}
               />
             </div>
 
             <CoverImageUploader
-              value={coverImage}
-              onChange={setCoverImage}
+              disabled={saving}
               isUploading={isUploadingCover}
-              onUploadStart={() => setIsUploadingCover(true)}
+              onChange={setCoverImage}
               onUploadComplete={(url) => {
                 setIsUploadingCover(false);
                 setCoverImage(url);
@@ -270,16 +304,17 @@ export default function BlogEditorClient({
                 setIsUploadingCover(false);
                 toast.error(`Upload failed: ${error.message}`);
               }}
-              disabled={saving}
+              onUploadStart={() => setIsUploadingCover(true)}
+              value={coverImage}
             />
 
             <div className="space-y-2">
               <Label>Content</Label>
               <Suspense fallback={<EditorSkeleton />}>
                 <NovelEditor
-                  ref={editorRef}
                   content={initialEditorContent}
                   onChange={handleEditorChange}
+                  ref={editorRef}
                 />
               </Suspense>
             </div>

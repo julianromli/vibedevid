@@ -4,20 +4,23 @@
  */
 
 interface SafariMockupProps {
-  children: React.ReactNode
-  url?: string
+  children: React.ReactNode;
+  url?: string;
 }
 
-export function SafariMockup({ children, url = 'vibedeveloper.id' }: SafariMockupProps) {
+export function SafariMockup({
+  children,
+  url = "vibedeveloper.id",
+}: SafariMockupProps) {
   return (
     <div className="relative w-full overflow-hidden rounded-xl bg-gray-100 shadow-2xl">
       {/* Browser Chrome */}
       <div className="flex items-center justify-between border-b border-gray-300 bg-gray-200 px-4 py-3">
         {/* Traffic Lights */}
         <div className="flex items-center space-x-2">
-          <div className="h-3 w-3 rounded-full bg-red-500"></div>
-          <div className="h-3 w-3 rounded-full bg-yellow-500"></div>
-          <div className="h-3 w-3 rounded-full bg-green-500"></div>
+          <div className="h-3 w-3 rounded-full bg-red-500" />
+          <div className="h-3 w-3 rounded-full bg-yellow-500" />
+          <div className="h-3 w-3 rounded-full bg-green-500" />
         </div>
         {/* Address Bar */}
         <div className="mx-4 flex-1">
@@ -27,13 +30,13 @@ export function SafariMockup({ children, url = 'vibedeveloper.id' }: SafariMocku
         </div>
         {/* Browser Controls */}
         <div className="flex items-center space-x-2">
-          <div className="h-6 w-6 rounded bg-gray-300"></div>
-          <div className="h-6 w-6 rounded bg-gray-300"></div>
+          <div className="h-6 w-6 rounded bg-gray-300" />
+          <div className="h-6 w-6 rounded bg-gray-300" />
         </div>
       </div>
 
       {/* Content Area */}
       <div className="bg-white">{children}</div>
     </div>
-  )
+  );
 }

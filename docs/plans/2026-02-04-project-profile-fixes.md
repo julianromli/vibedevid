@@ -48,7 +48,7 @@ interface UpdateProfileResult {
 // Add this function after getCurrentUser
 export async function updateUserProfile(
   currentUsername: string,
-  profileData: UpdateProfileData,
+  profileData: UpdateProfileData
 ): Promise<UpdateProfileResult> {
   try {
     const supabase = await createClient();

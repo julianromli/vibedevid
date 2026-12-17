@@ -14,16 +14,20 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { suspendUserFn } from "@/lib/actions/admin/users.functions";
 import type { AdminUser } from "@/lib/actions/admin/users";
+import { suspendUserFn } from "@/lib/actions/admin/users.functions";
 
 interface UserSuspendDialogProps {
-  user: AdminUser;
-  open: boolean;
   onOpenChange: (open: boolean) => void;
+  open: boolean;
+  user: AdminUser;
 }
 
-export function UserSuspendDialog({ user, open, onOpenChange }: UserSuspendDialogProps) {
+export function UserSuspendDialog({
+  user,
+  open,
+  onOpenChange,
+}: UserSuspendDialogProps) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [reason, setReason] = useState("");
@@ -38,7 +42,9 @@ export function UserSuspendDialog({ user, open, onOpenChange }: UserSuspendDialo
 
       if (result.success) {
         toast.success(
-          user.is_suspended ? "User unsuspended successfully" : "User suspended successfully",
+          user.is_suspended
+            ? "User unsuspended successfully"
+            : "User suspended successfully"
         );
         onOpenChange(false);
         router.invalidate();
@@ -53,10 +59,12 @@ export function UserSuspendDialog({ user, open, onOpenChange }: UserSuspendDialo
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{user.is_suspended ? "Unsuspend User" : "Suspend User"}</DialogTitle>
+          <DialogTitle>
+            {user.is_suspended ? "Unsuspend User" : "Suspend User"}
+          </DialogTitle>
           <DialogDescription>
             {user.is_suspended
               ? `Restore ${user.display_name}'s account access.`
@@ -65,28 +73,36 @@ export function UserSuspendDialog({ user, open, onOpenChange }: UserSuspendDialo
         </DialogHeader>
 
         {!user.is_suspended && (
-          <div className="py-4 space-y-2">
+          <div className="space-y-2 py-4">
             <Label htmlFor="reason">Reason for suspension (optional)</Label>
             <Textarea
               id="reason"
-              value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Enter the reason for suspension..."
               rows={3}
+              value={reason}
             />
           </div>
         )}
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isLoading}>
+          <Button
+            disabled={isLoading}
+            onClick={() => onOpenChange(false)}
+            variant="outline"
+          >
             Cancel
           </Button>
           <Button
-            onClick={handleSubmit}
             disabled={isLoading}
+            onClick={handleSubmit}
             variant={user.is_suspended ? "default" : "destructive"}
           >
-            {isLoading ? "Processing..." : user.is_suspended ? "Unsuspend User" : "Suspend User"}
+            {isLoading
+              ? "Processing..."
+              : user.is_suspended
+                ? "Unsuspend User"
+                : "Suspend User"}
           </Button>
         </DialogFooter>
       </DialogContent>

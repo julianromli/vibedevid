@@ -1,6 +1,6 @@
 // Pure slug helpers. No DB imports: client code imports this module.
 
-export function slugifyTitle(input: string, maxLen: number = 80): string {
+export function slugifyTitle(input: string, maxLen = 80): string {
   let base = input.trim().toLowerCase();
   base = base.replace(/[^a-z0-9\s]/g, "");
   base = base.replace(/\s+/g, "-");
@@ -15,7 +15,12 @@ export function slugifyTitle(input: string, maxLen: number = 80): string {
 
 /** True when a postgres error is a unique-constraint violation (code 23505). */
 export function isPgUniqueViolation(error: unknown): boolean {
-  return typeof error === "object" && error !== null && "code" in error && error.code === "23505";
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "23505"
+  );
 }
 
 /**
@@ -30,7 +35,7 @@ export async function insertWithUniqueSlug<T>(
   options: {
     maxAttempts?: number;
     isSlugConflict?: (error: unknown) => boolean;
-  } = {},
+  } = {}
 ): Promise<{ slug: string; result: T }> {
   const maxAttempts = options.maxAttempts ?? 100;
   const isSlugConflict = options.isSlugConflict ?? isPgUniqueViolation;

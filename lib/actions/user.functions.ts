@@ -24,15 +24,17 @@ const updateProfileSchema = z.object({
 
 export const updateUserProfileFn = createServerFn({ method: "POST" })
   .validator(updateProfileSchema)
-  .handler(async ({ data }) => {
-    return updateUserProfileAction(data.currentUsername, data.profileData);
-  });
+  .handler(async ({ data }) =>
+    updateUserProfileAction(data.currentUsername, data.profileData)
+  );
 
 /**
  * Fetch the authenticated user's profile (or null). Safe to call from the
  * client; auth is resolved server-side from the request cookies.
  */
-export const getCurrentUserFn = createServerFn({ method: "GET" }).handler(async () => {
-  const { user } = await getCurrentUserAction();
-  return user;
-});
+export const getCurrentUserFn = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const { user } = await getCurrentUserAction();
+    return user;
+  }
+);

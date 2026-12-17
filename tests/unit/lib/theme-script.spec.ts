@@ -8,9 +8,14 @@ function run(stored: string | null, systemDark = false) {
   const html = document.documentElement;
   html.className = "font-sans antialiased";
   html.style.colorScheme = "";
-  if (stored === null) localStorage.removeItem("theme");
-  else localStorage.setItem("theme", stored);
-  vi.stubGlobal("matchMedia", (q: string) => ({ matches: systemDark && q.includes("dark") }));
+  if (stored === null) {
+    localStorage.removeItem("theme");
+  } else {
+    localStorage.setItem("theme", stored);
+  }
+  vi.stubGlobal("matchMedia", (q: string) => ({
+    matches: systemDark && q.includes("dark"),
+  }));
   new Function(themeScript)();
   return `${html.className}|${html.style.colorScheme}`;
 }

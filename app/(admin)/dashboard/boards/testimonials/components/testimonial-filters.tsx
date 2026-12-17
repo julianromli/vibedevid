@@ -18,13 +18,16 @@ const FILTERS: Array<{ value: AdminTestimonialsFilter; label: string }> = [
   { value: "all", label: "All" },
 ];
 
-export function TestimonialFilters({ status }: { status: AdminTestimonialsFilter }) {
+export function TestimonialFilters({
+  status,
+}: {
+  status: AdminTestimonialsFilter;
+}) {
   const navigate = useNavigate();
 
   return (
     <div className="flex items-center gap-2">
       <Select
-        value={status}
         onValueChange={(value) => {
           void navigate({
             to: "/dashboard",
@@ -34,6 +37,7 @@ export function TestimonialFilters({ status }: { status: AdminTestimonialsFilter
             },
           });
         }}
+        value={status}
       >
         <SelectTrigger className="w-[160px]">
           <SelectValue placeholder="Status" />
@@ -46,17 +50,20 @@ export function TestimonialFilters({ status }: { status: AdminTestimonialsFilter
           ))}
         </SelectContent>
       </Select>
-      {status !== "pending" ? (
+      {status === "pending" ? null : (
         <Button
-          variant="ghost"
-          size="sm"
           onClick={() => {
-            void navigate({ to: "/dashboard", search: { tab: "testimonials" } });
+            void navigate({
+              to: "/dashboard",
+              search: { tab: "testimonials" },
+            });
           }}
+          size="sm"
+          variant="ghost"
         >
           Clear
         </Button>
-      ) : null}
+      )}
     </div>
   );
 }

@@ -1,4 +1,8 @@
-import { createCsrfMiddleware, createMiddleware, createStart } from "@tanstack/react-start";
+import {
+  createCsrfMiddleware,
+  createMiddleware,
+  createStart,
+} from "@tanstack/react-start";
 
 // start.ts is part of the client entry. The `.server()` callbacks are stripped
 // from the client build, but top-level imports are not. Static imports of the
@@ -12,49 +16,61 @@ const csrfMiddleware = createCsrfMiddleware({
   filter: (ctx) => ctx.handlerType === "serverFn",
 });
 
-const canonicalHostMiddleware = createMiddleware().server(async ({ request, next }) => {
-  const { applyCanonicalHostRedirect } = await loadRequestMiddleware();
-  const redirect = applyCanonicalHostRedirect(request);
-  if (redirect) return redirect;
-  return next();
-});
-
-const localeAndAuthMiddleware = createMiddleware().server(async ({ request, pathname, next }) => {
-  const {
-    applyAuthMiddleware,
-    applyLocaleMiddleware,
-    shouldSkipRequestMiddleware,
-    withResponseCookies,
-  } = await loadRequestMiddleware();
-
-  if (shouldSkipRequestMiddleware(pathname)) {
+const canonicalHostMiddleware = createMiddleware().server(
+  async ({ request, next }) => {
+    const { applyCanonicalHostRedirect } = await loadRequestMiddleware();
+    const redirect = applyCanonicalHostRedirect(request);
+    if (redirect) {
+      return redirect;
+    }
     return next();
   }
+);
 
-  const { ensureProductionSeedPurged } = await import("@/lib/server/purge-seed-content");
-  await ensureProductionSeedPurged(request);
+const localeAndAuthMiddleware = createMiddleware().server(
+  async ({ request, pathname, next }) => {
+    const {
+      applyAuthMiddleware,
+      applyLocaleMiddleware,
+      shouldSkipRequestMiddleware,
+      withResponseCookies,
+    } = await loadRequestMiddleware();
 
-  const localeResult = await applyLocaleMiddleware(request, pathname);
-  if (localeResult instanceof Response) {
-    return localeResult;
+    if (shouldSkipRequestMiddleware(pathname)) {
+      return next();
+    }
+
+    const { ensureProductionSeedPurged } = await import(
+      "@/lib/server/purge-seed-content"
+    );
+    await ensureProductionSeedPurged(request);
+
+    const localeResult = await applyLocaleMiddleware(request, pathname);
+    if (localeResult instanceof Response) {
+      return localeResult;
+    }
+
+    const authResult = await applyAuthMiddleware(
+      request,
+      localeResult.pathname,
+      localeResult.localeCookies
+    );
+    if (authResult instanceof Response) {
+      return authResult;
+    }
+
+    const result = await next();
+    return {
+      ...result,
+      response: withResponseCookies(result.response, authResult.cookies),
+    };
   }
-
-  const authResult = await applyAuthMiddleware(
-    request,
-    localeResult.pathname,
-    localeResult.localeCookies,
-  );
-  if (authResult instanceof Response) {
-    return authResult;
-  }
-
-  const result = await next();
-  return {
-    ...result,
-    response: withResponseCookies(result.response, authResult.cookies),
-  };
-});
+);
 
 export const startInstance = createStart(() => ({
-  requestMiddleware: [canonicalHostMiddleware, csrfMiddleware, localeAndAuthMiddleware],
+  requestMiddleware: [
+    canonicalHostMiddleware,
+    csrfMiddleware,
+    localeAndAuthMiddleware,
+  ],
 }));

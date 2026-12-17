@@ -1,8 +1,26 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import React from "react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { SubmitProjectForm } from "@/components/ui/submit-project-form";
-import { FieldFooter, fieldAria } from "@/components/ui/submit-project-form/field-parts";
+import {
+  FieldFooter,
+  fieldAria,
+} from "@/components/ui/submit-project-form/field-parts";
 import type { BasicsStepProps } from "@/components/ui/submit-project-form/steps/basics-step";
 import type { LinksMediaStepProps } from "@/components/ui/submit-project-form/steps/links-media-step";
 import i18n from "@/i18n";
@@ -30,7 +48,8 @@ vi.mock("@/lib/navigation", () => ({
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 vi.mock("@unpic/react", () => ({
-  Image: (props: React.ImgHTMLAttributes<HTMLImageElement>) => React.createElement("img", props),
+  Image: (props: React.ImgHTMLAttributes<HTMLImageElement>) =>
+    React.createElement("img", props),
 }));
 
 // Basics and Links & media use Radix Select, cmdk, and file pickers that jsdom
@@ -45,11 +64,15 @@ vi.mock("@/components/ui/submit-project-form/steps/basics-step", () => ({
         id: "title",
         "aria-label": "Project title",
         value: props.title,
-        onChange: (e: React.ChangeEvent<HTMLInputElement>) => props.setTitle(e.target.value),
+        onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
+          props.setTitle(e.target.value),
         onBlur: () => props.onFieldBlur("title"),
         ...fieldAria("title", props.errors),
       }),
-      React.createElement(FieldFooter, { field: "title", error: props.errors.title }),
+      React.createElement(FieldFooter, {
+        field: "title",
+        error: props.errors.title,
+      }),
       React.createElement(
         "button",
         {
@@ -57,12 +80,14 @@ vi.mock("@/components/ui/submit-project-form/steps/basics-step", () => ({
           onClick: () => {
             props.setTitle("Vibe Board");
             props.setTagline("A board for vibe coders");
-            props.setDescription("A tiny board where vibe coders share what they ship every week.");
+            props.setDescription(
+              "A tiny board where vibe coders share what they ship every week."
+            );
             props.setCategory("web-app");
           },
         },
-        "fill basics",
-      ),
+        "fill basics"
+      )
     ),
 }));
 
@@ -73,7 +98,10 @@ vi.mock("@/components/ui/submit-project-form/steps/links-media-step", () => ({
     React.createElement(
       "div",
       null,
-      React.createElement("input", { id: "website_url", "aria-label": "Website" }),
+      React.createElement("input", {
+        id: "website_url",
+        "aria-label": "Website",
+      }),
       React.createElement(
         "button",
         {
@@ -81,11 +109,13 @@ vi.mock("@/components/ui/submit-project-form/steps/links-media-step", () => ({
           onClick: () => {
             props.setSelectedTags([{ value: "react", label: "React" }]);
             props.onAddFiles([
-              new File([new Uint8Array(PNG_HEAD)], "shot.png", { type: "image/png" }),
+              new File([new Uint8Array(PNG_HEAD)], "shot.png", {
+                type: "image/png",
+              }),
             ]);
           },
         },
-        "add screenshot",
+        "add screenshot"
       ),
       React.createElement(
         "button",
@@ -93,12 +123,15 @@ vi.mock("@/components/ui/submit-project-form/steps/links-media-step", () => ({
           type: "button",
           onClick: () => props.setFaviconUrl("https://vibeboard.app/icon.png"),
         },
-        "set favicon",
+        "set favicon"
       ),
       React.createElement(
         "div",
         { id: "tags-field" },
-        React.createElement("input", { id: "cmdk-generated", "aria-label": "Tech stack" }),
+        React.createElement("input", {
+          id: "cmdk-generated",
+          "aria-label": "Tech stack",
+        })
       ),
       React.createElement(
         "button",
@@ -106,31 +139,52 @@ vi.mock("@/components/ui/submit-project-form/steps/links-media-step", () => ({
           type: "button",
           onClick: () =>
             props.onAddFiles([
-              new File([new Uint8Array(PNG_HEAD)], "only.png", { type: "image/png" }),
+              new File([new Uint8Array(PNG_HEAD)], "only.png", {
+                type: "image/png",
+              }),
             ]),
         },
-        "add screenshot only",
+        "add screenshot only"
       ),
-      React.createElement("button", { id: "screenshots-dropzone", type: "button" }, "dropzone"),
+      React.createElement(
+        "button",
+        { id: "screenshots-dropzone", type: "button" },
+        "dropzone"
+      ),
       React.createElement(
         "span",
         null,
-        `shots:${props.shots.map((shot) => `${shot.source}-${shot.status}`).join(",")}`,
+        `shots:${props.shots.map((shot) => `${shot.source}-${shot.status}`).join(",")}`
       ),
-      props.uploadsBusyMessage && React.createElement("p", null, props.uploadsBusyMessage),
-      React.createElement(FieldFooter, { field: "image_urls", error: props.errors.image_urls }),
+      props.uploadsBusyMessage &&
+        React.createElement("p", null, props.uploadsBusyMessage),
+      React.createElement(FieldFooter, {
+        field: "image_urls",
+        error: props.errors.image_urls,
+      })
     ),
 }));
 
-const UPLOADED = { key: "file-key-1", url: "https://app123.ufs.sh/f/file-key-1" };
+const UPLOADED = {
+  key: "file-key-1",
+  url: "https://app123.ufs.sh/f/file-key-1",
+};
 const PREVIEW = "https://opengraph.githubassets.com/1/owner/vibe-board";
 
 const categories = [
-  { id: "1", name: "web-app", display_name: "Web App", sort_order: 1, is_active: true },
+  {
+    id: "1",
+    name: "web-app",
+    display_name: "Web App",
+    sort_order: 1,
+    is_active: true,
+  },
 ];
 
 function renderForm() {
-  return render(React.createElement(SubmitProjectForm, { userId: "user-1", categories }));
+  return render(
+    React.createElement(SubmitProjectForm, { userId: "user-1", categories })
+  );
 }
 
 function next() {
@@ -155,7 +209,9 @@ async function goToReview() {
 }
 
 function mockImport(body: Record<string, unknown>) {
-  const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => body });
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValue({ ok: true, json: async () => body });
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
@@ -201,7 +257,9 @@ describe("SubmitProjectForm step validation", () => {
     fireEvent.click(screen.getByText("fill basics"));
     next();
 
-    expect(screen.getByRole("heading", { name: "Links and screenshots" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Links and screenshots" })
+    ).toBeInTheDocument();
   });
 
   it("focuses an empty title on Next and clears the error once fixed", () => {
@@ -212,7 +270,9 @@ describe("SubmitProjectForm step validation", () => {
     const title = screen.getByLabelText("Project title");
     expect(title).toHaveFocus();
     expect(title).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByRole("alert")).toHaveTextContent(/Title needs 3 to 120 characters/);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /Title needs 3 to 120 characters/
+    );
 
     fireEvent.change(title, { target: { value: "Vibe Board" } });
 
@@ -258,8 +318,13 @@ describe("SubmitProjectForm import", () => {
       fireEvent.click(await screen.findByTestId("submit-project-button"));
     });
 
-    expect(JSON.parse(String(sentFormData().get("image_urls")))).toEqual([PREVIEW, UPLOADED.url]);
-    expect(JSON.parse(String(sentFormData().get("image_keys")))).toEqual([UPLOADED.key]);
+    expect(JSON.parse(String(sentFormData().get("image_urls")))).toEqual([
+      PREVIEW,
+      UPLOADED.url,
+    ]);
+    expect(JSON.parse(String(sentFormData().get("image_keys")))).toEqual([
+      UPLOADED.key,
+    ]);
   });
 });
 
@@ -277,8 +342,12 @@ describe("SubmitProjectForm uploads", () => {
 
     next();
 
-    expect(screen.getByText("Wait for uploads to finish before continuing.")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Links and screenshots" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Wait for uploads to finish before continuing.")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Links and screenshots" })
+    ).toBeInTheDocument();
   });
 });
 
@@ -290,7 +359,10 @@ describe("SubmitProjectForm review step", () => {
     expect(screen.getByText("A board for vibe coders")).toBeInTheDocument();
     expect(screen.getByText("Web App")).toBeInTheDocument();
     expect(screen.getByText("React")).toBeInTheDocument();
-    expect(screen.getByAltText("Screenshot 1")).toHaveAttribute("src", UPLOADED.url);
+    expect(screen.getByAltText("Screenshot 1")).toHaveAttribute(
+      "src",
+      UPLOADED.url
+    );
   });
 
   it("goes back to Basics from Edit and focuses its first field", async () => {
@@ -302,7 +374,8 @@ describe("SubmitProjectForm review step", () => {
   });
 
   it("puts a server screenshot error under the screenshots field", async () => {
-    const message = "One or more screenshots are not valid uploads for your account";
+    const message =
+      "One or more screenshots are not valid uploads for your account";
     h.submitProjectFn.mockResolvedValue({
       success: false,
       error: message,
@@ -315,19 +388,26 @@ describe("SubmitProjectForm review step", () => {
     });
 
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
-    expect(screen.getByRole("heading", { name: "Links and screenshots" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Links and screenshots" })
+    ).toBeInTheDocument();
     expect(screen.getByText("dropzone")).toHaveFocus();
   });
 
   it("shows a non-field server error in the banner and keeps the data", async () => {
-    h.submitProjectFn.mockResolvedValue({ success: false, error: "Database is busy" });
+    h.submitProjectFn.mockResolvedValue({
+      success: false,
+      error: "Database is busy",
+    });
     await goToReview();
 
     await act(async () => {
       fireEvent.click(screen.getByTestId("submit-project-button"));
     });
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Database is busy");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Database is busy"
+    );
     expect(screen.getByText("Vibe Board")).toBeInTheDocument();
   });
 });
@@ -349,7 +429,10 @@ describe("SubmitProjectForm submit", () => {
     });
 
     expect(h.submitProjectFn).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId("submit-project-button")).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByTestId("submit-project-button")).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    );
     expect(screen.getByTestId("prev-step-button")).toBeDisabled();
   });
 
@@ -358,7 +441,7 @@ describe("SubmitProjectForm submit", () => {
     h.submitProjectFn.mockReturnValue(
       new Promise((r) => {
         resolve = r;
-      }),
+      })
     );
     await goToReview();
     const submit = screen.getByTestId("submit-project-button");
@@ -387,7 +470,9 @@ describe("SubmitProjectForm submit", () => {
       fireEvent.click(await screen.findByTestId("submit-project-button"));
     });
 
-    expect(sentFormData().get("favicon_url")).toBe("https://vibeboard.app/icon.png");
+    expect(sentFormData().get("favicon_url")).toBe(
+      "https://vibeboard.app/icon.png"
+    );
   });
 });
 
@@ -397,7 +482,9 @@ describe("SubmitProjectForm review fixes", () => {
     renderForm();
     await importRepo();
 
-    expect(screen.getByRole("button", { name: "Skip, I will fill it in myself" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Skip, I will fill it in myself" })
+    ).toBeDisabled();
     next();
 
     expect(screen.getByLabelText("GitHub repository")).toBeInTheDocument();
@@ -451,12 +538,14 @@ describe("SubmitProjectForm QA round 1", () => {
         ok: false,
         status: 404,
         json: async () => ({ error: "Repository not found", code: "notFound" }),
-      }),
+      })
     );
     renderForm();
     await importRepo();
 
-    expect(await screen.findByText(/could not find that repository/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/could not find that repository/i)
+    ).toBeInTheDocument();
   });
 
   it("clears the importing announcement when the import fails", async () => {
@@ -471,8 +560,8 @@ describe("SubmitProjectForm QA round 1", () => {
               status: 502,
               json: async () => ({ error: "Failed", code: "failed" }),
             });
-        }),
-      ),
+        })
+      )
     );
     renderForm();
     await importRepo();
@@ -486,7 +575,10 @@ describe("SubmitProjectForm QA round 1", () => {
   });
 
   it("does not fill the favicon field from an import", async () => {
-    mockImport({ website_url: "https://vibeboard.app", favicon_url: "https://s2/icon" });
+    mockImport({
+      website_url: "https://vibeboard.app",
+      favicon_url: "https://s2/icon",
+    });
     renderForm();
     await importRepo();
     fireEvent.click(screen.getByText("fill basics"));
@@ -553,10 +645,9 @@ describe("SubmitProjectForm QA round 2", () => {
       fireEvent.click(screen.getByTestId("submit-project-button"));
     });
 
-    expect(screen.getByRole("button", { name: "Submit project" })).toHaveAttribute(
-      "aria-busy",
-      "true",
-    );
+    expect(
+      screen.getByRole("button", { name: "Submit project" })
+    ).toHaveAttribute("aria-busy", "true");
   });
 
   it("returns focus to Cancel when the discard dialog closes", async () => {
@@ -568,6 +659,8 @@ describe("SubmitProjectForm QA round 2", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
 
-    await waitFor(() => expect(screen.getByTestId("cancel-button")).toHaveFocus());
+    await waitFor(() =>
+      expect(screen.getByTestId("cancel-button")).toHaveFocus()
+    );
   });
 });

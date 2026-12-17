@@ -3,19 +3,21 @@ import { generateEventSlug, validateEventForm } from "@/lib/event-form-utils";
 import type { EventFormData } from "@/types/events";
 
 export interface UseEventFormReturn {
-  formData: Partial<EventFormData>;
   errors: Record<string, string>;
+  formData: Partial<EventFormData>;
   isValid: boolean;
+  resetForm: () => void;
   setField: (field: keyof EventFormData, value: any) => void;
   validateForm: () => boolean;
-  resetForm: () => void;
 }
 
 interface UseEventFormProps {
   userId: string;
 }
 
-export function useEventForm({ userId }: UseEventFormProps): UseEventFormReturn {
+export function useEventForm({
+  userId,
+}: UseEventFormProps): UseEventFormReturn {
   const [formData, setFormData] = useState<Partial<EventFormData>>({
     status: "upcoming",
     approved: false,

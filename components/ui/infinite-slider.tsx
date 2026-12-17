@@ -27,7 +27,9 @@ export function InfiniteSlider({
   const [currentSpeed, setCurrentSpeed] = useState(speed);
   const [ref, { width, height }] = useMeasure();
   const translation = useMotionValue(0);
-  const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const prefersReducedMotion = useMediaQuery(
+    "(prefers-reduced-motion: reduce)"
+  );
 
   useEffect(() => {
     setCurrentSpeed(speed);
@@ -41,7 +43,9 @@ export function InfiniteSlider({
 
     const size = direction === "horizontal" ? width : height;
 
-    if (!size) return;
+    if (!size) {
+      return;
+    }
 
     let controls: ReturnType<typeof animate> | undefined;
     let isStopped = false;
@@ -57,7 +61,9 @@ export function InfiniteSlider({
         ease: "linear",
         duration,
         onComplete: () => {
-          if (isStopped) return;
+          if (isStopped) {
+            return;
+          }
           translation.set(from);
           startAnimation(from);
         },
@@ -72,7 +78,16 @@ export function InfiniteSlider({
       isStopped = true;
       controls?.stop();
     };
-  }, [translation, currentSpeed, width, height, gap, direction, reverse, prefersReducedMotion]);
+  }, [
+    translation,
+    currentSpeed,
+    width,
+    height,
+    gap,
+    direction,
+    reverse,
+    prefersReducedMotion,
+  ]);
 
   const hoverProps =
     speedOnHover && !prefersReducedMotion
@@ -85,7 +100,11 @@ export function InfiniteSlider({
   return (
     <div className={cn("overflow-hidden", className)}>
       <motion.div
-        className={cn("flex w-max", prefersReducedMotion && "w-full flex-wrap justify-center")}
+        className={cn(
+          "flex w-max",
+          prefersReducedMotion && "w-full flex-wrap justify-center"
+        )}
+        ref={ref}
         style={{
           ...(prefersReducedMotion
             ? {}
@@ -95,7 +114,6 @@ export function InfiniteSlider({
           gap: `${gap}px`,
           flexDirection: direction === "horizontal" ? "row" : "column",
         }}
-        ref={ref}
         {...hoverProps}
       >
         {children}

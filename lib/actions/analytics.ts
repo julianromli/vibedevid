@@ -1,44 +1,44 @@
+import { and, count, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { requireAdmin } from "@/lib/auth/permissions";
 import { getDb } from "@/lib/db";
 import {
-  users,
-  projects,
-  posts,
-  comments,
-  likes,
-  views,
-  events,
   blogReports,
+  comments,
+  events,
+  likes,
+  posts,
+  projects,
+  users,
+  views,
 } from "@/lib/db/schema";
 import { requireUser } from "@/lib/server/auth";
-import { requireAdmin } from "@/lib/auth/permissions";
-import { eq, and, gte, lte, count, desc, inArray, sql } from "drizzle-orm";
 
 export interface PlatformStats {
-  total_users: number;
-  total_projects: number;
-  total_posts: number;
+  new_posts_today: number;
+  new_projects_today: number;
+  new_users_today: number;
   total_comments: number;
   total_likes: number;
+  total_posts: number;
+  total_projects: number;
+  total_users: number;
   total_views: number;
-  new_users_today: number;
-  new_projects_today: number;
-  new_posts_today: number;
 }
 
 export interface TrendingItem {
-  id: string | number;
-  title: string;
-  views: number;
-  likes: number;
   author: string;
   created_at: string;
+  id: string | number;
+  likes: number;
+  title: string;
+  views: number;
 }
 
 export interface ContentGrowthPoint {
   date: string;
-  users: number;
-  projects: number;
   posts: number;
+  projects: number;
+  users: number;
 }
 
 export interface CategoryCount {
@@ -47,23 +47,23 @@ export interface CategoryCount {
 }
 
 export interface RoleCount {
-  role: "admin" | "moderator" | "user";
-  label: string;
   count: number;
+  label: string;
+  role: "admin" | "moderator" | "user";
 }
 
 export interface StatusCount {
-  status: string;
-  label: string;
   count: number;
+  label: string;
+  status: string;
 }
 
 export interface CommunityHealthCounts {
-  pending_events: number;
   approved_events: number;
-  pending_reports: number;
-  featured_projects: number;
   featured_posts: number;
+  featured_projects: number;
+  pending_events: number;
+  pending_reports: number;
   suspended_users: number;
 }
 
@@ -124,9 +124,18 @@ export async function getPlatformStats(): Promise<{
       db.select({ value: count() }).from(comments),
       db.select({ value: count() }).from(likes),
       db.select({ value: count() }).from(views),
-      db.select({ value: count() }).from(users).where(gte(users.joinedAt, todayStart)),
-      db.select({ value: count() }).from(projects).where(gte(projects.createdAt, todayStart)),
-      db.select({ value: count() }).from(posts).where(gte(posts.createdAt, todayStart)),
+      db
+        .select({ value: count() })
+        .from(users)
+        .where(gte(users.joinedAt, todayStart)),
+      db
+        .select({ value: count() })
+        .from(projects)
+        .where(gte(projects.createdAt, todayStart)),
+      db
+        .select({ value: count() })
+        .from(posts)
+        .where(gte(posts.createdAt, todayStart)),
     ]);
 
     return {
@@ -147,12 +156,15 @@ export async function getPlatformStats(): Promise<{
     console.error("Get platform stats error:", error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to load platform stats",
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to load platform stats",
     };
   }
 }
 
-export async function getMostViewedProjects(limit: number = 10): Promise<{
+export async function getMostViewedProjects(limit = 10): Promise<{
   success: boolean;
   projects?: TrendingItem[];
   error?: string;
@@ -230,7 +242,7 @@ export async function getMostViewedProjects(limit: number = 10): Promise<{
   }
 }
 
-export async function getMostViewedPosts(limit: number = 10): Promise<{
+export async function getMostViewedPosts(limit = 10): Promise<{
   success: boolean;
   posts?: TrendingItem[];
   error?: string;
@@ -293,7 +305,7 @@ export async function getMostViewedPosts(limit: number = 10): Promise<{
   }
 }
 
-export async function getContentGrowthTimeSeries(days: number = 30): Promise<{
+export async function getContentGrowthTimeSeries(days = 30): Promise<{
   success: boolean;
   data?: ContentGrowthPoint[];
   error?: string;
@@ -306,12 +318,18 @@ export async function getContentGrowthTimeSeries(days: number = 30): Promise<{
     const startDate = new Date(startIso);
 
     const [usersResult, projectsResult, postsResult] = await Promise.all([
-      db.select({ joinedAt: users.joinedAt }).from(users).where(gte(users.joinedAt, startDate)),
+      db
+        .select({ joinedAt: users.joinedAt })
+        .from(users)
+        .where(gte(users.joinedAt, startDate)),
       db
         .select({ createdAt: projects.createdAt })
         .from(projects)
         .where(gte(projects.createdAt, startDate)),
-      db.select({ createdAt: posts.createdAt }).from(posts).where(gte(posts.createdAt, startDate)),
+      db
+        .select({ createdAt: posts.createdAt })
+        .from(posts)
+        .where(gte(posts.createdAt, startDate)),
     ]);
 
     const usersByDate = initDateMap(rangeDays, startDate);
@@ -321,21 +339,27 @@ export async function getContentGrowthTimeSeries(days: number = 30): Promise<{
     usersResult.forEach((row) => {
       if (row.joinedAt) {
         const key = row.joinedAt.toISOString().split("T")[0];
-        if (usersByDate.has(key)) usersByDate.set(key, (usersByDate.get(key) || 0) + 1);
+        if (usersByDate.has(key)) {
+          usersByDate.set(key, (usersByDate.get(key) || 0) + 1);
+        }
       }
     });
 
     projectsResult.forEach((row) => {
       if (row.createdAt) {
         const key = row.createdAt.toISOString().split("T")[0];
-        if (projectsByDate.has(key)) projectsByDate.set(key, (projectsByDate.get(key) || 0) + 1);
+        if (projectsByDate.has(key)) {
+          projectsByDate.set(key, (projectsByDate.get(key) || 0) + 1);
+        }
       }
     });
 
     postsResult.forEach((row) => {
       if (row.createdAt) {
         const key = row.createdAt.toISOString().split("T")[0];
-        if (postsByDate.has(key)) postsByDate.set(key, (postsByDate.get(key) || 0) + 1);
+        if (postsByDate.has(key)) {
+          postsByDate.set(key, (postsByDate.get(key) || 0) + 1);
+        }
       }
     });
 
@@ -354,12 +378,15 @@ export async function getContentGrowthTimeSeries(days: number = 30): Promise<{
     console.error("Get content growth time series error:", error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to load content growth",
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to load content growth",
     };
   }
 }
 
-export async function getProjectsByCategory(limit: number = 8): Promise<{
+export async function getProjectsByCategory(limit = 8): Promise<{
   success: boolean;
   categories?: CategoryCount[];
   error?: string;
@@ -370,13 +397,16 @@ export async function getProjectsByCategory(limit: number = 8): Promise<{
     const db = getDb();
     const rows = await db
       .select({
-        category: sql<string>`coalesce(nullif(trim(${projects.category}), ''), 'Uncategorized')`.as(
-          "category",
-        ),
+        category:
+          sql<string>`coalesce(nullif(trim(${projects.category}), ''), 'Uncategorized')`.as(
+            "category"
+          ),
         count: count(),
       })
       .from(projects)
-      .groupBy(sql`coalesce(nullif(trim(${projects.category}), ''), 'Uncategorized')`)
+      .groupBy(
+        sql`coalesce(nullif(trim(${projects.category}), ''), 'Uncategorized')`
+      )
       .orderBy(desc(count()))
       .limit(limit);
 
@@ -390,7 +420,10 @@ export async function getProjectsByCategory(limit: number = 8): Promise<{
     console.error("Get projects by category error:", error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to load project categories",
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to load project categories",
     };
   }
 }
@@ -408,9 +441,13 @@ export async function getUsersByRole(): Promise<{
 
     const counts = { admin: 0, moderator: 0, user: 0 };
     data.forEach((row) => {
-      if (row.role === 0) counts.admin++;
-      else if (row.role === 1) counts.moderator++;
-      else counts.user++;
+      if (row.role === 0) {
+        counts.admin++;
+      } else if (row.role === 1) {
+        counts.moderator++;
+      } else {
+        counts.user++;
+      }
     });
 
     return {
@@ -425,7 +462,8 @@ export async function getUsersByRole(): Promise<{
     console.error("Get users by role error:", error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to load user roles",
+      error:
+        error instanceof Error ? error.message : "Failed to load user roles",
     };
   }
 }
@@ -441,24 +479,42 @@ export async function getPostsByStatus(): Promise<{
     const db = getDb();
 
     const [draft, published, archived] = await Promise.all([
-      db.select({ value: count() }).from(posts).where(eq(posts.status, "draft")),
-      db.select({ value: count() }).from(posts).where(eq(posts.status, "published")),
-      db.select({ value: count() }).from(posts).where(eq(posts.status, "archived")),
+      db
+        .select({ value: count() })
+        .from(posts)
+        .where(eq(posts.status, "draft")),
+      db
+        .select({ value: count() })
+        .from(posts)
+        .where(eq(posts.status, "published")),
+      db
+        .select({ value: count() })
+        .from(posts)
+        .where(eq(posts.status, "archived")),
     ]);
 
     return {
       success: true,
       statuses: [
-        { status: "published", label: "Published", count: published[0]?.value || 0 },
+        {
+          status: "published",
+          label: "Published",
+          count: published[0]?.value || 0,
+        },
         { status: "draft", label: "Draft", count: draft[0]?.value || 0 },
-        { status: "archived", label: "Archived", count: archived[0]?.value || 0 },
+        {
+          status: "archived",
+          label: "Archived",
+          count: archived[0]?.value || 0,
+        },
       ],
     };
   } catch (error) {
     console.error("Get posts by status error:", error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to load post statuses",
+      error:
+        error instanceof Error ? error.message : "Failed to load post statuses",
     };
   }
 }
@@ -481,12 +537,27 @@ export async function getCommunityHealthCounts(): Promise<{
       featuredPosts,
       suspendedUsers,
     ] = await Promise.all([
-      db.select({ value: count() }).from(events).where(eq(events.approved, false)),
-      db.select({ value: count() }).from(events).where(eq(events.approved, true)),
-      db.select({ value: count() }).from(blogReports).where(eq(blogReports.status, "pending")),
-      db.select({ value: count() }).from(projects).where(eq(projects.featured, true)),
+      db
+        .select({ value: count() })
+        .from(events)
+        .where(eq(events.approved, false)),
+      db
+        .select({ value: count() })
+        .from(events)
+        .where(eq(events.approved, true)),
+      db
+        .select({ value: count() })
+        .from(blogReports)
+        .where(eq(blogReports.status, "pending")),
+      db
+        .select({ value: count() })
+        .from(projects)
+        .where(eq(projects.featured, true)),
       db.select({ value: count() }).from(posts).where(eq(posts.featured, true)),
-      db.select({ value: count() }).from(users).where(eq(users.isSuspended, true)),
+      db
+        .select({ value: count() })
+        .from(users)
+        .where(eq(users.isSuspended, true)),
     ]);
 
     return {
@@ -504,12 +575,15 @@ export async function getCommunityHealthCounts(): Promise<{
     console.error("Get community health counts error:", error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to load community health",
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to load community health",
     };
   }
 }
 
-export async function getPeriodSignupStats(days: number = 30): Promise<{
+export async function getPeriodSignupStats(days = 30): Promise<{
   success: boolean;
   new_users?: number;
   new_projects?: number;
@@ -524,9 +598,18 @@ export async function getPeriodSignupStats(days: number = 30): Promise<{
     const startDate = new Date(startIso);
 
     const [usersResult, projectsResult, postsResult] = await Promise.all([
-      db.select({ value: count() }).from(users).where(gte(users.joinedAt, startDate)),
-      db.select({ value: count() }).from(projects).where(gte(projects.createdAt, startDate)),
-      db.select({ value: count() }).from(posts).where(gte(posts.createdAt, startDate)),
+      db
+        .select({ value: count() })
+        .from(users)
+        .where(gte(users.joinedAt, startDate)),
+      db
+        .select({ value: count() })
+        .from(projects)
+        .where(gte(projects.createdAt, startDate)),
+      db
+        .select({ value: count() })
+        .from(posts)
+        .where(gte(posts.createdAt, startDate)),
     ]);
 
     return {
@@ -539,12 +622,13 @@ export async function getPeriodSignupStats(days: number = 30): Promise<{
     console.error("Get period signup stats error:", error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to load period stats",
+      error:
+        error instanceof Error ? error.message : "Failed to load period stats",
     };
   }
 }
 
-export async function getAnalyticsTimeSeries(days: number = 30): Promise<{
+export async function getAnalyticsTimeSeries(days = 30): Promise<{
   success: boolean;
   data?: {
     dates: string[];
@@ -569,15 +653,26 @@ export async function getAnalyticsTimeSeries(days: number = 30): Promise<{
       db
         .select({ viewDate: views.viewDate })
         .from(views)
-        .where(and(gte(views.viewDate, startDateKey), lte(views.viewDate, endDateKey))),
-      db.select({ createdAt: likes.createdAt }).from(likes).where(gte(likes.createdAt, startDate)),
+        .where(
+          and(
+            gte(views.viewDate, startDateKey),
+            lte(views.viewDate, endDateKey)
+          )
+        ),
+      db
+        .select({ createdAt: likes.createdAt })
+        .from(likes)
+        .where(gte(likes.createdAt, startDate)),
       db
         .select({ createdAt: comments.createdAt })
         .from(comments)
         .where(gte(comments.createdAt, startDate)),
     ]);
 
-    const dateMap = new Map<string, { views: number; likes: number; comments: number }>();
+    const dateMap = new Map<
+      string,
+      { views: number; likes: number; comments: number }
+    >();
 
     for (let i = 0; i < days; i++) {
       const date = new Date(startDate);
@@ -588,7 +683,11 @@ export async function getAnalyticsTimeSeries(days: number = 30): Promise<{
 
     viewRows.forEach((view) => {
       if (view.viewDate) {
-        const current = dateMap.get(view.viewDate) || { views: 0, likes: 0, comments: 0 };
+        const current = dateMap.get(view.viewDate) || {
+          views: 0,
+          likes: 0,
+          comments: 0,
+        };
         current.views++;
         dateMap.set(view.viewDate, current);
       }
@@ -597,7 +696,11 @@ export async function getAnalyticsTimeSeries(days: number = 30): Promise<{
     likeRows.forEach((like) => {
       if (like.createdAt) {
         const dateStr = like.createdAt.toISOString().split("T")[0];
-        const current = dateMap.get(dateStr) || { views: 0, likes: 0, comments: 0 };
+        const current = dateMap.get(dateStr) || {
+          views: 0,
+          likes: 0,
+          comments: 0,
+        };
         current.likes++;
         dateMap.set(dateStr, current);
       }
@@ -606,13 +709,19 @@ export async function getAnalyticsTimeSeries(days: number = 30): Promise<{
     commentRows.forEach((comment) => {
       if (comment.createdAt) {
         const dateStr = comment.createdAt.toISOString().split("T")[0];
-        const current = dateMap.get(dateStr) || { views: 0, likes: 0, comments: 0 };
+        const current = dateMap.get(dateStr) || {
+          views: 0,
+          likes: 0,
+          comments: 0,
+        };
         current.comments++;
         dateMap.set(dateStr, current);
       }
     });
 
-    const sortedDates = Array.from(dateMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+    const sortedDates = Array.from(dateMap.entries()).sort((a, b) =>
+      a[0].localeCompare(b[0])
+    );
 
     return {
       success: true,
@@ -627,7 +736,8 @@ export async function getAnalyticsTimeSeries(days: number = 30): Promise<{
     console.error("Get analytics time series error:", error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to load analytics",
+      error:
+        error instanceof Error ? error.message : "Failed to load analytics",
     };
   }
 }

@@ -1,7 +1,7 @@
-import { OTP_SEND_PATH, OTP_SIGN_IN_PATH } from "@/lib/auth/otp-config";
 import { newAccountEmailError } from "@/lib/auth/email-domain";
+import { OTP_SEND_PATH, OTP_SIGN_IN_PATH } from "@/lib/auth/otp-config";
+import type { ConsumeRateLimit } from "@/lib/auth/otp-guards";
 import {
-  type ConsumeRateLimit,
   checkOtpSendAllowed,
   checkOtpVerifyAllowed,
 } from "@/lib/auth/otp-guards";
@@ -26,7 +26,9 @@ type GuardInput = {
 };
 
 function readString(body: unknown, key: string): string | undefined {
-  if (!body || typeof body !== "object") return undefined;
+  if (!body || typeof body !== "object") {
+    return undefined;
+  }
   const value = (body as Record<string, unknown>)[key];
   return typeof value === "string" ? value : undefined;
 }
@@ -37,7 +39,9 @@ function readString(body: unknown, key: string): string | undefined {
  * Sign-in: per-IP cap on code checks.
  * Returns null when the request may continue.
  */
-export async function guardOtpRequest(input: GuardInput): Promise<OtpGuardError | null> {
+export async function guardOtpRequest(
+  input: GuardInput
+): Promise<OtpGuardError | null> {
   if (input.path === OTP_SEND_PATH) {
     const type = readString(input.body, "type");
     if (type !== "sign-in") {
@@ -61,7 +65,11 @@ export async function guardOtpRequest(input: GuardInput): Promise<OtpGuardError 
       allowedEmails: input.allowedEmails,
     });
     if (domainError?.code === "INVALID_EMAIL") {
-      return { status: "BAD_REQUEST", code: "INVALID_EMAIL", message: "Invalid email." };
+      return {
+        status: "BAD_REQUEST",
+        code: "INVALID_EMAIL",
+        message: "Invalid email.",
+      };
     }
     if (domainError) {
       return {
@@ -72,7 +80,11 @@ export async function guardOtpRequest(input: GuardInput): Promise<OtpGuardError 
       };
     }
 
-    const limited = await checkOtpSendAllowed({ email, ip: input.ip, consume: input.consume });
+    const limited = await checkOtpSendAllowed({
+      email,
+      ip: input.ip,
+      consume: input.consume,
+    });
     if (limited) {
       return {
         status: "TOO_MANY_REQUESTS",
@@ -85,7 +97,10 @@ export async function guardOtpRequest(input: GuardInput): Promise<OtpGuardError 
   }
 
   if (input.path === OTP_SIGN_IN_PATH) {
-    const limited = await checkOtpVerifyAllowed({ ip: input.ip, consume: input.consume });
+    const limited = await checkOtpVerifyAllowed({
+      ip: input.ip,
+      consume: input.consume,
+    });
     if (limited) {
       return {
         status: "TOO_MANY_REQUESTS",

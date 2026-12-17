@@ -1,8 +1,13 @@
 "use client";
 
-import { Image as ImageIcon, Link as LinkIcon, Loader2, Upload, X } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
-import { toast } from "sonner";
+import {
+  Image as ImageIcon,
+  Link as LinkIcon,
+  Loader2,
+  Upload,
+  X,
+} from "lucide-react";
+import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,16 +15,18 @@ import { useUploadThing } from "@/lib/uploadthing-client";
 import { cn } from "@/lib/utils";
 
 interface CoverImageUploaderProps {
-  value: string;
-  onChange: (value: string) => void;
+  disabled?: boolean;
   isUploading: boolean;
-  onUploadStart: () => void;
+  onChange: (value: string) => void;
   onUploadComplete: (url: string) => void;
   onUploadError: (error: Error) => void;
-  disabled?: boolean;
+  onUploadStart: () => void;
+  value: string;
 }
 
-function parseHttpOrHttpsUrl(rawUrl: string): { url: string; isHttp: boolean } | null {
+function parseHttpOrHttpsUrl(
+  rawUrl: string
+): { url: string; isHttp: boolean } | null {
   try {
     const parsed = new URL(rawUrl);
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
@@ -44,36 +51,42 @@ function UrlInputSection({
 }) {
   return (
     <div className="space-y-2">
-      <Label htmlFor="cover-url" className="flex items-center gap-2 text-sm font-medium">
+      <Label
+        className="flex items-center gap-2 text-sm font-medium"
+        htmlFor="cover-url"
+      >
         <LinkIcon className="h-4 w-4" />
         <span>Or paste image URL</span>
       </Label>
       <div className="relative">
         <Input
-          id="cover-url"
-          placeholder="https://example.com/image.jpg"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          disabled={disabled || isUploading}
           className={cn(
             "pr-10",
-            value && "ring-primary/20 ring-offset-background ring-2 ring-offset-2",
+            value &&
+              "ring-primary/20 ring-offset-background ring-2 ring-offset-2"
           )}
+          disabled={disabled || isUploading}
+          id="cover-url"
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="https://example.com/image.jpg"
+          value={value}
         />
         {value && (
           <Button
+            className="hover:bg-muted absolute top-1/2 right-1 h-7 w-7 -translate-y-1/2 rounded-full before:hidden"
+            disabled={disabled || isUploading}
+            onClick={() => onChange("")}
+            size="icon"
             type="button"
             variant="ghost"
-            size="icon"
-            onClick={() => onChange("")}
-            disabled={disabled || isUploading}
-            className="hover:bg-muted absolute top-1/2 right-1 h-7 w-7 -translate-y-1/2 rounded-full before:hidden"
           >
             <X className="h-4 w-4" />
           </Button>
         )}
       </div>
-      <p className="text-muted-foreground text-xs">Paste a direct image link from any URL</p>
+      <p className="text-muted-foreground text-xs">
+        Paste a direct image link from any URL
+      </p>
     </div>
   );
 }
@@ -90,7 +103,7 @@ function UploadZone({
       className={cn(
         "group relative overflow-hidden rounded-xl border-2 border-dashed transition-all duration-300",
         "border-border hover:border-primary/50 hover:bg-muted/30",
-        isUploading && "pointer-events-none opacity-50",
+        isUploading && "pointer-events-none opacity-50"
       )}
     >
       <div className="bg-grid-pattern pointer-events-none absolute inset-0 opacity-[0.03]" />
@@ -99,7 +112,7 @@ function UploadZone({
         <div
           className={cn(
             "relative flex h-14 w-14 items-center justify-center rounded-full transition-all duration-300",
-            "bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary",
+            "bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary"
           )}
         >
           {isUploading ? (
@@ -111,7 +124,9 @@ function UploadZone({
 
         <div className="space-y-1">
           <p className="text-lg font-medium">Drag & drop an image</p>
-          <p className="text-muted-foreground text-sm">or click to browse from your device</p>
+          <p className="text-muted-foreground text-sm">
+            or click to browse from your device
+          </p>
         </div>
 
         <div className="text-muted-foreground/70 flex items-center gap-2 text-xs">
@@ -123,16 +138,18 @@ function UploadZone({
         </div>
 
         <input
-          id="blog-cover-image"
-          type="file"
           accept="image/*"
           aria-label="Upload cover image"
           className="absolute inset-0 cursor-pointer opacity-0"
           disabled={isUploading}
+          id="blog-cover-image"
           onChange={(e) => {
             const file = e.target.files?.[0];
-            if (file) onFileSelect(file);
+            if (file) {
+              onFileSelect(file);
+            }
           }}
+          type="file"
         />
       </div>
     </div>
@@ -157,24 +174,26 @@ function ImagePreview({
         <div
           className={cn(
             "h-full w-full transition-opacity duration-300",
-            isLoaded && !error ? "opacity-100" : "opacity-0",
+            isLoaded && !error ? "opacity-100" : "opacity-0"
           )}
         >
           {error ? (
             <div className="bg-muted flex h-full w-full items-center justify-center">
               <div className="text-center">
                 <ImageIcon className="text-muted-foreground/50 mx-auto h-12 w-12" />
-                <p className="text-muted-foreground mt-2 text-sm">Failed to load image</p>
+                <p className="text-muted-foreground mt-2 text-sm">
+                  Failed to load image
+                </p>
               </div>
             </div>
           ) : (
             <img
-              src={src}
               alt="Cover preview"
               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
               loading="lazy"
-              onLoad={() => setIsLoaded(true)}
               onError={() => setError(true)}
+              onLoad={() => setIsLoaded(true)}
+              src={src}
             />
           )}
         </div>
@@ -182,12 +201,12 @@ function ImagePreview({
 
       <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition-all duration-300 group-hover:bg-black/40">
         <Button
+          className="gap-2 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+          disabled={isUploading}
+          onClick={onClear}
+          size="sm"
           type="button"
           variant="destructive"
-          size="sm"
-          onClick={onClear}
-          disabled={isUploading}
-          className="gap-2 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
         >
           <X className="h-4 w-4" />
           Remove Image
@@ -235,7 +254,7 @@ export function CoverImageUploader({
         onUploadError(err instanceof Error ? err : new Error("Upload failed"));
       }
     },
-    [startUpload, onUploadError],
+    [startUpload, onUploadError]
   );
 
   const hasImage = value.trim() !== "";
@@ -249,34 +268,41 @@ export function CoverImageUploader({
         </Label>
         {hasImage && !isUploading && (
           <Button
+            className="text-muted-foreground hover:text-foreground"
+            onClick={() => onChange("")}
+            size="sm"
             type="button"
             variant="ghost"
-            size="sm"
-            onClick={() => onChange("")}
-            className="text-muted-foreground hover:text-foreground"
           >
             Clear
           </Button>
         )}
       </div>
 
-      {!hasImage ? (
+      {hasImage ? (
+        <ImagePreview
+          isUploading={isUploading}
+          onClear={() => onChange("")}
+          src={value}
+        />
+      ) : (
         <div className="space-y-4">
-          <UploadZone isUploading={isUploading} onFileSelect={handleFileSelect} />
+          <UploadZone
+            isUploading={isUploading}
+            onFileSelect={handleFileSelect}
+          />
 
           <UrlInputSection
-            value={value}
-            onChange={onChange}
             disabled={disabled}
             isUploading={isUploading}
+            onChange={onChange}
+            value={value}
           />
 
           <p className="text-muted-foreground/70 text-xs">
             Paste an image URL or upload a file (max 4MB).
           </p>
         </div>
-      ) : (
-        <ImagePreview src={value} onClear={() => onChange("")} isUploading={isUploading} />
       )}
     </div>
   );

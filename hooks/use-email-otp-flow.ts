@@ -3,14 +3,13 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { authClient } from "@/lib/auth/client";
+import type { AuthApiError, OtpPending } from "@/lib/auth/otp-flow";
 import {
-  type AuthApiError,
   attemptsLeft,
   clearOtpPending,
   isEmailFormatValid,
   isOtpPendingExpired,
   normalizeEmailInput,
-  type OtpPending,
   readOtpPending,
   resendSecondsLeft,
   toSendOutcome,
@@ -30,14 +29,24 @@ export type EmailError =
 export type CodeStatus = "idle" | "verifying" | "wrong" | "locked" | "expired";
 
 export type CodeMessage =
-  | { kind: "error"; key: "codeIncomplete" | "verifyLimit" | "network" | "generic" | "sendLimit" }
+  | {
+      kind: "error";
+      key:
+        | "codeIncomplete"
+        | "verifyLimit"
+        | "network"
+        | "generic"
+        | "sendLimit";
+    }
   | { kind: "error"; key: "codeWrong"; count: number }
   | { kind: "info"; key: "resent" | "alreadySent" };
 
 type Step = "email" | "code";
 
 function sessionStore(): Storage | null {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined") {
+    return null;
+  }
   try {
     return window.sessionStorage;
   } catch {
@@ -47,7 +56,7 @@ function sessionStore(): Storage | null {
 
 /** better-fetch returns `{ data, error }`; a thrown fetch means the network failed. */
 async function callAuth<T>(
-  request: () => Promise<{ data?: T | null; error?: AuthApiError | null }>,
+  request: () => Promise<{ data?: T | null; error?: AuthApiError | null }>
 ) {
   try {
     return await request();
@@ -78,26 +87,38 @@ export function useEmailOtpFlow(input: { step?: "code"; redirectTo?: string }) {
     (next: Step, options?: { replace?: boolean }) => {
       void navigate({
         to: "/user/auth",
-        search: { redirectTo: input.redirectTo, step: next === "code" ? "code" : undefined },
+        search: {
+          redirectTo: input.redirectTo,
+          step: next === "code" ? "code" : undefined,
+        },
         replace: options?.replace,
       });
     },
-    [navigate, input.redirectTo],
+    [navigate, input.redirectTo]
   );
 
   const savePending = useCallback((next: OtpPending | null) => {
     setPending(next);
-    if (next) writeOtpPending(sessionStore(), next);
-    else clearOtpPending(sessionStore());
+    if (next) {
+      writeOtpPending(sessionStore(), next);
+    } else {
+      clearOtpPending(sessionStore());
+    }
   }, []);
 
   // Restore after refresh, or after browser Back/Forward between steps.
   useEffect(() => {
     const stored = readOtpPending(sessionStore());
-    if (stored && !email) setEmail(stored.email);
-    if (step !== "code") return;
+    if (stored && !email) {
+      setEmail(stored.email);
+    }
+    if (step !== "code") {
+      return;
+    }
     if (!stored || isOtpPendingExpired(stored)) {
-      if (stored) clearOtpPending(sessionStore());
+      if (stored) {
+        clearOtpPending(sessionStore());
+      }
       setEmailError({ key: "codeExpiredBody" });
       goToStep("email", { replace: true });
       return;
@@ -109,7 +130,9 @@ export function useEmailOtpFlow(input: { step?: "code"; redirectTo?: string }) {
   // Resend countdown ticks from the stored send time, not a decrementing counter.
   const secondsLeft = resendSecondsLeft(pending?.sentAt, now);
   useEffect(() => {
-    if (step !== "code" || !pending) return;
+    if (step !== "code" || !pending) {
+      return;
+    }
     setNow(Date.now());
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
@@ -124,20 +147,26 @@ export function useEmailOtpFlow(input: { step?: "code"; redirectTo?: string }) {
       setSendLimited(false);
       setNow(Date.now());
     },
-    [savePending],
+    [savePending]
   );
 
   const changeEmail = useCallback(
     (value: string) => {
       setEmail(value);
       // Live validation only after an error has been shown.
-      if (emailError) setEmailError(isEmailFormatValid(value) ? null : { key: "emailFormat" });
+      if (emailError) {
+        setEmailError(
+          isEmailFormatValid(value) ? null : { key: "emailFormat" }
+        );
+      }
     },
-    [emailError],
+    [emailError]
   );
 
   const submitEmail = useCallback(async () => {
-    if (sending) return false;
+    if (sending) {
+      return false;
+    }
     const normalized = normalizeEmailInput(email);
     setEmail(normalized);
     if (!isEmailFormatValid(normalized)) {
@@ -165,10 +194,13 @@ export function useEmailOtpFlow(input: { step?: "code"; redirectTo?: string }) {
     setSending(true);
     const result = await callAuth(
       () =>
-        authClient.emailOtp.sendVerificationOtp({ email: normalized, type: "sign-in" }) as Promise<{
+        authClient.emailOtp.sendVerificationOtp({
+          email: normalized,
+          type: "sign-in",
+        }) as Promise<{
           data?: { sentAt?: string } | null;
           error?: AuthApiError | null;
-        }>,
+        }>
     );
     setSending(false);
 
@@ -177,21 +209,23 @@ export function useEmailOtpFlow(input: { step?: "code"; redirectTo?: string }) {
       setEmailError(
         outcome.error === "emailDomain"
           ? { key: "emailDomain", domain: outcome.domain ?? "" }
-          : { key: outcome.error },
+          : { key: outcome.error }
       );
       return false;
     }
     startCode(
       normalized,
       outcome.sentAt,
-      outcome.kind === "cooldown" ? { kind: "info", key: "alreadySent" } : null,
+      outcome.kind === "cooldown" ? { kind: "info", key: "alreadySent" } : null
     );
     goToStep("code");
     return true;
   }, [email, sending, goToStep, startCode]);
 
   const resend = useCallback(async () => {
-    if (!pending || resending) return false;
+    if (!pending || resending) {
+      return false;
+    }
     setResending(true);
     const result = await callAuth(
       () =>
@@ -201,7 +235,7 @@ export function useEmailOtpFlow(input: { step?: "code"; redirectTo?: string }) {
         }) as Promise<{
           data?: { sentAt?: string } | null;
           error?: AuthApiError | null;
-        }>,
+        }>
     );
     setResending(false);
 
@@ -219,7 +253,10 @@ export function useEmailOtpFlow(input: { step?: "code"; redirectTo?: string }) {
       setSendLimited(true);
       setCodeMessage({ kind: "error", key: "sendLimit" });
     } else {
-      setCodeMessage({ kind: "error", key: outcome.error === "network" ? "network" : "generic" });
+      setCodeMessage({
+        kind: "error",
+        key: outcome.error === "network" ? "network" : "generic",
+      });
     }
     return false;
   }, [pending, resending, savePending, startCode]);
@@ -227,18 +264,28 @@ export function useEmailOtpFlow(input: { step?: "code"; redirectTo?: string }) {
   const changeCode = useCallback(
     (value: string) => {
       setCode(value);
-      if (codeStatus === "wrong") setCodeStatus("idle");
-      if (codeMessage?.kind === "error" && codeMessage.key === "codeIncomplete")
+      if (codeStatus === "wrong") {
+        setCodeStatus("idle");
+      }
+      if (
+        codeMessage?.kind === "error" &&
+        codeMessage.key === "codeIncomplete"
+      ) {
         setCodeMessage(null);
+      }
     },
-    [codeStatus, codeMessage],
+    [codeStatus, codeMessage]
   );
 
   /** Returns "incomplete" so the view can focus the first empty slot. */
   const verify = useCallback(
     async (value = code): Promise<"ok" | "incomplete" | "failed"> => {
-      if (!pending || inFlight.current) return "failed";
-      if (codeStatus === "locked" || codeStatus === "expired") return "failed";
+      if (!pending || inFlight.current) {
+        return "failed";
+      }
+      if (codeStatus === "locked" || codeStatus === "expired") {
+        return "failed";
+      }
       if (value.length !== 6) {
         setCodeMessage({ kind: "error", key: "codeIncomplete" });
         return "incomplete";
@@ -248,7 +295,7 @@ export function useEmailOtpFlow(input: { step?: "code"; redirectTo?: string }) {
       setCodeStatus("verifying");
       setCodeMessage(null);
       const result = await callAuth(() =>
-        authClient.signIn.emailOtp({ email: pending.email, otp: value }),
+        authClient.signIn.emailOtp({ email: pending.email, otp: value })
       );
       inFlight.current = false;
 
@@ -289,11 +336,13 @@ export function useEmailOtpFlow(input: { step?: "code"; redirectTo?: string }) {
           return "failed";
       }
     },
-    [code, codeStatus, pending, redirectTo, savePending],
+    [code, codeStatus, pending, redirectTo, savePending]
   );
 
   const backToEmail = useCallback(() => {
-    if (pending) setEmail(pending.email);
+    if (pending) {
+      setEmail(pending.email);
+    }
     setEmailError(null);
     goToStep("email");
   }, [pending, goToStep]);
@@ -316,7 +365,8 @@ export function useEmailOtpFlow(input: { step?: "code"; redirectTo?: string }) {
     resending,
     sendLimited,
     secondsLeft,
-    lastNetworkError: codeMessage?.kind === "error" && codeMessage.key === "network",
+    lastNetworkError:
+      codeMessage?.kind === "error" && codeMessage.key === "network",
     backToEmail,
   };
 }

@@ -29,15 +29,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import type { AdminProject } from "@/lib/actions/admin/projects";
 import {
   adminDeleteProjectFn,
   toggleProjectFeaturedFn,
 } from "@/lib/actions/admin/projects.functions";
-import type { AdminProject } from "@/lib/actions/admin/projects";
 
 interface ProjectActionsProps {
-  project: AdminProject;
   onEdit: () => void;
+  project: AdminProject;
 }
 
 export function ProjectActions({ project, onEdit }: ProjectActionsProps) {
@@ -52,7 +52,9 @@ export function ProjectActions({ project, onEdit }: ProjectActionsProps) {
         data: { projectId: project.id, featured: !project.featured },
       });
       if (result.success) {
-        toast.success(project.featured ? "Project unfeatured" : "Project featured");
+        toast.success(
+          project.featured ? "Project unfeatured" : "Project featured"
+        );
         router.invalidate();
       } else {
         toast.error(result.error || "Failed to update project");
@@ -67,7 +69,9 @@ export function ProjectActions({ project, onEdit }: ProjectActionsProps) {
   const handleDelete = async () => {
     setIsLoading(true);
     try {
-      const result = await adminDeleteProjectFn({ data: { projectId: project.id } });
+      const result = await adminDeleteProjectFn({
+        data: { projectId: project.id },
+      });
       if (result.success) {
         toast.success("Project deleted successfully");
         router.invalidate();
@@ -86,17 +90,17 @@ export function ProjectActions({ project, onEdit }: ProjectActionsProps) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" disabled={isLoading}>
+          <Button disabled={isLoading} size="sm" variant="ghost">
             <IconDotsVertical className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem asChild>
             <Link
-              to="/project/$slug"
+              className="flex items-center"
               params={{ slug: project.slug }}
               target="_blank"
-              className="flex items-center"
+              to="/project/$slug"
             >
               <IconExternalLink className="mr-2 h-4 w-4" />
               View Project
@@ -125,8 +129,8 @@ export function ProjectActions({ project, onEdit }: ProjectActionsProps) {
           <DropdownMenuSeparator />
 
           <DropdownMenuItem
-            onClick={() => setShowDeleteDialog(true)}
             className="text-destructive focus:text-destructive"
+            onClick={() => setShowDeleteDialog(true)}
           >
             <IconTrash className="mr-2 h-4 w-4" />
             Delete
@@ -134,21 +138,22 @@ export function ProjectActions({ project, onEdit }: ProjectActionsProps) {
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+      <AlertDialog onOpenChange={setShowDeleteDialog} open={showDeleteDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete the project &quot;{project.title}&quot; and all
-              associated comments, likes, and views. This action cannot be undone.
+              This will permanently delete the project &quot;{project.title}
+              &quot; and all associated comments, likes, and views. This action
+              cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isLoading}>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleDelete}
-              disabled={isLoading}
               className="bg-destructive hover:bg-destructive/90"
+              disabled={isLoading}
+              onClick={handleDelete}
             >
               Delete
             </AlertDialogAction>

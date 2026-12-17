@@ -1,12 +1,11 @@
 "use client";
 
 import { Heart } from "lucide-react";
-import * as React from "react";
 
 export interface HeartButtonDisplayProps {
+  className?: string;
   likes: number;
   variant?: "default" | "with-text" | "primary";
-  className?: string;
 }
 
 export function HeartButtonDisplay({

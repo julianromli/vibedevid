@@ -5,13 +5,13 @@ import { useCallback, useState } from "react";
 import { cn } from "@/lib/utils";
 
 interface OptimizedAvatarProps {
-  src?: string | null;
   alt: string;
-  size?: "xs" | "sm" | "md" | "lg" | "xl";
-  fallbackSrc?: string;
   className?: string;
+  fallbackSrc?: string;
   isGuest?: boolean;
   showSkeleton?: boolean;
+  size?: "xs" | "sm" | "md" | "lg" | "xl";
+  src?: string | null;
 }
 
 const sizeClasses = {
@@ -41,7 +41,9 @@ export function OptimizedAvatar({
   isGuest = false,
   showSkeleton = true,
 }: OptimizedAvatarProps) {
-  const [imageState, setImageState] = useState<"loading" | "loaded" | "error">("loading");
+  const [imageState, setImageState] = useState<"loading" | "loaded" | "error">(
+    "loading"
+  );
   const [imageSrc, setImageSrc] = useState<string | null>(src || null);
 
   // Handle image load success
@@ -51,17 +53,19 @@ export function OptimizedAvatar({
 
   // Handle image load error with fallback chain
   const handleError = useCallback(() => {
-    if (imageSrc !== fallbackSrc) {
-      // Try fallback first
-      setImageSrc(fallbackSrc);
-    } else {
+    if (imageSrc === fallbackSrc) {
       // If fallback also fails, set to error state
       setImageState("error");
+    } else {
+      // Try fallback first
+      setImageSrc(fallbackSrc);
     }
   }, [imageSrc, fallbackSrc]);
 
   // Determine final src
-  const finalSrc = isGuest ? "/vibedev-guest-avatar.png" : imageSrc || fallbackSrc;
+  const finalSrc = isGuest
+    ? "/vibedev-guest-avatar.png"
+    : imageSrc || fallbackSrc;
 
   const avatarClasses = cn(
     "rounded-full object-cover",
@@ -72,17 +76,19 @@ export function OptimizedAvatar({
       "opacity-100": imageState === "loaded" || !showSkeleton,
       "bg-muted animate-pulse": imageState === "loading" && showSkeleton,
     },
-    className,
+    className
   );
 
   return (
-    <div className={cn("relative overflow-hidden rounded-full", sizeClasses[size])}>
+    <div
+      className={cn("relative overflow-hidden rounded-full", sizeClasses[size])}
+    >
       {/* Skeleton Loading State */}
       {imageState === "loading" && showSkeleton && (
         <div
           className={cn(
             "bg-muted absolute inset-0 animate-pulse rounded-full",
-            "flex items-center justify-center",
+            "flex items-center justify-center"
           )}
         >
           <div className="bg-muted-foreground/20 h-1/2 w-1/2 rounded-full" />
@@ -91,16 +97,16 @@ export function OptimizedAvatar({
 
       {/* Actual Image */}
       <Image
-        src={finalSrc}
         alt={alt}
+        className={avatarClasses}
+        decoding="async"
+        height={sizePixels[size]}
         layout="constrained"
         loading="lazy"
-        decoding="async"
-        className={avatarClasses}
-        onLoad={handleLoad}
         onError={handleError}
+        onLoad={handleLoad}
+        src={finalSrc}
         width={sizePixels[size]}
-        height={sizePixels[size]}
       />
 
       {/* Error State Fallback */}
@@ -108,14 +114,19 @@ export function OptimizedAvatar({
         <div
           className={cn(
             "bg-muted absolute inset-0 rounded-full",
-            "text-muted-foreground flex items-center justify-center",
+            "text-muted-foreground flex items-center justify-center"
           )}
         >
-          <svg className="h-1/2 w-1/2" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+          <svg
+            aria-hidden="true"
+            className="h-1/2 w-1/2"
+            fill="currentColor"
+            viewBox="0 0 20 20"
+          >
             <path
-              fillRule="evenodd"
-              d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
               clipRule="evenodd"
+              d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
+              fillRule="evenodd"
             />
           </svg>
         </div>

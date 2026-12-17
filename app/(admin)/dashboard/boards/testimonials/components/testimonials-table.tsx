@@ -6,7 +6,13 @@ import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -15,12 +21,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import type {
+  AdminTestimonial,
+  AdminTestimonialsFilter,
+} from "@/lib/actions/testimonials";
 import {
   approveTestimonialFn,
   rejectTestimonialFn,
   unpublishTestimonialFn,
 } from "@/lib/actions/testimonials.functions";
-import type { AdminTestimonial, AdminTestimonialsFilter } from "@/lib/actions/testimonials";
 import { useRouter } from "@/lib/navigation";
 
 function statusBadge(status: AdminTestimonial["status"]) {
@@ -51,7 +60,7 @@ export function TestimonialsTable({
   async function runAction(
     id: string,
     action: typeof approveTestimonialFn,
-    successMessage: string,
+    successMessage: string
   ) {
     setProcessingIds((prev) => new Set(prev).add(id));
     const result = await action({ data: { id } });
@@ -83,14 +92,17 @@ export function TestimonialsTable({
       <CardHeader>
         <CardTitle>{title}</CardTitle>
         <CardDescription>
-          {testimonials.length} testimonial{testimonials.length === 1 ? "" : "s"}
+          {testimonials.length} testimonial
+          {testimonials.length === 1 ? "" : "s"}
         </CardDescription>
       </CardHeader>
       <CardContent>
         {testimonials.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-center">
-            <IconQuote size={48} className="text-muted-foreground mb-4" />
-            <div className="text-muted-foreground font-medium">No testimonials</div>
+            <IconQuote className="text-muted-foreground mb-4" size={48} />
+            <div className="text-muted-foreground font-medium">
+              No testimonials
+            </div>
             <div className="text-muted-foreground mt-1 text-sm">
               New submissions from /testimonial appear here
             </div>
@@ -115,12 +127,19 @@ export function TestimonialsTable({
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <Avatar className="h-10 w-10">
-                            <AvatarImage src={item.avatarUrl} alt={item.fullName} />
-                            <AvatarFallback>{initials(item.fullName)}</AvatarFallback>
+                            <AvatarImage
+                              alt={item.fullName}
+                              src={item.avatarUrl}
+                            />
+                            <AvatarFallback>
+                              {initials(item.fullName)}
+                            </AvatarFallback>
                           </Avatar>
                           <div>
                             <div className="font-medium">{item.fullName}</div>
-                            <div className="text-muted-foreground text-xs">{item.role}</div>
+                            <div className="text-muted-foreground text-xs">
+                              {item.role}
+                            </div>
                           </div>
                         </div>
                       </TableCell>
@@ -138,31 +157,31 @@ export function TestimonialsTable({
                           {item.status === "pending" ? (
                             <>
                               <Button
-                                size="sm"
+                                className="transition-transform active:scale-[0.98]"
                                 disabled={isProcessing}
-                                className="active:scale-[0.98] transition-transform"
                                 onClick={() =>
                                   void runAction(
                                     item.id,
                                     approveTestimonialFn,
-                                    "Testimonial approved",
+                                    "Testimonial approved"
                                   )
                                 }
+                                size="sm"
                               >
                                 Approve
                               </Button>
                               <Button
-                                size="sm"
-                                variant="destructive"
+                                className="transition-transform active:scale-[0.98]"
                                 disabled={isProcessing}
-                                className="active:scale-[0.98] transition-transform"
                                 onClick={() =>
                                   void runAction(
                                     item.id,
                                     rejectTestimonialFn,
-                                    "Testimonial rejected",
+                                    "Testimonial rejected"
                                   )
                                 }
+                                size="sm"
+                                variant="destructive"
                               >
                                 Reject
                               </Button>
@@ -170,33 +189,33 @@ export function TestimonialsTable({
                           ) : null}
                           {item.status === "approved" ? (
                             <Button
-                              size="sm"
-                              variant="outline"
+                              className="transition-transform active:scale-[0.98]"
                               disabled={isProcessing}
-                              className="active:scale-[0.98] transition-transform"
                               onClick={() =>
                                 void runAction(
                                   item.id,
                                   unpublishTestimonialFn,
-                                  "Testimonial unpublished",
+                                  "Testimonial unpublished"
                                 )
                               }
+                              size="sm"
+                              variant="outline"
                             >
                               Unpublish
                             </Button>
                           ) : null}
                           {item.status === "rejected" ? (
                             <Button
-                              size="sm"
+                              className="transition-transform active:scale-[0.98]"
                               disabled={isProcessing}
-                              className="active:scale-[0.98] transition-transform"
                               onClick={() =>
                                 void runAction(
                                   item.id,
                                   approveTestimonialFn,
-                                  "Testimonial approved",
+                                  "Testimonial approved"
                                 )
                               }
+                              size="sm"
                             >
                               Approve
                             </Button>

@@ -5,14 +5,25 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
-import { getEmailDomain, newAccountEmailError, parseAllowedEmails } from "@/lib/auth/email-domain";
-import { buildEmailOtpOptions, OTP_CONFIG, OTP_SEND_PATH } from "@/lib/auth/otp-config";
+import {
+  getEmailDomain,
+  newAccountEmailError,
+  parseAllowedEmails,
+} from "@/lib/auth/email-domain";
+import {
+  buildEmailOtpOptions,
+  OTP_CONFIG,
+  OTP_SEND_PATH,
+} from "@/lib/auth/otp-config";
 import { buildOtpEmail, resolveEmailLocale } from "@/lib/auth/otp-email";
 import { guardOtpRequest } from "@/lib/auth/otp-request-guard";
 import { previewTrustedOrigins } from "@/lib/auth/trusted-origins";
 import { getDb } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
-import { clientIpFromHeaders, consumeWindowedRateLimit } from "@/lib/server/rate-limit";
+import {
+  clientIpFromHeaders,
+  consumeWindowedRateLimit,
+} from "@/lib/server/rate-limit";
 import { getServerRuntimeSecrets } from "@/lib/server/runtime-secrets";
 
 function getAuthConfig() {
@@ -42,14 +53,16 @@ function canSendEmail(config: AuthConfig): boolean {
 
 async function sendAuthEmail(
   config: AuthConfig,
-  input: { to: string; subject: string; html: string; text: string },
+  input: { to: string; subject: string; html: string; text: string }
 ) {
   if (!hasEmailDelivery(config)) {
     if (process.env.NODE_ENV !== "production") {
       console.log(`[auth] ${input.subject} for ${input.to}: ${input.text}`);
       return;
     }
-    throw new Error("RESEND_API_KEY and EMAIL_FROM are required to send auth emails");
+    throw new Error(
+      "RESEND_API_KEY and EMAIL_FROM are required to send auth emails"
+    );
   }
 
   const response = await fetch("https://api.resend.com/emails", {
@@ -70,7 +83,9 @@ async function sendAuthEmail(
   if (!response.ok) {
     const body = await response.text();
     // Better Auth swallows errors thrown from sendVerificationOTP, so log here.
-    console.error(`[auth] Resend email failed (${response.status}): ${body.slice(0, 300)}`);
+    console.error(
+      `[auth] Resend email failed (${response.status}): ${body.slice(0, 300)}`
+    );
     throw new Error(`Resend email failed (${response.status})`);
   }
 }
@@ -92,13 +107,16 @@ export function createAuth() {
     secret: config.secret,
     baseURL: config.baseURL,
     // Production trusts only baseURL. A Cloudflare preview of this worker also trusts its own origin.
-    trustedOrigins: (request) => previewTrustedOrigins(request, config.previewHostSuffix),
+    trustedOrigins: (request) =>
+      previewTrustedOrigins(request, config.previewHostSuffix),
     // Email OTP is the only sign-in method. No passwords, no OAuth.
     emailAndPassword: { enabled: false },
     plugins: [
       emailOTP(
         buildEmailOtpOptions(async ({ email, otp }, ctx) => {
-          const locale = resolveEmailLocale(ctx?.request?.headers ?? ctx?.headers);
+          const locale = resolveEmailLocale(
+            ctx?.request?.headers ?? ctx?.headers
+          );
           const message = buildOtpEmail({
             otp,
             email,
@@ -106,7 +124,7 @@ export function createAuth() {
             expiresInMinutes: Math.round(OTP_CONFIG.expiresInSeconds / 60),
           });
           await sendAuthEmail(config, { to: email, ...message });
-        }),
+        })
       ),
       tanstackStartCookies(),
     ],
@@ -120,10 +138,13 @@ export function createAuth() {
           emailConfigured: canSendEmail(config),
           userExists: async (email) =>
             Boolean(await ctx.context.internalAdapter.findUserByEmail(email)),
-          consume: (bucket, limit, windowMs) => consumeWindowedRateLimit(bucket, limit, windowMs),
+          consume: (bucket, limit, windowMs) =>
+            consumeWindowedRateLimit(bucket, limit, windowMs),
           allowedEmails: config.allowedEmails,
         });
-        if (!error) return;
+        if (!error) {
+          return;
+        }
 
         throw new APIError(
           error.status,
@@ -133,14 +154,24 @@ export function createAuth() {
             domain: error.domain,
             retryAfterSeconds: error.retryAfterSeconds,
           },
-          error.retryAfterSeconds ? { "Retry-After": String(error.retryAfterSeconds) } : undefined,
+          error.retryAfterSeconds
+            ? { "Retry-After": String(error.retryAfterSeconds) }
+            : undefined
         );
       }),
       // The UI runs its resend countdown from the server's send time.
       after: createAuthMiddleware(async (ctx) => {
-        if (ctx.path !== OTP_SEND_PATH) return;
+        if (ctx.path !== OTP_SEND_PATH) {
+          return;
+        }
         const returned = ctx.context.returned;
-        if (!returned || returned instanceof APIError || returned instanceof Response) return;
+        if (
+          !returned ||
+          returned instanceof APIError ||
+          returned instanceof Response
+        ) {
+          return;
+        }
         return ctx.json({ success: true, sentAt: new Date().toISOString() });
       }),
     },
@@ -188,7 +219,9 @@ const requestAuths = new WeakMap<Request, Auth>();
 
 export function getAuth(): Auth {
   const request = currentRequest();
-  if (!request) return createAuth();
+  if (!request) {
+    return createAuth();
+  }
 
   let auth = requestAuths.get(request);
   if (!auth) {

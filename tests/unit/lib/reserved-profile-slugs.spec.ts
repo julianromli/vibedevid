@@ -65,6 +65,8 @@ describe("isReservedUsername", () => {
   });
 
   it("does not hide existing profiles that use a system name", () => {
-    expect(parseProfileUsernameParam("support")).toEqual({ username: "support" });
+    expect(parseProfileUsernameParam("support")).toEqual({
+      username: "support",
+    });
   });
 });

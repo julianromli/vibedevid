@@ -1,42 +1,42 @@
-'use client'
+"use client";
 
-import { Link } from '@tanstack/react-router'
-import { format } from 'date-fns'
-import { Calendar, Clock, Edit } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Link } from "@tanstack/react-router";
+import { format } from "date-fns";
+import { Calendar, Clock, Edit } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 interface BlogCardProps {
-  post: {
-    id: string
-    slug: string
-    title: string
-    excerpt: string | null
-    cover_image: string | null
-    published_at: string | null
-    read_time_minutes: number | null
-    author: { display_name: string; avatar_url: string | null }
-    tags?: string[]
-  }
   /** Whether the current user is the owner of this post */
-  isOwner?: boolean
+  isOwner?: boolean;
+  post: {
+    id: string;
+    slug: string;
+    title: string;
+    excerpt: string | null;
+    cover_image: string | null;
+    published_at: string | null;
+    read_time_minutes: number | null;
+    author: { display_name: string; avatar_url: string | null };
+    tags?: string[];
+  };
 }
 
 export function BlogCard({ post, isOwner = false }: BlogCardProps) {
   return (
-    <div className="group relative block overflow-hidden rounded-xl border bg-card transition-all duration-300 hover:shadow-lg hover:shadow-primary/5">
+    <div className="group bg-card hover:shadow-primary/5 relative block overflow-hidden rounded-xl border transition-all duration-300 hover:shadow-lg">
       {/* Edit button for post owner - positioned top-right */}
       {isOwner && (
         <Link
-          to="/blog/editor/$slug"
-          params={{ slug: post.slug }}
           className="absolute top-3 right-3 z-10"
           onClick={(e) => e.stopPropagation()}
+          params={{ slug: post.slug }}
+          to="/blog/editor/$slug"
         >
           <Button
+            className="h-8 gap-1.5 shadow-md backdrop-blur-sm"
             size="sm"
             variant="secondary"
-            className="h-8 gap-1.5 shadow-md backdrop-blur-sm"
           >
             <Edit className="h-3.5 w-3.5" />
             Edit
@@ -44,23 +44,20 @@ export function BlogCard({ post, isOwner = false }: BlogCardProps) {
         </Link>
       )}
 
-      <Link
-        to="/blog/$slug"
-        params={{ slug: post.slug }}
-      >
+      <Link params={{ slug: post.slug }} to="/blog/$slug">
         <div className="relative aspect-[16/9] overflow-hidden">
           {post.cover_image ? (
             <img
-              src={post.cover_image}
               alt={post.title}
-              width={1600}
-              height={900}
               className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-              loading="lazy"
               decoding="async"
+              height={900}
+              loading="lazy"
+              src={post.cover_image}
+              width={1600}
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center bg-muted">
+            <div className="bg-muted flex h-full w-full items-center justify-center">
               <span className="text-muted-foreground">No cover</span>
             </div>
           )}
@@ -71,9 +68,9 @@ export function BlogCard({ post, isOwner = false }: BlogCardProps) {
               <div className="mb-3 flex gap-2">
                 {post.tags.slice(0, 2).map((tag) => (
                   <Badge
+                    className="border-white/20 bg-white/20 text-white backdrop-blur-sm"
                     key={tag}
                     variant="secondary"
-                    className="border-white/20 bg-white/20 text-white backdrop-blur-sm"
                   >
                     {tag}
                   </Badge>
@@ -81,7 +78,9 @@ export function BlogCard({ post, isOwner = false }: BlogCardProps) {
               </div>
             )}
 
-            <h3 className="mb-2 line-clamp-2 text-white text-xl md:text-2xl">{post.title}</h3>
+            <h3 className="mb-2 line-clamp-2 text-xl text-white md:text-2xl">
+              {post.title}
+            </h3>
 
             <div className="flex items-center gap-4 text-sm text-white/80">
               {post.read_time_minutes && (
@@ -93,7 +92,7 @@ export function BlogCard({ post, isOwner = false }: BlogCardProps) {
               {post.published_at && (
                 <span className="flex items-center gap-1">
                   <Calendar className="h-3.5 w-3.5" />
-                  {format(new Date(post.published_at), 'MMM d, yyyy')}
+                  {format(new Date(post.published_at), "MMM d, yyyy")}
                 </span>
               )}
             </div>
@@ -102,10 +101,12 @@ export function BlogCard({ post, isOwner = false }: BlogCardProps) {
 
         {post.excerpt && (
           <div className="border-t p-4">
-            <p className="line-clamp-2 text-muted-foreground text-sm">{post.excerpt}</p>
+            <p className="text-muted-foreground line-clamp-2 text-sm">
+              {post.excerpt}
+            </p>
           </div>
         )}
       </Link>
     </div>
-  )
+  );
 }

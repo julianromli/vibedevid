@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cleanupProjectProvisionalUploadFn } from "@/lib/actions/projects.functions";
 import { compressImageFile } from "@/lib/image-compression";
+import type { Shot } from "@/lib/project-screenshots";
 import {
   addQueuedShots,
   clampProgress,
@@ -13,7 +14,6 @@ import {
   patchShot,
   pickScreenshotFiles,
   removeShot,
-  type Shot,
   setImportedShot,
   submittedImages,
 } from "@/lib/project-screenshots";
@@ -30,7 +30,9 @@ interface InFlight {
 }
 
 function previewUrlFor(file: File): string {
-  return typeof URL.createObjectURL === "function" ? URL.createObjectURL(file) : "";
+  return typeof URL.createObjectURL === "function"
+    ? URL.createObjectURL(file)
+    : "";
 }
 
 function revoke(url: string) {
@@ -40,7 +42,9 @@ function revoke(url: string) {
 }
 
 function cleanupKey(key: string) {
-  return cleanupProjectProvisionalUploadFn({ data: { imageKey: key } }).catch(() => undefined);
+  return cleanupProjectProvisionalUploadFn({ data: { imageKey: key } }).catch(
+    () => undefined
+  );
 }
 
 /** 1-based position, for messages like "Screenshot 2 uploaded". */
@@ -52,7 +56,9 @@ function positionOf(shots: Shot[], id: string): number {
  * Upload each screenshot on its own, so one failure does not fail the batch.
  * Lives in the form (not the step) so uploads keep running across steps.
  */
-export function useScreenshotUploads(options: { announce?: (message: string) => void } = {}) {
+export function useScreenshotUploads(
+  options: { announce?: (message: string) => void } = {}
+) {
   const { t } = useTranslation("projectSubmit");
   const [shots, setShots] = useState<Shot[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
@@ -81,27 +87,36 @@ export function useScreenshotUploads(options: { announce?: (message: string) => 
     ) {
       const id = queue.current.shift() as string;
       const file = files.current.get(id);
-      if (!file || !shotsRef.current.some((shot) => shot.id === id)) continue;
+      if (!(file && shotsRef.current.some((shot) => shot.id === id))) {
+        continue;
+      }
 
       const controller = new AbortController();
       const timer = setTimeout(() => {
         controller.abort();
         inFlight.current.delete(id);
         update((current) =>
-          patchShot(current, id, { status: "error", error: t("form.upload.timeout") }),
+          patchShot(current, id, {
+            status: "error",
+            error: t("form.upload.timeout"),
+          })
         );
         pump();
       }, UPLOAD_TIMEOUT_MS);
       const flight = { controller, timer };
       inFlight.current.set(id, flight);
-      update((current) => patchShot(current, id, { status: "uploading", progress: 0 }));
+      update((current) =>
+        patchShot(current, id, { status: "uploading", progress: 0 })
+      );
 
       uploadFiles("projectImageUploader", {
         files: [file],
         signal: controller.signal,
         onUploadProgress: ({ progress }) => {
           if (inFlight.current.get(id) === flight) {
-            update((current) => patchShot(current, id, { progress: clampProgress(progress) }));
+            update((current) =>
+              patchShot(current, id, { progress: clampProgress(progress) })
+            );
           }
         },
       })
@@ -112,7 +127,9 @@ export function useScreenshotUploads(options: { announce?: (message: string) => 
           const confirmed = getConfirmedUpload(result);
           if (inFlight.current.get(id) !== flight) {
             // Removed or timed out while uploading. Do not leave the file behind.
-            if (confirmed) void cleanupKey(confirmed.key);
+            if (confirmed) {
+              void cleanupKey(confirmed.key);
+            }
             return;
           }
           inFlight.current.delete(id);
@@ -124,22 +141,30 @@ export function useScreenshotUploads(options: { announce?: (message: string) => 
                 url: confirmed.url,
                 key: confirmed.key,
                 error: undefined,
-              }),
+              })
             );
             announceRef.current?.(
-              t("form.upload.announceDone", { n: positionOf(shotsRef.current, id) }),
+              t("form.upload.announceDone", {
+                n: positionOf(shotsRef.current, id),
+              })
             );
           } else {
             const failedKey = result?.key?.trim();
-            if (failedKey) void cleanupKey(failedKey);
+            if (failedKey) {
+              void cleanupKey(failedKey);
+            }
             update((current) =>
               patchShot(current, id, {
                 status: "error",
-                error: t(result ? "form.upload.unconfirmed" : "form.upload.failed"),
-              }),
+                error: t(
+                  result ? "form.upload.unconfirmed" : "form.upload.failed"
+                ),
+              })
             );
             announceRef.current?.(
-              t("form.upload.announceFailed", { n: positionOf(shotsRef.current, id) }),
+              t("form.upload.announceFailed", {
+                n: positionOf(shotsRef.current, id),
+              })
             );
           }
           pump();
@@ -149,37 +174,55 @@ export function useScreenshotUploads(options: { announce?: (message: string) => 
 
   const addFiles = useCallback(
     async (incoming: File[]) => {
-      if (stopped.current || incoming.length === 0) return;
+      if (stopped.current || incoming.length === 0) {
+        return;
+      }
       setPreparing((count) => count + 1);
       let compressed: File[];
       let isImage: boolean[];
       try {
-        compressed = await Promise.all(incoming.map((file) => compressImageFile(file)));
+        compressed = await Promise.all(
+          incoming.map((file) => compressImageFile(file))
+        );
         // The server rejects non-images after the upload; catch renamed files before it.
-        isImage = await Promise.all(compressed.map((file) => hasImageSignature(file)));
+        isImage = await Promise.all(
+          compressed.map((file) => hasImageSignature(file))
+        );
       } finally {
         setPreparing((count) => count - 1);
       }
-      if (stopped.current) return;
+      if (stopped.current) {
+        return;
+      }
       const picked = pickScreenshotFiles(
         compressed.filter((_, index) => isImage[index]),
-        MAX_SCREENSHOTS - shotsRef.current.length,
+        MAX_SCREENSHOTS - shotsRef.current.length
       );
       const notImages = compressed
         .filter((_, index) => !isImage[index])
         .map((file) => ({ name: file.name, reason: "type" as const }));
       const messages = [...notImages, ...picked.rejected].map((item) =>
-        t(item.reason === "type" ? "form.upload.rejectedType" : "form.upload.rejectedSize", {
-          name: item.name,
-        }),
+        t(
+          item.reason === "type"
+            ? "form.upload.rejectedType"
+            : "form.upload.rejectedSize",
+          {
+            name: item.name,
+          }
+        )
       );
       if (picked.overLimit > 0) {
         messages.push(
-          t("form.upload.overLimit", { max: MAX_SCREENSHOTS, count: picked.overLimit }),
+          t("form.upload.overLimit", {
+            max: MAX_SCREENSHOTS,
+            count: picked.overLimit,
+          })
         );
       }
       setNotice(messages.length > 0 ? messages.join(" ") : null);
-      if (picked.accepted.length === 0) return;
+      if (picked.accepted.length === 0) {
+        return;
+      }
 
       const items = picked.accepted.map((file) => {
         nextId.current += 1;
@@ -191,58 +234,69 @@ export function useScreenshotUploads(options: { announce?: (message: string) => 
       queue.current.push(...items.map((item) => item.id));
       pump();
     },
-    [pump, t, update],
+    [pump, t, update]
   );
 
   const retry = useCallback(
     (id: string) => {
       update((current) =>
-        patchShot(current, id, { status: "queued", progress: 0, error: undefined }),
+        patchShot(current, id, {
+          status: "queued",
+          progress: 0,
+          error: undefined,
+        })
       );
       queue.current.push(id);
       pump();
     },
-    [pump, update],
+    [pump, update]
   );
 
   const remove = useCallback(
     (id: string) => {
       const shot = shotsRef.current.find((item) => item.id === id);
-      if (!shot) return;
+      if (!shot) {
+        return;
+      }
       const flight = inFlight.current.get(id);
       if (flight) {
         clearTimeout(flight.timer);
         flight.controller.abort();
         inFlight.current.delete(id);
       }
-      if (shot.key) void cleanupKey(shot.key);
-      if (shot.source === "upload") revoke(shot.previewUrl);
+      if (shot.key) {
+        void cleanupKey(shot.key);
+      }
+      if (shot.source === "upload") {
+        revoke(shot.previewUrl);
+      }
       files.current.delete(id);
       update((current) => removeShot(current, id));
       announceRef.current?.(t("form.upload.announceRemoved"));
       pump();
     },
-    [pump, t, update],
+    [pump, t, update]
   );
 
   const cover = useCallback(
     (id: string) => {
       update((current) => makeCover(current, id));
       announceRef.current?.(
-        t("form.upload.announceCover", { n: positionOf(shotsRef.current, id) }),
+        t("form.upload.announceCover", { n: positionOf(shotsRef.current, id) })
       );
     },
-    [t, update],
+    [t, update]
   );
 
   const move = useCallback(
-    (id: string, delta: -1 | 1) => update((current) => moveShot(current, id, delta)),
-    [update],
+    (id: string, delta: -1 | 1) =>
+      update((current) => moveShot(current, id, delta)),
+    [update]
   );
 
   const setImported = useCallback(
     (url: string | null) => update((current) => setImportedShot(current, url)),
-    [update],
+    [update]
   );
 
   /** Stop all work. Files that finish later are deleted by the upload callback. */
@@ -258,10 +312,14 @@ export function useScreenshotUploads(options: { announce?: (message: string) => 
 
   /** Delete every stored upload, for example when the user cancels the form. */
   const discardAll = useCallback(() => {
-    if (stopped.current) return;
+    if (stopped.current) {
+      return;
+    }
     stop();
     for (const shot of shotsRef.current) {
-      if (shot.key) void cleanupKey(shot.key);
+      if (shot.key) {
+        void cleanupKey(shot.key);
+      }
     }
   }, [stop]);
 
@@ -280,9 +338,15 @@ export function useScreenshotUploads(options: { announce?: (message: string) => 
     stopped.current = false;
     // Unmount cleanup does not run on reload or tab close; ask the server instead.
     const onPageHide = (event: Event) => {
-      if (stopped.current || (event as PageTransitionEvent).persisted) return;
-      const keys = shotsRef.current.flatMap((shot) => (shot.key ? [shot.key] : []));
-      if (keys.length === 0) return;
+      if (stopped.current || (event as PageTransitionEvent).persisted) {
+        return;
+      }
+      const keys = shotsRef.current.flatMap((shot) =>
+        shot.key ? [shot.key] : []
+      );
+      if (keys.length === 0) {
+        return;
+      }
       void fetch(PAGEHIDE_CLEANUP_URL, {
         method: "POST",
         keepalive: true,
@@ -295,7 +359,9 @@ export function useScreenshotUploads(options: { announce?: (message: string) => 
       window.removeEventListener("pagehide", onPageHide);
       discardAll();
       for (const shot of shotsRef.current) {
-        if (shot.source === "upload") revoke(shot.previewUrl);
+        if (shot.source === "upload") {
+          revoke(shot.previewUrl);
+        }
       }
     };
   }, [discardAll]);

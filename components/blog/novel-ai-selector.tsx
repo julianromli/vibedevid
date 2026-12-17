@@ -1,7 +1,14 @@
 "use client";
 
 import { useCompletion } from "@ai-sdk/react";
-import { Check, ChevronDown, Loader2, RefreshCcw, Sparkles, X } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  Loader2,
+  RefreshCcw,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { EditorBubbleItem, useEditor } from "novel";
 import { useCallback, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -14,9 +21,9 @@ import {
 import { cn } from "@/lib/utils";
 
 interface AICommand {
+  icon?: React.ReactNode;
   name: string;
   prompt: string;
-  icon?: React.ReactNode;
 }
 
 const AI_COMMANDS: AICommand[] = [
@@ -42,16 +49,17 @@ const AI_COMMANDS: AICommand[] = [
   },
   {
     name: "Translate to English",
-    prompt: "Translate the following text to English. Maintain the original tone and meaning:",
+    prompt:
+      "Translate the following text to English. Maintain the original tone and meaning:",
   },
 ];
 
 interface AIResponsePanelProps {
-  response: string;
   isLoading: boolean;
   onAccept: () => void;
   onReject: () => void;
   onRetry: () => void;
+  response: string;
 }
 
 function AIResponsePanel({
@@ -62,10 +70,10 @@ function AIResponsePanel({
   onRetry,
 }: AIResponsePanelProps) {
   return (
-    <div className="flex flex-col gap-2 border-muted border-t p-2">
-      <div className="max-h-32 overflow-y-auto rounded bg-muted/50 p-2 text-sm">
+    <div className="border-muted flex flex-col gap-2 border-t p-2">
+      <div className="bg-muted/50 max-h-32 overflow-y-auto rounded p-2 text-sm">
         {isLoading ? (
-          <div className="flex items-center gap-2 text-muted-foreground">
+          <div className="text-muted-foreground flex items-center gap-2">
             <Loader2 className="h-4 w-4 animate-spin" />
             <span>Generating...</span>
           </div>
@@ -75,15 +83,30 @@ function AIResponsePanel({
       </div>
       {!isLoading && response && (
         <div className="flex items-center gap-1">
-          <Button size="sm" variant="ghost" onClick={onAccept} className="h-7 gap-1 px-2 text-xs">
+          <Button
+            className="h-7 gap-1 px-2 text-xs"
+            onClick={onAccept}
+            size="sm"
+            variant="ghost"
+          >
             <Check className="h-3 w-3" />
             Accept
           </Button>
-          <Button size="sm" variant="ghost" onClick={onReject} className="h-7 gap-1 px-2 text-xs">
+          <Button
+            className="h-7 gap-1 px-2 text-xs"
+            onClick={onReject}
+            size="sm"
+            variant="ghost"
+          >
             <X className="h-3 w-3" />
             Reject
           </Button>
-          <Button size="sm" variant="ghost" onClick={onRetry} className="h-7 gap-1 px-2 text-xs">
+          <Button
+            className="h-7 gap-1 px-2 text-xs"
+            onClick={onRetry}
+            size="sm"
+            variant="ghost"
+          >
             <RefreshCcw className="h-3 w-3" />
             Retry
           </Button>
@@ -110,7 +133,7 @@ export function NovelAISelector() {
         "[AI Selector] onFinish - prompt:",
         prompt?.substring(0, 50),
         "completion:",
-        completion?.substring(0, 100),
+        completion?.substring(0, 100)
       );
       setShowResponse(true);
     },
@@ -128,17 +151,21 @@ export function NovelAISelector() {
     "isLoading:",
     isLoading,
     "completion length:",
-    completion?.length,
+    completion?.length
   );
 
   const handleCommand = useCallback(
     async (command: AICommand) => {
-      if (!editor) return;
+      if (!editor) {
+        return;
+      }
 
       const { from, to } = editor.state.selection;
       const text = editor.state.doc.textBetween(from, to, " ");
 
-      if (!text.trim()) return;
+      if (!text.trim()) {
+        return;
+      }
 
       setSelectedText(text);
       setLastCommand(command);
@@ -148,15 +175,22 @@ export function NovelAISelector() {
 
       await complete(`${command.prompt}\n\n${text}`);
     },
-    [editor, complete, setCompletion],
+    [editor, complete, setCompletion]
   );
 
   const handleAccept = useCallback(() => {
-    if (!editor || !completion) return;
+    if (!(editor && completion)) {
+      return;
+    }
 
     const { from, to } = editor.state.selection;
 
-    editor.chain().focus().deleteRange({ from, to }).insertContent(completion).run();
+    editor
+      .chain()
+      .focus()
+      .deleteRange({ from, to })
+      .insertContent(completion)
+      .run();
 
     setShowResponse(false);
     setCompletion("");
@@ -168,18 +202,22 @@ export function NovelAISelector() {
   }, [setCompletion]);
 
   const handleRetry = useCallback(async () => {
-    if (!lastCommand || !selectedText) return;
+    if (!(lastCommand && selectedText)) {
+      return;
+    }
 
     setCompletion("");
     await complete(`${lastCommand.prompt}\n\n${selectedText}`);
   }, [lastCommand, selectedText, complete, setCompletion]);
 
-  if (!editor) return null;
+  if (!editor) {
+    return null;
+  }
 
   return (
-    <div ref={containerRef} className="relative flex flex-col">
+    <div className="relative flex flex-col" ref={containerRef}>
       <div className="flex items-center">
-        <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
+        <DropdownMenu onOpenChange={setIsOpen} open={isOpen}>
           <DropdownMenuTrigger asChild>
             <EditorBubbleItem
               onSelect={() => {
@@ -187,12 +225,12 @@ export function NovelAISelector() {
               }}
             >
               <Button
-                size="sm"
-                variant="ghost"
                 className={cn(
                   "h-8 gap-1 rounded-none border-none px-2 text-purple-500",
-                  isOpen && "bg-accent",
+                  isOpen && "bg-accent"
                 )}
+                size="sm"
+                variant="ghost"
               >
                 <Sparkles className="h-4 w-4" />
                 <span className="text-xs">Ask AI</span>
@@ -202,17 +240,17 @@ export function NovelAISelector() {
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="start"
+            className="z-[99999] w-48"
+            container={containerRef.current}
+            onCloseAutoFocus={(e) => e.preventDefault()}
             side="bottom"
             sideOffset={4}
-            container={containerRef.current}
-            className="z-[99999] w-48"
-            onCloseAutoFocus={(e) => e.preventDefault()}
           >
             {AI_COMMANDS.map((command) => (
               <DropdownMenuItem
+                className="cursor-pointer"
                 key={command.name}
                 onSelect={() => handleCommand(command)}
-                className="cursor-pointer"
               >
                 {command.name}
               </DropdownMenuItem>
@@ -222,11 +260,11 @@ export function NovelAISelector() {
       </div>
       {showResponse && (
         <AIResponsePanel
-          response={completion}
           isLoading={isLoading}
           onAccept={handleAccept}
           onReject={handleReject}
           onRetry={handleRetry}
+          response={completion}
         />
       )}
     </div>

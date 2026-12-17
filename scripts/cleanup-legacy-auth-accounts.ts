@@ -14,14 +14,20 @@
  */
 
 import postgres from "postgres";
-import { parseCleanupArgs, runLegacyAuthCleanup } from "@/lib/server/legacy-auth-cleanup";
+import {
+  parseCleanupArgs,
+  runLegacyAuthCleanup,
+} from "@/lib/server/legacy-auth-cleanup";
 import { loadSeedEnv } from "./seed/env";
 
 async function main() {
   const args = parseCleanupArgs(process.argv.slice(2));
   loadSeedEnv();
-  const databaseUrl = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
-  if (!databaseUrl) throw new Error("Set DATABASE_URL_UNPOOLED or DATABASE_URL.");
+  const databaseUrl =
+    process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
+  if (!databaseUrl) {
+    throw new Error("Set DATABASE_URL_UNPOOLED or DATABASE_URL.");
+  }
 
   const sql = postgres(databaseUrl, { max: 1 });
   try {
@@ -30,10 +36,10 @@ async function main() {
       databaseUrl,
       confirmHost: process.env.CONFIRM_DATABASE_HOST,
       query: async (text, params) =>
-        (await sql.unsafe(text, params as postgres.ParameterOrJSON<never>[])) as unknown as Record<
-          string,
-          unknown
-        >[],
+        (await sql.unsafe(
+          text,
+          params as postgres.ParameterOrJSON<never>[]
+        )) as unknown as Record<string, unknown>[],
       log: (line) => console.log(line),
     });
   } finally {

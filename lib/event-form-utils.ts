@@ -1,8 +1,8 @@
 import type { EventFormData } from "@/types/events";
 
 export interface ValidationResult {
-  isValid: boolean;
   errors: Record<string, string>;
+  isValid: boolean;
 }
 
 /**
@@ -13,7 +13,9 @@ export interface ValidationResult {
  * - Removes leading/trailing hyphens
  */
 export function generateEventSlug(name: string): string {
-  if (!name || typeof name !== "string") return "";
+  if (!name || typeof name !== "string") {
+    return "";
+  }
 
   return name
     .toLowerCase()
@@ -28,7 +30,9 @@ export function generateEventSlug(name: string): string {
  * Validate URL format (must start with http:// or https://)
  */
 export function validateURL(url: string): boolean {
-  if (!url || typeof url !== "string") return false;
+  if (!url || typeof url !== "string") {
+    return false;
+  }
   return /^https?:\/\/.+/.test(url);
 }
 
@@ -36,7 +40,9 @@ export function validateURL(url: string): boolean {
  * Validate event form data
  * Returns validation result with errors for each invalid field
  */
-export function validateEventForm(data: Partial<EventFormData>): ValidationResult {
+export function validateEventForm(
+  data: Partial<EventFormData>
+): ValidationResult {
   const errors: Record<string, string> = {};
 
   // Required field validations

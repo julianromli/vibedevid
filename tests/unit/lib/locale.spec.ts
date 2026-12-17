@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import {
   DEFAULT_LOCALE,
   getBrowserInitialLocale,
@@ -76,7 +83,10 @@ describe("getServerLocale — the one reader every route consumes", () => {
 });
 
 describe("readLocaleCookie — cookie only, never navigator", () => {
-  const originalCookie = Object.getOwnPropertyDescriptor(Document.prototype, "cookie");
+  const originalCookie = Object.getOwnPropertyDescriptor(
+    Document.prototype,
+    "cookie"
+  );
 
   afterEach(() => {
     if (originalCookie) {
@@ -123,7 +133,10 @@ describe("readLocaleCookie — cookie only, never navigator", () => {
 });
 
 describe("SSR locale marker — hydration without client beforeLoad", () => {
-  const originalCookie = Object.getOwnPropertyDescriptor(Document.prototype, "cookie");
+  const originalCookie = Object.getOwnPropertyDescriptor(
+    Document.prototype,
+    "cookie"
+  );
 
   afterEach(() => {
     window.__VIBEDEV_LOCALE__ = undefined;

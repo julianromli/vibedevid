@@ -10,11 +10,26 @@ import {
   IconUsers,
 } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
-import { type ElementType, type ReactNode, useEffect, useState } from "react";
-import { Bar, BarChart, CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import type { ElementType, ReactNode } from "react";
+import { useEffect, useState } from "react";
 import {
-  type ChartConfig,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Line,
+  LineChart,
+  XAxis,
+  YAxis,
+} from "recharts";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import type { ChartConfig } from "@/components/ui/chart";
+import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
@@ -46,10 +61,10 @@ import {
 import type { DashboardTabValue } from "@/lib/admin/dashboard-tabs";
 
 interface EngagementPoint {
-  date: string;
-  views: number;
-  likes: number;
   comments: number;
+  date: string;
+  likes: number;
+  views: number;
 }
 
 const contentGrowthConfig = {
@@ -81,7 +96,11 @@ export default function Analytics() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [periodStats, setPeriodStats] = useState({ new_users: 0, new_projects: 0, new_posts: 0 });
+  const [periodStats, setPeriodStats] = useState({
+    new_users: 0,
+    new_projects: 0,
+    new_posts: 0,
+  });
   const [contentGrowth, setContentGrowth] = useState<ContentGrowthPoint[]>([]);
   const [engagement, setEngagement] = useState<EngagementPoint[]>([]);
   const [categories, setCategories] = useState<CategoryCount[]>([]);
@@ -113,13 +132,27 @@ export default function Analytics() {
           getCommunityHealthCountsFn(),
         ]);
 
-        if (!periodResult.success) throw new Error(periodResult.error);
-        if (!growthResult.success) throw new Error(growthResult.error);
-        if (!engagementResult.success) throw new Error(engagementResult.error);
-        if (!categoryResult.success) throw new Error(categoryResult.error);
-        if (!roleResult.success) throw new Error(roleResult.error);
-        if (!statusResult.success) throw new Error(statusResult.error);
-        if (!healthResult.success) throw new Error(healthResult.error);
+        if (!periodResult.success) {
+          throw new Error(periodResult.error);
+        }
+        if (!growthResult.success) {
+          throw new Error(growthResult.error);
+        }
+        if (!engagementResult.success) {
+          throw new Error(engagementResult.error);
+        }
+        if (!categoryResult.success) {
+          throw new Error(categoryResult.error);
+        }
+        if (!roleResult.success) {
+          throw new Error(roleResult.error);
+        }
+        if (!statusResult.success) {
+          throw new Error(statusResult.error);
+        }
+        if (!healthResult.success) {
+          throw new Error(healthResult.error);
+        }
 
         setPeriodStats({
           new_users: periodResult.new_users || 0,
@@ -130,7 +163,7 @@ export default function Analytics() {
           (growthResult.data || []).map((point) => ({
             ...point,
             date: formatChartDate(point.date),
-          })),
+          }))
         );
 
         if (engagementResult.data) {
@@ -140,7 +173,7 @@ export default function Analytics() {
               views: engagementResult.data?.views[i] || 0,
               likes: engagementResult.data?.likes[i] || 0,
               comments: engagementResult.data?.comments[i] || 0,
-            })),
+            }))
           );
         }
 
@@ -149,7 +182,9 @@ export default function Analytics() {
         setPostStatuses(statusResult.statuses || []);
         setHealth(healthResult.counts || null);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load analytics");
+        setError(
+          err instanceof Error ? err.message : "Failed to load analytics"
+        );
       } finally {
         setLoading(false);
       }
@@ -162,7 +197,9 @@ export default function Analytics() {
     return (
       <div className="flex h-64 items-center justify-center">
         <div className="text-center">
-          <p className="font-medium text-destructive text-lg">Error loading analytics</p>
+          <p className="text-destructive text-lg font-medium">
+            Error loading analytics
+          </p>
           <p className="text-muted-foreground text-sm">{error}</p>
         </div>
       </div>
@@ -173,12 +210,15 @@ export default function Analytics() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="font-semibold text-lg">Platform analytics</h2>
+          <h2 className="text-lg font-semibold">Platform analytics</h2>
           <p className="text-muted-foreground text-sm">
             Growth, engagement, and community breakdown from live data.
           </p>
         </div>
-        <Select value={days.toString()} onValueChange={(value) => setDays(Number(value))}>
+        <Select
+          onValueChange={(value) => setDays(Number(value))}
+          value={days.toString()}
+        >
           <SelectTrigger className="w-[160px]">
             <SelectValue placeholder="Date range" />
           </SelectTrigger>
@@ -192,105 +232,111 @@ export default function Analytics() {
 
       <div className="grid gap-4 md:grid-cols-3">
         <PeriodStatCard
-          title="New signups"
-          value={periodStats.new_users}
           icon={IconUsers}
           loading={loading}
+          title="New signups"
+          value={periodStats.new_users}
         />
         <PeriodStatCard
-          title="New projects"
-          value={periodStats.new_projects}
           icon={IconFolder}
           loading={loading}
+          title="New projects"
+          value={periodStats.new_projects}
         />
         <PeriodStatCard
-          title="New blog posts"
-          value={periodStats.new_posts}
           icon={IconNews}
           loading={loading}
+          title="New blog posts"
+          value={periodStats.new_posts}
         />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <ChartCard
-          title="Content growth"
           description={`New users, projects, and posts in the last ${days} days`}
           loading={loading}
+          title="Content growth"
         >
-          <ChartContainer config={contentGrowthConfig} className="h-[280px] w-full">
+          <ChartContainer
+            className="h-[280px] w-full"
+            config={contentGrowthConfig}
+          >
             <LineChart data={contentGrowth}>
               <CartesianGrid vertical={false} />
               <XAxis
-                dataKey="date"
-                tickLine={false}
                 axisLine={false}
-                tickMargin={8}
+                dataKey="date"
                 minTickGap={24}
+                tickLine={false}
+                tickMargin={8}
               />
-              <YAxis tickLine={false} axisLine={false} allowDecimals={false} />
+              <YAxis allowDecimals={false} axisLine={false} tickLine={false} />
               <ChartTooltip content={<ChartTooltipContent />} />
               <Line
-                type="monotone"
                 dataKey="users"
+                dot={false}
                 stroke="var(--color-users)"
                 strokeWidth={2}
-                dot={false}
+                type="monotone"
               />
               <Line
-                type="monotone"
                 dataKey="projects"
+                dot={false}
                 stroke="var(--color-projects)"
                 strokeWidth={2}
-                dot={false}
+                type="monotone"
               />
               <Line
-                type="monotone"
                 dataKey="posts"
+                dot={false}
                 stroke="var(--color-posts)"
                 strokeWidth={2}
-                dot={false}
+                type="monotone"
               />
             </LineChart>
           </ChartContainer>
         </ChartCard>
 
         <ChartCard
-          title="Engagement activity"
           description={`Views, likes, and comments in the last ${days} days`}
           loading={loading}
+          title="Engagement activity"
         >
-          <ChartContainer config={engagementConfig} className="h-[280px] w-full">
+          <ChartContainer
+            className="h-[280px] w-full"
+            config={engagementConfig}
+          >
             <LineChart data={engagement}>
               <CartesianGrid vertical={false} />
               <XAxis
-                dataKey="date"
-                tickLine={false}
                 axisLine={false}
-                tickMargin={8}
+                dataKey="date"
                 minTickGap={24}
+                tickLine={false}
+                tickMargin={8}
               />
-              <YAxis tickLine={false} axisLine={false} allowDecimals={false} />
+              <YAxis allowDecimals={false} axisLine={false} tickLine={false} />
               <ChartTooltip content={<ChartTooltipContent />} />
               <Line
-                type="monotone"
                 dataKey="views"
+                dot={false}
                 stroke="var(--color-views)"
                 strokeWidth={2}
-                dot={false}
+                type="monotone"
               />
               <Line
-                type="monotone"
                 dataKey="likes"
+                dot={false}
                 stroke="var(--color-likes)"
                 strokeWidth={2}
-                dot={false}
+                type="monotone"
               />
               <Line
-                type="monotone"
                 dataKey="comments"
+                dot={false}
                 stroke="var(--color-comments)"
                 strokeWidth={2}
-                dot={false}
+                type="monotone"
               />
             </LineChart>
           </ChartContainer>
@@ -299,20 +345,27 @@ export default function Analytics() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <ChartCard
-          title="Projects by category"
           description="Distribution of submitted projects"
           loading={loading}
+          title="Projects by category"
         >
-          <ChartContainer config={categoryChartConfig} className="h-[240px] w-full">
-            <BarChart data={categories} layout="vertical" margin={{ left: 8, right: 8 }}>
+          <ChartContainer
+            className="h-[240px] w-full"
+            config={categoryChartConfig}
+          >
+            <BarChart
+              data={categories}
+              layout="vertical"
+              margin={{ left: 8, right: 8 }}
+            >
               <CartesianGrid horizontal={false} />
-              <XAxis type="number" allowDecimals={false} />
+              <XAxis allowDecimals={false} type="number" />
               <YAxis
-                type="category"
-                dataKey="category"
-                width={100}
-                tickLine={false}
                 axisLine={false}
+                dataKey="category"
+                tickLine={false}
+                type="category"
+                width={100}
               />
               <ChartTooltip content={<ChartTooltipContent />} />
               <Bar dataKey="count" fill="var(--color-count)" radius={4} />
@@ -321,15 +374,15 @@ export default function Analytics() {
         </ChartCard>
 
         <ChartCard
-          title="Users by role"
           description="Admin, moderator, and member accounts"
           loading={loading}
+          title="Users by role"
         >
-          <ChartContainer config={roleChartConfig} className="h-[240px] w-full">
+          <ChartContainer className="h-[240px] w-full" config={roleChartConfig}>
             <BarChart data={roles}>
               <CartesianGrid vertical={false} />
-              <XAxis dataKey="label" tickLine={false} axisLine={false} />
-              <YAxis allowDecimals={false} tickLine={false} axisLine={false} />
+              <XAxis axisLine={false} dataKey="label" tickLine={false} />
+              <YAxis allowDecimals={false} axisLine={false} tickLine={false} />
               <ChartTooltip content={<ChartTooltipContent />} />
               <Bar dataKey="count" fill="var(--color-count)" radius={4} />
             </BarChart>
@@ -337,15 +390,18 @@ export default function Analytics() {
         </ChartCard>
 
         <ChartCard
-          title="Blog posts by status"
           description="Draft, published, and archived posts"
           loading={loading}
+          title="Blog posts by status"
         >
-          <ChartContainer config={statusChartConfig} className="h-[240px] w-full">
+          <ChartContainer
+            className="h-[240px] w-full"
+            config={statusChartConfig}
+          >
             <BarChart data={postStatuses}>
               <CartesianGrid vertical={false} />
-              <XAxis dataKey="label" tickLine={false} axisLine={false} />
-              <YAxis allowDecimals={false} tickLine={false} axisLine={false} />
+              <XAxis axisLine={false} dataKey="label" tickLine={false} />
+              <YAxis allowDecimals={false} axisLine={false} tickLine={false} />
               <ChartTooltip content={<ChartTooltipContent />} />
               <Bar dataKey="count" fill="var(--color-count)" radius={4} />
             </BarChart>
@@ -354,51 +410,51 @@ export default function Analytics() {
       </div>
 
       <div>
-        <h3 className="mb-3 font-medium text-sm">Community health</h3>
+        <h3 className="mb-3 text-sm font-medium">Community health</h3>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <HealthCard
+            highlight={!!health && health.pending_events > 0}
+            icon={IconCalendarEvent}
+            loading={loading}
+            tab="events-approval"
             title="Pending events"
             value={health?.pending_events}
-            icon={IconCalendarEvent}
-            tab="events-approval"
-            loading={loading}
-            highlight={!!health && health.pending_events > 0}
           />
           <HealthCard
+            highlight={!!health && health.pending_reports > 0}
+            icon={IconMessageCircle}
+            loading={loading}
+            tab="comments"
             title="Pending reports"
             value={health?.pending_reports}
-            icon={IconMessageCircle}
-            tab="comments"
-            loading={loading}
-            highlight={!!health && health.pending_reports > 0}
           />
           <HealthCard
+            icon={IconShield}
+            loading={loading}
+            tab="users"
             title="Suspended users"
             value={health?.suspended_users}
-            icon={IconShield}
-            tab="users"
-            loading={loading}
           />
           <HealthCard
+            icon={IconStar}
+            loading={loading}
+            tab="projects"
             title="Featured projects"
             value={health?.featured_projects}
-            icon={IconStar}
-            tab="projects"
-            loading={loading}
           />
           <HealthCard
+            icon={IconStar}
+            loading={loading}
+            tab="blog"
             title="Featured posts"
             value={health?.featured_posts}
-            icon={IconStar}
-            tab="blog"
-            loading={loading}
           />
           <HealthCard
+            icon={IconCalendarEvent}
+            loading={loading}
+            tab="events-approval"
             title="Live events"
             value={health?.approved_events}
-            icon={IconCalendarEvent}
-            tab="events-approval"
-            loading={loading}
           />
         </div>
       </div>
@@ -425,14 +481,14 @@ function PeriodStatCard({
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="font-medium text-sm">{title}</CardTitle>
-        <Icon className="h-4 w-4 text-muted-foreground" />
+        <CardTitle className="text-sm font-medium">{title}</CardTitle>
+        <Icon className="text-muted-foreground h-4 w-4" />
       </CardHeader>
       <CardContent>
         {loading ? (
           <Skeleton className="h-8 w-16" />
         ) : (
-          <div className="font-bold text-2xl">{value.toLocaleString()}</div>
+          <div className="text-2xl font-bold">{value.toLocaleString()}</div>
         )}
       </CardContent>
     </Card>
@@ -456,7 +512,9 @@ function ChartCard({
         <CardTitle className="text-base">{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
-      <CardContent>{loading ? <Skeleton className="h-[280px] w-full" /> : children}</CardContent>
+      <CardContent>
+        {loading ? <Skeleton className="h-[280px] w-full" /> : children}
+      </CardContent>
     </Card>
   );
 }
@@ -477,23 +535,25 @@ function HealthCard({
   highlight?: boolean;
 }) {
   return (
-    <Link to="/dashboard" search={{ tab }}>
+    <Link search={{ tab }} to="/dashboard">
       <Card
         className={
           highlight
             ? "border-amber-500/50 bg-amber-500/5 transition-colors hover:bg-amber-500/10"
-            : "transition-colors hover:bg-muted/50"
+            : "hover:bg-muted/50 transition-colors"
         }
       >
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="font-medium text-sm">{title}</CardTitle>
-          <Icon className="h-4 w-4 text-muted-foreground" />
+          <CardTitle className="text-sm font-medium">{title}</CardTitle>
+          <Icon className="text-muted-foreground h-4 w-4" />
         </CardHeader>
         <CardContent>
           {loading ? (
             <Skeleton className="h-8 w-12" />
           ) : (
-            <div className="font-bold text-2xl">{(value ?? 0).toLocaleString()}</div>
+            <div className="text-2xl font-bold">
+              {(value ?? 0).toLocaleString()}
+            </div>
           )}
         </CardContent>
       </Card>

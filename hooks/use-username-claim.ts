@@ -1,10 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { checkUsernameAvailabilityFn, claimUsernameFn } from "@/lib/actions/onboarding.functions";
+import {
+  checkUsernameAvailabilityFn,
+  claimUsernameFn,
+} from "@/lib/actions/onboarding.functions";
+import type { UsernameError } from "@/lib/username";
 import {
   normalizeUsername,
-  type UsernameError,
   USERNAME_MAX_LENGTH,
   validateUsername,
 } from "@/lib/username";
@@ -33,18 +36,29 @@ export type UsernameCheckPlan =
  * What the live check does with a value. Reserved names go to the server like
  * taken ones so the answer comes back with free suggestions.
  */
-export function planUsernameCheck(value: string, revealErrors: boolean): UsernameCheckPlan {
+export function planUsernameCheck(
+  value: string,
+  revealErrors: boolean
+): UsernameCheckPlan {
   const validation = validateUsername(value);
-  if (validation.ok) return { kind: "remote", username: validation.username };
-  if (validation.error === "reserved")
+  if (validation.ok) {
+    return { kind: "remote", username: validation.username };
+  }
+  if (validation.error === "reserved") {
     return { kind: "remote", username: normalizeUsername(value) };
+  }
   return {
     kind: "local",
-    state: revealErrors ? { kind: "invalid", error: validation.error } : { kind: "hint" },
+    state: revealErrors
+      ? { kind: "invalid", error: validation.error }
+      : { kind: "hint" },
   };
 }
 
-export function useUsernameClaim(input: { initialUsername: string; onClaimed: () => void }) {
+export function useUsernameClaim(input: {
+  initialUsername: string;
+  onClaimed: () => void;
+}) {
   const [username, setUsername] = useState(input.initialUsername);
   const [state, setState] = useState<UsernameState>({ kind: "hint" });
   const [showErrors, setShowErrors] = useState(false);
@@ -69,23 +83,30 @@ export function useUsernameClaim(input: { initialUsername: string; onClaimed: ()
         data: { username: plan.username },
         signal: controller.signal,
       });
-      if (controller.signal.aborted || latest.current !== value) return; // stale
-      if (result.available) setState({ kind: "available", username: plan.username });
-      else if (result.reason === "taken")
+      if (controller.signal.aborted || latest.current !== value) {
+        return; // stale
+      }
+      if (result.available) {
+        setState({ kind: "available", username: plan.username });
+      } else if (result.reason === "taken") {
         setState({
           kind: "taken",
           username: plan.username,
           suggestions: result.suggestions ?? [],
         });
-      else if (result.reason === "reserved")
+      } else if (result.reason === "reserved") {
         setState({
           kind: "reserved",
           username: plan.username,
           suggestions: result.suggestions ?? [],
         });
-      else setState({ kind: "invalid", error: "invalid_chars" });
+      } else {
+        setState({ kind: "invalid", error: "invalid_chars" });
+      }
     } catch {
-      if (controller.signal.aborted || latest.current !== value) return;
+      if (controller.signal.aborted || latest.current !== value) {
+        return;
+      }
       setState({ kind: "checkFailed" });
     }
   }, []);
@@ -98,53 +119,77 @@ export function useUsernameClaim(input: { initialUsername: string; onClaimed: ()
     const reveal = showErrors || !isPrefill;
     const id = window.setTimeout(
       () => void check(username, reveal),
-      isPrefill && !showErrors ? 0 : DEBOUNCE_MS,
+      isPrefill && !showErrors ? 0 : DEBOUNCE_MS
     );
     return () => window.clearTimeout(id);
   }, [username, check, showErrors, isPrefill]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  const change = useCallback((value: string) => setUsername(lowerUsernameInput(value)), []);
+  const change = useCallback(
+    (value: string) => setUsername(lowerUsernameInput(value)),
+    []
+  );
 
   const blur = useCallback(() => {
-    if (username !== input.initialUsername) setShowErrors(true);
+    if (username !== input.initialUsername) {
+      setShowErrors(true);
+    }
   }, [username, input.initialUsername]);
 
   const pickSuggestion = useCallback((value: string) => setUsername(value), []);
 
   /** Returns false when the view should focus the input. */
   const submit = useCallback(async (): Promise<boolean> => {
-    if (saving) return false;
+    if (saving) {
+      return false;
+    }
     setShowErrors(true);
     const validation = validateUsername(username);
     if (!validation.ok) {
       if (validation.error === "reserved") {
         // Keep suggestions already shown; otherwise fetch them like a taken name.
-        if (state.kind !== "reserved") void check(username, true);
+        if (state.kind !== "reserved") {
+          void check(username, true);
+        }
       } else {
         setState({ kind: "invalid", error: validation.error });
       }
       return false;
     }
-    if (state.kind === "taken" || state.kind === "reserved" || state.kind === "invalid")
+    if (
+      state.kind === "taken" ||
+      state.kind === "reserved" ||
+      state.kind === "invalid"
+    ) {
       return false;
+    }
 
     setSaving(true);
     setSaveError(null);
     try {
-      const result = await claimUsernameFn({ data: { username: validation.username } });
+      const result = await claimUsernameFn({
+        data: { username: validation.username },
+      });
       if (result.ok || result.error === "already_claimed") {
         input.onClaimed();
         return true;
       }
       if (result.error === "taken") {
-        setState({ kind: "taken", username: validation.username, suggestions: [] });
+        setState({
+          kind: "taken",
+          username: validation.username,
+          suggestions: [],
+        });
         void check(validation.username, true); // refresh suggestions
         return false;
       }
       if (result.error === "reserved") {
-        setState({ kind: "reserved", username: validation.username, suggestions: [] });
+        setState({
+          kind: "reserved",
+          username: validation.username,
+          suggestions: [],
+        });
         void check(validation.username, true); // fetch suggestions
         return false;
       }
@@ -171,5 +216,14 @@ export function useUsernameClaim(input: { initialUsername: string; onClaimed: ()
     }
   }, [saving, username, state.kind, check, input]);
 
-  return { username, state, saving, saveError, change, blur, pickSuggestion, submit };
+  return {
+    username,
+    state,
+    saving,
+    saveError,
+    change,
+    blur,
+    pickSuggestion,
+    submit,
+  };
 }

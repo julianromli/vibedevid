@@ -1,8 +1,8 @@
 "use client";
 
-import { Calendar, Clock, ExternalLink, MapPin, Users } from "lucide-react";
-import { Image } from "@unpic/react";
 import { Link } from "@tanstack/react-router";
+import { Image } from "@unpic/react";
+import { Calendar, Clock, ExternalLink, MapPin, Users } from "lucide-react";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -28,7 +28,8 @@ const statusLabels = {
 };
 
 // Monochrome badge style - white bg, black text
-const badgeStyle = "bg-white text-neutral-900 border-neutral-200/60 backdrop-blur-sm";
+const badgeStyle =
+  "bg-white text-neutral-900 border-neutral-200/60 backdrop-blur-sm";
 
 function formatDate(dateString: string): string {
   const date = new Date(dateString);
@@ -62,19 +63,19 @@ export function EventCard({ event, variant = "grid" }: EventCardProps) {
     return (
       <Card
         className={cn(
-          "group relative overflow-hidden border-border/50 bg-card/50 backdrop-blur-sm",
-          "transition-all duration-300 hover:border-border hover:bg-card hover:shadow-lg",
-          "dark:hover:shadow-primary/5",
+          "group border-border/50 bg-card/50 relative overflow-hidden backdrop-blur-sm",
+          "hover:border-border hover:bg-card transition-all duration-300 hover:shadow-lg",
+          "dark:hover:shadow-primary/5"
         )}
         data-testid="event-card"
       >
         <div className="flex items-stretch">
           {/* Date Column */}
-          <div className="flex w-20 shrink-0 flex-col items-center justify-center border-r border-border/50 bg-muted/30 px-3 py-4">
-            <span className="font-bold text-2xl text-foreground leading-none tracking-tight">
+          <div className="border-border/50 bg-muted/30 flex w-20 shrink-0 flex-col items-center justify-center border-r px-3 py-4">
+            <span className="text-foreground text-2xl leading-none font-bold tracking-tight">
               {dateCompact.day}
             </span>
-            <span className="mt-0.5 font-medium text-muted-foreground text-xs tracking-wider">
+            <span className="text-muted-foreground mt-0.5 text-xs font-medium tracking-wider">
               {dateCompact.month}
             </span>
           </div>
@@ -82,15 +83,15 @@ export function EventCard({ event, variant = "grid" }: EventCardProps) {
           {/* Thumbnail */}
           <div className="relative w-32 shrink-0 overflow-hidden sm:w-40">
             <Image
-              src={event.coverImage}
               alt={event.name}
-              layout="fullWidth"
-              loading="lazy"
               className="object-cover transition-transform duration-500 group-hover:scale-105"
               data-testid="event-cover-image"
+              layout="fullWidth"
+              loading="lazy"
               onError={(e) => {
                 e.currentTarget.src = "/placeholder.jpg";
               }}
+              src={event.coverImage}
             />
           </div>
 
@@ -99,13 +100,16 @@ export function EventCard({ event, variant = "grid" }: EventCardProps) {
             {/* Title Row */}
             <div className="flex items-start justify-between gap-3">
               <h3
-                className="line-clamp-1 font-semibold text-foreground text-base leading-snug tracking-tight sm:text-lg"
+                className="text-foreground line-clamp-1 text-base leading-snug font-semibold tracking-tight sm:text-lg"
                 data-testid="event-title"
               >
                 {event.name}
               </h3>
               <Badge
-                className={cn("shrink-0 border px-2.5 py-0.5 text-[10px] font-medium", badgeStyle)}
+                className={cn(
+                  "shrink-0 border px-2.5 py-0.5 text-[10px] font-medium",
+                  badgeStyle
+                )}
                 data-testid="status-badge"
               >
                 {statusLabel}
@@ -113,12 +117,18 @@ export function EventCard({ event, variant = "grid" }: EventCardProps) {
             </div>
 
             {/* Meta Row */}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-sm">
-              <div className="flex items-center gap-1.5" data-testid="event-date">
+            <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+              <div
+                className="flex items-center gap-1.5"
+                data-testid="event-date"
+              >
                 <Clock className="size-3.5 opacity-60" />
                 <span>{formatTime(event.time)}</span>
               </div>
-              <div className="flex items-center gap-1.5" data-testid="event-location">
+              <div
+                className="flex items-center gap-1.5"
+                data-testid="event-location"
+              >
                 <MapPin className="size-3.5 opacity-60" />
                 <span className="line-clamp-1">{event.locationDetail}</span>
               </div>
@@ -128,25 +138,34 @@ export function EventCard({ event, variant = "grid" }: EventCardProps) {
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Badge
-                  className={cn("border px-2.5 py-0.5 text-[10px] font-medium", badgeStyle)}
+                  className={cn(
+                    "border px-2.5 py-0.5 text-[10px] font-medium",
+                    badgeStyle
+                  )}
                   data-testid="category-badge"
                 >
                   {categoryLabel}
                 </Badge>
-                <span className="text-muted-foreground text-xs" data-testid="event-organizer">
-                  by <span className="font-medium text-foreground/80">{event.organizer}</span>
+                <span
+                  className="text-muted-foreground text-xs"
+                  data-testid="event-organizer"
+                >
+                  by{" "}
+                  <span className="text-foreground/80 font-medium">
+                    {event.organizer}
+                  </span>
                 </span>
               </div>
 
               {/* CTA */}
               <Link
-                to="/event/$slug"
-                params={{ slug: event.slug }}
                 className={cn(
-                  "hidden items-center gap-1 rounded-md px-3 py-1.5 font-medium text-xs sm:flex",
-                  "bg-primary/10 text-primary transition-colors hover:bg-primary/20",
-                  "dark:bg-primary/20 dark:hover:bg-primary/30",
+                  "hidden items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium sm:flex",
+                  "bg-primary/10 text-primary hover:bg-primary/20 transition-colors",
+                  "dark:bg-primary/20 dark:hover:bg-primary/30"
                 )}
+                params={{ slug: event.slug }}
+                to="/event/$slug"
               >
                 Detail Event
                 <ExternalLink className="size-3" />
@@ -161,9 +180,9 @@ export function EventCard({ event, variant = "grid" }: EventCardProps) {
   return (
     <Card
       className={cn(
-        "group overflow-hidden border-border/50 bg-card/50 backdrop-blur-sm",
-        "transition-all duration-300 hover:border-border hover:bg-card hover:shadow-xl",
-        "dark:hover:shadow-primary/5",
+        "group border-border/50 bg-card/50 overflow-hidden backdrop-blur-sm",
+        "hover:border-border hover:bg-card transition-all duration-300 hover:shadow-xl",
+        "dark:hover:shadow-primary/5"
       )}
       data-testid="event-card"
     >
@@ -171,15 +190,15 @@ export function EventCard({ event, variant = "grid" }: EventCardProps) {
       <div className="relative overflow-hidden">
         <AspectRatio ratio={16 / 9}>
           <Image
-            src={event.coverImage}
             alt={event.name}
-            layout="fullWidth"
-            loading="lazy"
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
             data-testid="event-cover-image"
+            layout="fullWidth"
+            loading="lazy"
             onError={(e) => {
               e.currentTarget.src = "/placeholder.jpg";
             }}
+            src={event.coverImage}
           />
         </AspectRatio>
 
@@ -209,7 +228,9 @@ export function EventCard({ event, variant = "grid" }: EventCardProps) {
         {/* Date overlay - Bottom Left */}
         <div className="absolute bottom-3 left-3 flex items-center gap-2 rounded-md bg-black/60 px-2.5 py-1.5 backdrop-blur-sm">
           <Calendar className="size-3.5 text-white/80" />
-          <span className="font-medium text-white text-xs">{formatDate(event.date)}</span>
+          <span className="text-xs font-medium text-white">
+            {formatDate(event.date)}
+          </span>
         </div>
       </div>
 
@@ -217,14 +238,14 @@ export function EventCard({ event, variant = "grid" }: EventCardProps) {
       <div className="space-y-3 p-5">
         {/* Event Title */}
         <h3
-          className="line-clamp-2 font-semibold text-foreground text-base leading-snug tracking-tight sm:text-lg"
+          className="text-foreground line-clamp-2 text-base leading-snug font-semibold tracking-tight sm:text-lg"
           data-testid="event-title"
         >
           {event.name}
         </h3>
 
         {/* Meta info */}
-        <div className="flex flex-col gap-2 text-muted-foreground text-sm">
+        <div className="text-muted-foreground flex flex-col gap-2 text-sm">
           {/* Time */}
           <div className="flex items-center gap-2" data-testid="event-date">
             <Clock className="size-4 shrink-0 opacity-60" />
@@ -241,7 +262,10 @@ export function EventCard({ event, variant = "grid" }: EventCardProps) {
           </div>
 
           {/* Organizer */}
-          <div className="flex items-center gap-2" data-testid="event-organizer">
+          <div
+            className="flex items-center gap-2"
+            data-testid="event-organizer"
+          >
             <Users className="size-4 shrink-0 opacity-60" />
             <span className="line-clamp-1">{event.organizer}</span>
           </div>
@@ -249,7 +273,7 @@ export function EventCard({ event, variant = "grid" }: EventCardProps) {
 
         {/* Description */}
         <p
-          className="line-clamp-2 text-muted-foreground text-sm leading-relaxed"
+          className="text-muted-foreground line-clamp-2 text-sm leading-relaxed"
           data-testid="event-description"
         >
           {event.description}
@@ -257,14 +281,14 @@ export function EventCard({ event, variant = "grid" }: EventCardProps) {
 
         {/* CTA */}
         <Link
-          to="/event/$slug"
-          params={{ slug: event.slug }}
           className={cn(
-            "mt-2 flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 font-medium text-sm",
+            "mt-2 flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium",
             "bg-primary text-primary-foreground transition-all",
             "hover:bg-primary/90 hover:shadow-md",
-            "dark:hover:shadow-primary/20",
+            "dark:hover:shadow-primary/20"
           )}
+          params={{ slug: event.slug }}
+          to="/event/$slug"
         >
           Register Now
           <ExternalLink className="size-4" />

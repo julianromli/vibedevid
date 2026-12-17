@@ -6,10 +6,10 @@ import { Toggle } from "@/components/ui/toggle";
 import { cn } from "@/lib/utils";
 
 interface TextButton {
-  name: string;
+  action: (editor: ReturnType<typeof useEditor>["editor"]) => void;
   icon: React.ReactNode;
   isActive: (editor: ReturnType<typeof useEditor>["editor"]) => boolean;
-  action: (editor: ReturnType<typeof useEditor>["editor"]) => void;
+  name: string;
 }
 
 const TEXT_BUTTONS: TextButton[] = [
@@ -50,17 +50,22 @@ interface NovelTextButtonsProps {
 export function NovelTextButtons({ className }: NovelTextButtonsProps) {
   const { editor } = useEditor();
 
-  if (!editor) return null;
+  if (!editor) {
+    return null;
+  }
 
   return (
     <div className={cn("flex items-center", className)}>
       {TEXT_BUTTONS.map((button) => (
-        <EditorBubbleItem key={button.name} onSelect={() => button.action(editor)}>
+        <EditorBubbleItem
+          key={button.name}
+          onSelect={() => button.action(editor)}
+        >
           <Toggle
-            size="sm"
-            pressed={button.isActive(editor)}
-            className="rounded-none border-none"
             aria-label={button.name}
+            className="rounded-none border-none"
+            pressed={button.isActive(editor)}
+            size="sm"
           >
             {button.icon}
           </Toggle>

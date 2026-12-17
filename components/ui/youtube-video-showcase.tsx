@@ -39,25 +39,25 @@ function getVideoIcon(iconKey: VideoIconKey) {
 }
 
 interface DesktopVideoOptionProps {
-  video: VibeVideo;
-  index: number;
   activeIndex: number;
-  onVideoClick: (index: number) => void;
-  onPlayVideo: (videoId: string) => void;
   formatDate: (dateString: string) => string;
-  watchLabel: string;
+  index: number;
+  onPlayVideo: (videoId: string) => void;
+  onVideoClick: (index: number) => void;
+  video: VibeVideo;
   videoLabel: string;
   viewsLabel: string;
+  watchLabel: string;
 }
 
 interface DesktopVideoInfoOverlayProps {
-  video: VibeVideo;
-  isActive: boolean;
   formatDate: (dateString: string) => string;
-  watchLabel: string;
+  isActive: boolean;
+  onPlayVideo: (videoId: string) => void;
+  video: VibeVideo;
   videoLabel: string;
   viewsLabel: string;
-  onPlayVideo: (videoId: string) => void;
+  watchLabel: string;
 }
 
 function DesktopVideoInfoOverlay({
@@ -83,7 +83,8 @@ function DesktopVideoInfoOverlay({
               style={{
                 opacity: isActive ? 1 : 0,
                 transform: isActive ? "translateX(0)" : "translateX(25px)",
-                textShadow: "0 2px 8px rgba(0,0,0,0.8), 0 1px 4px rgba(0,0,0,0.9)",
+                textShadow:
+                  "0 2px 8px rgba(0,0,0,0.8), 0 1px 4px rgba(0,0,0,0.9)",
               }}
             >
               {video.title}
@@ -93,7 +94,8 @@ function DesktopVideoInfoOverlay({
               style={{
                 opacity: isActive ? 1 : 0,
                 transform: isActive ? "translateX(0)" : "translateX(25px)",
-                textShadow: "0 1px 6px rgba(0,0,0,0.9), 0 1px 3px rgba(0,0,0,1)",
+                textShadow:
+                  "0 1px 6px rgba(0,0,0,0.9), 0 1px 3px rgba(0,0,0,1)",
               }}
             >
               {video.description}
@@ -103,7 +105,8 @@ function DesktopVideoInfoOverlay({
               style={{
                 opacity: isActive ? 1 : 0,
                 transform: isActive ? "translateX(0)" : "translateX(25px)",
-                textShadow: "0 1px 4px rgba(0,0,0,0.9), 0 1px 2px rgba(0,0,0,1)",
+                textShadow:
+                  "0 1px 4px rgba(0,0,0,0.9), 0 1px 2px rgba(0,0,0,1)",
               }}
             >
               <span>{formatDate(video.publishedAt)}</span>
@@ -128,12 +131,13 @@ function DesktopVideoInfoOverlay({
             }}
           >
             <button
-              type="button"
-              onClick={() => onPlayVideo(video.videoId)}
               className="pointer-events-auto relative z-30 flex min-h-[36px] touch-manipulation items-center gap-1 rounded-full bg-red-600 px-3 py-2 text-xs font-medium text-white transition-colors duration-200 hover:bg-red-700 sm:min-h-[40px] sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
+              onClick={() => onPlayVideo(video.videoId)}
+              type="button"
             >
               <Play className="h-3 w-3 sm:h-4 sm:w-4" />
-              <span className="xs:inline hidden sm:inline">{watchLabel}</span> {videoLabel}
+              <span className="xs:inline hidden sm:inline">{watchLabel}</span>{" "}
+              {videoLabel}
             </button>
           </div>
         )}
@@ -157,33 +161,37 @@ function DesktopVideoOption({
 
   return (
     <article
-      className={`video-option video-option-enter relative min-w-[60px] cursor-pointer overflow-hidden rounded-xl bg-muted transition-all duration-700 ease-in-out will-change-[flex-grow,box-shadow,transform] ${
-        isActive ? "active border-primary border-2 shadow-2xl" : "border-border border-2 shadow-lg"
+      className={`video-option video-option-enter bg-muted relative min-w-[60px] cursor-pointer overflow-hidden rounded-xl transition-all duration-700 ease-in-out will-change-[flex-grow,box-shadow,transform] ${
+        isActive
+          ? "active border-primary border-2 shadow-2xl"
+          : "border-border border-2 shadow-lg"
       } `}
       style={{
         animationDelay: `${180 * index}ms`,
-        boxShadow: isActive ? "0 20px 60px rgba(0,0,0,0.25)" : "0 10px 30px rgba(0,0,0,0.15)",
+        boxShadow: isActive
+          ? "0 20px 60px rgba(0,0,0,0.25)"
+          : "0 10px 30px rgba(0,0,0,0.15)",
         flex: isActive ? "7 1 0%" : "1 1 0%",
         zIndex: isActive ? 10 : 1,
       }}
     >
       <button
-        type="button"
         aria-label={video.title}
         className="absolute inset-0 z-10"
         onClick={() => onVideoClick(index)}
+        type="button"
       />
 
       <div className="absolute inset-0 h-full w-full">
         <Image
-          src={video.thumbnail}
           alt={video.title}
+          className={`h-full w-full rounded-xl object-cover transition-all duration-700 ease-in-out ${isActive ? "scale-100" : "scale-105"}`}
           layout="fullWidth"
           loading="lazy"
-          className={`h-full w-full rounded-xl object-cover transition-all duration-700 ease-in-out ${isActive ? "scale-100" : "scale-105"}`}
           onError={(e) => {
             applyThumbnailFallback(e.currentTarget as HTMLImageElement);
           }}
+          src={video.thumbnail}
         />
       </div>
 
@@ -207,13 +215,13 @@ function DesktopVideoOption({
       )}
 
       <DesktopVideoInfoOverlay
-        video={video}
-        isActive={isActive}
         formatDate={formatDate}
-        watchLabel={watchLabel}
+        isActive={isActive}
+        onPlayVideo={onPlayVideo}
+        video={video}
         videoLabel={videoLabel}
         viewsLabel={viewsLabel}
-        onPlayVideo={onPlayVideo}
+        watchLabel={watchLabel}
       />
     </article>
   );
@@ -223,7 +231,9 @@ interface YouTubeVideoShowcaseProps {
   vibeVideos: VibeVideo[];
 }
 
-export function YouTubeVideoShowcase({ vibeVideos }: YouTubeVideoShowcaseProps) {
+export function YouTubeVideoShowcase({
+  vibeVideos,
+}: YouTubeVideoShowcaseProps) {
   const { t } = useTranslation("youtubeShowcase");
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -234,7 +244,11 @@ export function YouTubeVideoShowcase({ vibeVideos }: YouTubeVideoShowcaseProps) 
   };
 
   const handlePlayVideo = (videoId: string) => {
-    window.open(`https://www.youtube.com/watch?v=${videoId}`, "_blank", "noopener,noreferrer");
+    window.open(
+      `https://www.youtube.com/watch?v=${videoId}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
   };
 
   const formatDate = (dateString: string) => {
@@ -253,30 +267,34 @@ export function YouTubeVideoShowcase({ vibeVideos }: YouTubeVideoShowcaseProps) 
         <h2 className="text-foreground mb-4 text-4xl font-bold tracking-tight lg:text-5xl">
           {t("title")}
         </h2>
-        <p className="text-muted-foreground mx-auto mt-6 max-w-2xl text-xl">{t("description")}</p>
+        <p className="text-muted-foreground mx-auto mt-6 max-w-2xl text-xl">
+          {t("description")}
+        </p>
       </ScrollReveal>
 
       {/* Mobile: vertical list */}
       <StaggerContainer className="mx-auto flex w-full max-w-5xl flex-col gap-3 px-2 md:hidden">
         {vibeVideos.map((video) => (
           <StaggerItem key={video.id ?? video.videoId}>
-            <article className="bg-card relative overflow-hidden rounded-xl border border-border/60 shadow-sm">
+            <article className="bg-card border-border/60 relative overflow-hidden rounded-xl border shadow-sm">
               <AspectRatio ratio={16 / 9}>
                 <Image
-                  src={video.thumbnail}
                   alt={video.title}
+                  className="h-full w-full object-cover"
                   layout="fullWidth"
                   loading="lazy"
-                  className="h-full w-full object-cover"
                   onError={(e) => {
                     applyThumbnailFallback(e.currentTarget as HTMLImageElement);
                   }}
+                  src={video.thumbnail}
                 />
               </AspectRatio>
 
               <div className="p-4">
-                <h3 className="line-clamp-2 text-base font-semibold">{video.title}</h3>
-                <p className="text-muted-foreground line-clamp-2 mt-1 text-sm">
+                <h3 className="line-clamp-2 text-base font-semibold">
+                  {video.title}
+                </h3>
+                <p className="text-muted-foreground mt-1 line-clamp-2 text-sm">
                   {video.description}
                 </p>
                 <div className="text-muted-foreground mt-2 flex items-center gap-2 text-xs">
@@ -292,9 +310,9 @@ export function YouTubeVideoShowcase({ vibeVideos }: YouTubeVideoShowcaseProps) 
                   )}
                 </div>
                 <button
-                  type="button"
-                  onClick={() => handlePlayVideo(video.videoId)}
                   className="mt-3 inline-flex min-h-[40px] touch-manipulation items-center gap-2 rounded-full bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors duration-200 hover:bg-red-700"
+                  onClick={() => handlePlayVideo(video.videoId)}
+                  type="button"
                 >
                   <Play className="h-4 w-4" />
                   {t("watch")} {t("videoLabel")}
@@ -313,16 +331,16 @@ export function YouTubeVideoShowcase({ vibeVideos }: YouTubeVideoShowcaseProps) 
         >
           {vibeVideos.map((video, index) => (
             <DesktopVideoOption
-              key={video.id ?? video.videoId}
-              video={video}
-              index={index}
               activeIndex={activeIndex}
-              onVideoClick={handleVideoClick}
-              onPlayVideo={handlePlayVideo}
               formatDate={formatDate}
-              watchLabel={t("watch")}
+              index={index}
+              key={video.id ?? video.videoId}
+              onPlayVideo={handlePlayVideo}
+              onVideoClick={handleVideoClick}
+              video={video}
               videoLabel={t("videoLabel")}
               viewsLabel={t("views")}
+              watchLabel={t("watch")}
             />
           ))}
         </div>
@@ -331,10 +349,10 @@ export function YouTubeVideoShowcase({ vibeVideos }: YouTubeVideoShowcaseProps) 
       {/* View All Videos Link */}
       <ScrollReveal className="mt-8 text-center">
         <a
-          href="https://youtube.com/@vibecoding"
-          target="_blank"
-          rel="noopener noreferrer"
           className="text-primary hover:text-primary/80 inline-flex items-center gap-2 font-medium transition-colors duration-200"
+          href="https://youtube.com/@vibecoding"
+          rel="noopener noreferrer"
+          target="_blank"
         >
           {t("viewAll")}
           <svg
@@ -345,10 +363,10 @@ export function YouTubeVideoShowcase({ vibeVideos }: YouTubeVideoShowcaseProps) 
             viewBox="0 0 24 24"
           >
             <path
+              d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
               strokeLinecap="round"
               strokeLinejoin="round"
               strokeWidth={2}
-              d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
             />
           </svg>
         </a>

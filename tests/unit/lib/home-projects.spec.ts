@@ -30,7 +30,9 @@ describe("loadHomeProjects", () => {
 
   it("returns an empty page when the query throws", async () => {
     fetchProjectPage.mockRejectedValue(new Error("connection refused"));
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
 
     await expect(loadHomeProjects("trending", "saas")).resolves.toEqual({
       projects: [],

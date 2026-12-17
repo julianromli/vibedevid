@@ -16,18 +16,20 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { authInputClassName } from "@/components/ui/form-classes";
 import { Input } from "@/components/ui/input";
-import MultipleSelector, { type Option } from "@/components/ui/multiselect";
+import type { Option } from "@/components/ui/multiselect";
+import MultipleSelector from "@/components/ui/multiselect";
 import { Progress } from "@/components/ui/progress";
+import type { FieldStepProps } from "@/components/ui/submit-project-form/field-parts";
 import {
   errorId,
   FieldFooter,
   FieldLabel,
-  type FieldStepProps,
   fieldAria,
   hintId,
 } from "@/components/ui/submit-project-form/field-parts";
 import { getFaviconUrl } from "@/lib/favicon-utils";
-import { MAX_SCREENSHOTS, type Shot } from "@/lib/project-screenshots";
+import type { Shot } from "@/lib/project-screenshots";
+import { MAX_SCREENSHOTS } from "@/lib/project-screenshots";
 import { PROJECT_LIMITS } from "@/lib/project-submission";
 import { normalizeProjectWebsiteUrl } from "@/lib/project-url";
 import { cn } from "@/lib/utils";
@@ -88,21 +90,21 @@ export const SCREENSHOTS_DROPZONE_ID = "screenshots-dropzone";
 export const TAGS_FIELD_ID = "tags-field";
 
 export interface LinksMediaStepProps extends FieldStepProps {
-  websiteUrl: string;
-  setWebsiteUrl: (value: string) => void;
   faviconUrl: string;
-  setFaviconUrl: (value: string) => void;
+  onAddFiles: (files: File[]) => void;
+  onMakeCover: (id: string) => void;
+  onMoveShot: (id: string, delta: -1 | 1) => void;
+  onRemoveShot: (id: string) => void;
+  onRetryShot: (id: string) => void;
   selectedTags: Option[];
+  setFaviconUrl: (value: string) => void;
   setSelectedTags: (value: Option[]) => void;
+  setWebsiteUrl: (value: string) => void;
   shots: Shot[];
   uploadNotice: string | null;
   /** Shown when the user pressed Next while uploads were still running. */
   uploadsBusyMessage: string | null;
-  onAddFiles: (files: File[]) => void;
-  onRetryShot: (id: string) => void;
-  onRemoveShot: (id: string) => void;
-  onMakeCover: (id: string) => void;
-  onMoveShot: (id: string, delta: -1 | 1) => void;
+  websiteUrl: string;
 }
 
 const iconButton = "size-11 rounded-lg sm:size-8";
@@ -132,41 +134,46 @@ function ShotTile({
   const isBusy = shot.status === "queued" || shot.status === "uploading";
 
   return (
-    <li className="animate-auth-step-in space-y-2" data-testid={`screenshot-tile-${index}`}>
+    <li
+      className="animate-auth-step-in space-y-2"
+      data-testid={`screenshot-tile-${index}`}
+    >
       <div
         className={cn(
-          "relative aspect-video overflow-hidden rounded-xl border bg-muted",
-          shot.status === "error" && "border-destructive",
+          "bg-muted relative aspect-video overflow-hidden rounded-xl border",
+          shot.status === "error" && "border-destructive"
         )}
       >
         {shot.previewUrl && (
           <Image
-            src={shot.url ?? shot.previewUrl}
             alt={t("form.upload.alt", { n })}
             className={cn("h-full w-full object-cover", isBusy && "opacity-60")}
-            width={320}
             height={180}
+            src={shot.url ?? shot.previewUrl}
+            width={320}
           />
         )}
-        <div className="absolute left-2 top-2 flex flex-wrap gap-1">
-          {isCover && <Badge variant="secondary">{t("form.upload.cover")}</Badge>}
+        <div className="absolute top-2 left-2 flex flex-wrap gap-1">
+          {isCover && (
+            <Badge variant="secondary">{t("form.upload.cover")}</Badge>
+          )}
           {shot.source === "github" && (
-            <Badge variant="outline" className="bg-background/90">
+            <Badge className="bg-background/90" variant="outline">
               {t("form.upload.fromGithub")}
             </Badge>
           )}
         </div>
         {isBusy && (
           <Progress
-            value={shot.progress}
-            className="absolute inset-x-0 bottom-0 h-1 rounded-none [&>*]:transition-transform [&>*]:duration-200 [&>*]:ease-out"
             aria-label={t("form.upload.alt", { n })}
+            className="absolute inset-x-0 bottom-0 h-1 rounded-none [&>*]:transition-transform [&>*]:duration-200 [&>*]:ease-out"
+            value={shot.progress}
           />
         )}
       </div>
       {isBusy && (
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
-          <Loader2 className="size-3 animate-spin" aria-hidden="true" />
+        <p className="text-muted-foreground flex items-center gap-1.5 text-xs tabular-nums">
+          <Loader2 aria-hidden="true" className="size-3 animate-spin" />
           {shot.status === "queued"
             ? t("form.upload.queued")
             : t("form.upload.progress", { progress: shot.progress })}
@@ -180,65 +187,65 @@ function ShotTile({
       <div className="flex flex-wrap items-center gap-1">
         {shot.status === "error" ? (
           <Button
+            aria-label={t("form.upload.retryLabel", { n })}
+            className="min-h-11 rounded-lg sm:min-h-8"
+            disabled={disabled}
+            onClick={onRetry}
+            size="sm"
             type="button"
             variant="outline"
-            size="sm"
-            className="min-h-11 rounded-lg sm:min-h-8"
-            onClick={onRetry}
-            disabled={disabled}
-            aria-label={t("form.upload.retryLabel", { n })}
           >
-            <RotateCw className="size-4" aria-hidden="true" />
+            <RotateCw aria-hidden="true" className="size-4" />
             {t("form.upload.retry")}
           </Button>
         ) : (
           <>
             <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className={iconButton}
-              onClick={onMakeCover}
-              disabled={disabled || isCover || isBusy}
               aria-label={t("form.upload.makeCover", { n })}
-            >
-              <Star className="size-4" aria-hidden="true" />
-            </Button>
-            <Button
+              className={iconButton}
+              disabled={disabled || isCover || isBusy}
+              onClick={onMakeCover}
+              size="icon"
               type="button"
               variant="ghost"
-              size="icon"
-              className={iconButton}
-              onClick={() => onMove(-1)}
-              disabled={disabled || index === 0}
+            >
+              <Star aria-hidden="true" className="size-4" />
+            </Button>
+            <Button
               aria-label={t("form.upload.moveLeft", { n })}
-            >
-              <ChevronLeft className="size-4" aria-hidden="true" />
-            </Button>
-            <Button
+              className={iconButton}
+              disabled={disabled || index === 0}
+              onClick={() => onMove(-1)}
+              size="icon"
               type="button"
               variant="ghost"
-              size="icon"
-              className={iconButton}
-              onClick={() => onMove(1)}
-              disabled={disabled || index === count - 1}
-              aria-label={t("form.upload.moveRight", { n })}
             >
-              <ChevronRight className="size-4" aria-hidden="true" />
+              <ChevronLeft aria-hidden="true" className="size-4" />
+            </Button>
+            <Button
+              aria-label={t("form.upload.moveRight", { n })}
+              className={iconButton}
+              disabled={disabled || index === count - 1}
+              onClick={() => onMove(1)}
+              size="icon"
+              type="button"
+              variant="ghost"
+            >
+              <ChevronRight aria-hidden="true" className="size-4" />
             </Button>
           </>
         )}
         <Button
+          aria-label={t("form.upload.remove", { n })}
+          className={cn(iconButton, "ml-auto")}
+          data-remove-shot={index}
+          disabled={disabled}
+          onClick={onRemove}
+          size="icon"
           type="button"
           variant="ghost"
-          size="icon"
-          className={cn(iconButton, "ml-auto")}
-          onClick={onRemove}
-          disabled={disabled}
-          aria-label={t("form.upload.remove", { n })}
-          data-remove-shot={index}
         >
-          <X className="size-4" aria-hidden="true" />
+          <X aria-hidden="true" className="size-4" />
         </Button>
       </div>
     </li>
@@ -279,11 +286,14 @@ export function LinksMediaStep({
       ? normalizedWebsiteUrl
       : null;
   const faviconPreview =
-    faviconUrl.trim() || (normalizedWebsiteUrl ? getFaviconUrl(normalizedWebsiteUrl) : "");
+    faviconUrl.trim() ||
+    (normalizedWebsiteUrl ? getFaviconUrl(normalizedWebsiteUrl) : "");
   const isFull = shots.length >= MAX_SCREENSHOTS;
 
   const pickFiles = (files: FileList | null) => {
-    if (!files || files.length === 0) return;
+    if (!files || files.length === 0) {
+      return;
+    }
     onAddFiles(Array.from(files));
   };
 
@@ -291,7 +301,10 @@ export function LinksMediaStep({
     onRemoveShot(id);
     // Keep focus in the list: the next tile's remove button, or the dropzone.
     setTimeout(() => {
-      const buttons = listRef.current?.querySelectorAll<HTMLButtonElement>("[data-remove-shot]");
+      const buttons =
+        listRef.current?.querySelectorAll<HTMLButtonElement>(
+          "[data-remove-shot]"
+        );
       const target = buttons?.[Math.min(index, (buttons?.length ?? 1) - 1)];
       (target ?? document.getElementById(SCREENSHOTS_DROPZONE_ID))?.focus();
     }, 0);
@@ -304,27 +317,31 @@ export function LinksMediaStep({
           {t("form.websiteUrl")}
         </FieldLabel>
         <Input
-          id="website_url"
-          name="website_url"
-          type="url"
-          inputMode="url"
-          autoComplete="url"
           autoCapitalize="none"
+          autoComplete="url"
           autoCorrect="off"
-          spellCheck={false}
-          enterKeyHint="next"
-          placeholder={t("form.websitePlaceholder")}
           className={cn(authInputClassName, "mt-2")}
-          value={websiteUrl}
-          onChange={(e) => setWebsiteUrl(e.target.value)}
-          onBlur={() => onFieldBlur("website_url")}
           disabled={disabled}
+          enterKeyHint="next"
+          id="website_url"
+          inputMode="url"
+          name="website_url"
+          onBlur={() => onFieldBlur("website_url")}
+          onChange={(e) => setWebsiteUrl(e.target.value)}
+          placeholder={t("form.websitePlaceholder")}
+          spellCheck={false}
+          type="url"
+          value={websiteUrl}
           {...fieldAria("website_url", errors)}
         />
         <FieldFooter
-          field="website_url"
-          hint={savedAs ? t("form.websiteSavedAs", { url: savedAs }) : t("form.websiteHint")}
           error={errors.website_url}
+          field="website_url"
+          hint={
+            savedAs
+              ? t("form.websiteSavedAs", { url: savedAs })
+              : t("form.websiteHint")
+          }
         />
       </div>
 
@@ -337,157 +354,193 @@ export function LinksMediaStep({
             (faviconPreview === brokenFavicon ? (
               <Globe
                 aria-hidden="true"
-                className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2"
               />
             ) : (
               <Image
-                src={faviconPreview}
                 alt=""
-                className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2"
-                width={16}
+                className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2"
                 height={16}
                 onError={() => setBrokenFavicon(faviconPreview)}
+                src={faviconPreview}
+                width={16}
               />
             ))}
           <Input
-            id="favicon_url"
-            name="favicon_url"
-            type="url"
-            inputMode="url"
             autoCapitalize="none"
             autoCorrect="off"
-            spellCheck={false}
-            enterKeyHint="done"
-            placeholder={t("form.faviconPlaceholder")}
             className={cn(authInputClassName, faviconPreview && "pl-10")}
-            value={faviconUrl}
-            onChange={(e) => setFaviconUrl(e.target.value)}
-            onBlur={() => onFieldBlur("favicon_url")}
             disabled={disabled}
+            enterKeyHint="done"
+            id="favicon_url"
+            inputMode="url"
+            name="favicon_url"
+            onBlur={() => onFieldBlur("favicon_url")}
+            onChange={(e) => setFaviconUrl(e.target.value)}
+            placeholder={t("form.faviconPlaceholder")}
+            spellCheck={false}
+            type="url"
+            value={faviconUrl}
             {...fieldAria("favicon_url", errors)}
           />
         </div>
-        <FieldFooter field="favicon_url" hint={t("form.faviconHint")} error={errors.favicon_url} />
+        <FieldFooter
+          error={errors.favicon_url}
+          field="favicon_url"
+          hint={t("form.faviconHint")}
+        />
       </div>
 
       {/* biome-ignore lint/a11y/noStaticElementInteractions: only stops Enter in the tag input from submitting the form. */}
       <div
         onKeyDown={(e) => {
           // Enter adds a tag here. It must not also submit the form.
-          if (e.key === "Enter") e.preventDefault();
+          if (e.key === "Enter") {
+            e.preventDefault();
+          }
         }}
       >
         {/* cmdk sets its own input id and hidden label (commandProps.label), so this label is visual only. */}
         <FieldLabel>{t("form.techStack")}</FieldLabel>
-        <div id={TAGS_FIELD_ID} className="mt-2">
+        <div className="mt-2" id={TAGS_FIELD_ID}>
           <MultipleSelector
-            value={selectedTags}
-            onChange={setSelectedTags}
+            className={cn(
+              "bg-muted/30 min-h-12 rounded-xl text-base",
+              errors.tags && "border-destructive"
+            )}
+            commandProps={{ label: t("form.techStack") }}
+            creatable
             defaultOptions={techOptions}
-            placeholder={t("form.techStackPlaceholder")}
+            disabled={disabled}
             emptyIndicator={
-              <p className="text-center text-sm text-muted-foreground">
+              <p className="text-muted-foreground text-center text-sm">
                 {t("form.techStackEmpty")}
               </p>
             }
-            creatable
-            maxSelected={PROJECT_LIMITS.MAX_TAG_COUNT}
-            disabled={disabled}
-            className={cn(
-              "min-h-12 rounded-xl bg-muted/30 text-base",
-              errors.tags && "border-destructive",
-            )}
-            commandProps={{ label: t("form.techStack") }}
             inputProps={{
               onBlur: () => onFieldBlur("tags"),
               enterKeyHint: "enter",
               ...fieldAria("tags", errors),
             }}
+            maxSelected={PROJECT_LIMITS.MAX_TAG_COUNT}
+            onChange={setSelectedTags}
+            placeholder={t("form.techStackPlaceholder")}
+            value={selectedTags}
           />
         </div>
-        <FieldFooter field="tags" hint={t("form.tagsHint")} error={errors.tags} />
+        <FieldFooter
+          error={errors.tags}
+          field="tags"
+          hint={t("form.tagsHint")}
+        />
       </div>
 
       <fieldset aria-describedby={hintId("image_urls")}>
         <legend className="text-sm font-medium">
-          {t("form.screenshotCount", { count: shots.length, max: MAX_SCREENSHOTS })}
+          {t("form.screenshotCount", {
+            count: shots.length,
+            max: MAX_SCREENSHOTS,
+          })}
         </legend>
-        <p id={hintId("image_urls")} className="mt-1 text-sm text-muted-foreground">
+        <p
+          className="text-muted-foreground mt-1 text-sm"
+          id={hintId("image_urls")}
+        >
           {t("form.screenshotHint")}
         </p>
 
         {shots.length > 0 && (
-          <ul ref={listRef} className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+          <ul
+            className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3"
+            ref={listRef}
+          >
             {shots.map((shot, index) => (
               <ShotTile
-                key={shot.id}
-                shot={shot}
-                index={index}
                 count={shots.length}
                 disabled={disabled}
-                onRetry={() => onRetryShot(shot.id)}
-                onRemove={() => removeAndRefocus(shot.id, index)}
+                index={index}
+                key={shot.id}
                 onMakeCover={() => onMakeCover(shot.id)}
                 onMove={(delta) => onMoveShot(shot.id, delta)}
+                onRemove={() => removeAndRefocus(shot.id, index)}
+                onRetry={() => onRetryShot(shot.id)}
+                shot={shot}
               />
             ))}
           </ul>
         )}
 
         {isFull ? (
-          <p className="mt-3 text-sm text-muted-foreground">{t("form.upload.full")}</p>
+          <p className="text-muted-foreground mt-3 text-sm">
+            {t("form.upload.full")}
+          </p>
         ) : (
           <>
             <button
+              aria-describedby={
+                errors.image_urls
+                  ? `${hintId("image_urls")} ${errorId("image_urls")}`
+                  : undefined
+              }
+              aria-invalid={errors.image_urls ? true : undefined}
+              className={cn(
+                "hover:bg-muted/50 focus-visible:ring-primary focus-visible:ring-offset-background mt-3 flex w-full flex-col items-center gap-2 rounded-xl border border-dashed px-6 py-10 text-center transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+                isDragging
+                  ? "border-primary bg-primary/5"
+                  : "border-border bg-muted/30",
+                errors.image_urls && "border-destructive"
+              )}
+              disabled={disabled}
               id={SCREENSHOTS_DROPZONE_ID}
-              type="button"
               onClick={() => fileInputRef.current?.click()}
               onDragEnter={(e) => {
                 e.preventDefault();
                 dragDepth.current += 1;
                 setIsDragging(true);
               }}
-              onDragOver={(e) => e.preventDefault()}
               onDragLeave={() => {
                 dragDepth.current = Math.max(0, dragDepth.current - 1);
-                if (dragDepth.current === 0) setIsDragging(false);
+                if (dragDepth.current === 0) {
+                  setIsDragging(false);
+                }
               }}
+              onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault();
                 dragDepth.current = 0;
                 setIsDragging(false);
-                if (!disabled) pickFiles(e.dataTransfer.files);
+                if (!disabled) {
+                  pickFiles(e.dataTransfer.files);
+                }
               }}
-              disabled={disabled}
-              aria-invalid={errors.image_urls ? true : undefined}
-              aria-describedby={
-                errors.image_urls ? `${hintId("image_urls")} ${errorId("image_urls")}` : undefined
-              }
-              className={cn(
-                "mt-3 flex w-full flex-col items-center gap-2 rounded-xl border border-dashed px-6 py-10 text-center transition-colors duration-150 ease-out hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50",
-                isDragging ? "border-primary bg-primary/5" : "border-border bg-muted/30",
-                errors.image_urls && "border-destructive",
-              )}
+              type="button"
             >
-              <ImagePlus className="size-5 text-muted-foreground" aria-hidden="true" />
+              <ImagePlus
+                aria-hidden="true"
+                className="text-muted-foreground size-5"
+              />
               <span className="text-sm font-medium">
-                {isDragging ? t("form.upload.dropActive") : t("form.upload.dropzone")}
+                {isDragging
+                  ? t("form.upload.dropActive")
+                  : t("form.upload.dropzone")}
               </span>
-              <span className="text-xs text-muted-foreground">{t("form.upload.dropzoneHint")}</span>
+              <span className="text-muted-foreground text-xs">
+                {t("form.upload.dropzoneHint")}
+              </span>
             </button>
             <input
-              ref={fileInputRef}
-              type="file"
               accept="image/jpeg,image/png,image/webp"
-              multiple
-              className="sr-only"
-              tabIndex={-1}
               aria-hidden="true"
+              className="sr-only"
               data-testid="screenshot-file-input"
+              multiple
               onChange={(e) => {
                 pickFiles(e.target.files);
                 e.target.value = "";
               }}
+              ref={fileInputRef}
+              tabIndex={-1}
+              type="file"
             />
           </>
         )}
@@ -502,7 +555,7 @@ export function LinksMediaStep({
             {uploadsBusyMessage}
           </FieldMessage>
         )}
-        <FieldFooter field="image_urls" error={errors.image_urls} />
+        <FieldFooter error={errors.image_urls} field="image_urls" />
       </fieldset>
     </div>
   );

@@ -13,7 +13,9 @@ describe("resolveProjectSubmitLoaderData", () => {
       resolveProjectSubmitLoaderData({ status: "unauthenticated" });
     } catch (error) {
       expect(isRedirect(error)).toBe(true);
-      if (!isRedirect(error)) return;
+      if (!isRedirect(error)) {
+        return;
+      }
       expect(error.options.to).toBe("/user/auth");
       expect(error.options.search).toEqual({ redirectTo: PROJECT_SUBMIT_PATH });
     }
@@ -35,7 +37,7 @@ describe("resolveProjectSubmitLoaderData", () => {
         status: "ok",
         userId: "user-1",
         categories,
-      }),
+      })
     ).toEqual({
       userId: "user-1",
       categories,

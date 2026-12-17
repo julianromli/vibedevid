@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { deleteUploadthingFiles, ourFileRouter, uploadAnonymousImage } from "@/lib/uploadthing";
+import {
+  deleteUploadthingFiles,
+  ourFileRouter,
+  uploadAnonymousImage,
+} from "@/lib/uploadthing";
 
-const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+const PNG_BYTES = new Uint8Array([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0,
+]);
 
 function makeFile(bytes: Uint8Array, type: string, name: string): File {
   const copy = bytes.slice();
@@ -9,18 +15,23 @@ function makeFile(bytes: Uint8Array, type: string, name: string): File {
     type,
     size: copy.byteLength,
     name,
-    arrayBuffer: async () => copy.buffer.slice(copy.byteOffset, copy.byteOffset + copy.byteLength),
+    arrayBuffer: async () =>
+      copy.buffer.slice(copy.byteOffset, copy.byteOffset + copy.byteLength),
   } as File;
 }
 
 const VALID_TOKEN = globalThis.btoa(
-  JSON.stringify({ apiKey: "sk_test", appId: "app_test", regions: ["sea1"] }),
+  JSON.stringify({ apiKey: "sk_test", appId: "app_test", regions: ["sea1"] })
 );
 
 const h = vi.hoisted(() => {
   const state = {
     token: globalThis.btoa(
-      JSON.stringify({ apiKey: "sk_test", appId: "app_test", regions: ["sea1"] }),
+      JSON.stringify({
+        apiKey: "sk_test",
+        appId: "app_test",
+        regions: ["sea1"],
+      })
     ),
     constructedWith: [] as Array<{ token?: string } | undefined>,
   };
@@ -32,7 +43,10 @@ const h = vi.hoisted(() => {
         state.constructedWith.push(options);
       }
       deleteFiles = vi.fn(async () =>
-        Object.assign(Object.create({ toJSON() {} }), { success: true, deletedCount: 1 }),
+        Object.assign(Object.create({ toJSON() {} }), {
+          success: true,
+          deletedCount: 1,
+        })
       );
       uploadFiles = vi.fn(async () => ({
         data: {
@@ -76,7 +90,7 @@ describe("uploadAnonymousImage", () => {
     h.state.token = "REPLACE_UPLOADTHING_TOKEN";
 
     await expect(
-      uploadAnonymousImage(makeFile(PNG_BYTES, "image/png", "avatar.png")),
+      uploadAnonymousImage(makeFile(PNG_BYTES, "image/png", "avatar.png"))
     ).rejects.toThrow(/UPLOADTHING_TOKEN is invalid/);
     expect(h.state.constructedWith).toHaveLength(0);
   });
@@ -85,7 +99,11 @@ describe("uploadAnonymousImage", () => {
 describe("projectImageUploader", () => {
   it("accepts only JPG, PNG, and WebP so other types fail before upload", () => {
     const config = ourFileRouter.projectImageUploader.routerConfig;
-    expect(Object.keys(config).sort()).toEqual(["image/jpeg", "image/png", "image/webp"]);
+    expect(Object.keys(config).sort()).toEqual([
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ]);
   });
 });
 

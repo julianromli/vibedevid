@@ -45,7 +45,9 @@ export const users = pgTable("users", {
 export const projects = pgTable(
   "projects",
   {
-    id: integer("id").primaryKey().generatedAlwaysAsIdentity({ name: "projects_new_id_seq" }),
+    id: integer("id")
+      .primaryKey()
+      .generatedAlwaysAsIdentity({ name: "projects_new_id_seq" }),
     title: text("title").notNull(),
     slug: text("slug").notNull().unique(),
     description: text("description"),
@@ -54,10 +56,7 @@ export const projects = pgTable(
     imageUrl: text("image_url"),
     imageUrls: text("image_urls").array(),
     imageKeys: text("image_keys").array(),
-    tags: text("tags")
-      .array()
-      .notNull()
-      .default(sql`'{}'::text[]`),
+    tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
     tagline: text("tagline"),
     faviconUrl: text("favicon_url"),
     authorId: text("author_id")
@@ -71,8 +70,11 @@ export const projects = pgTable(
     index("idx_projects_author_id").on(table.authorId),
     index("idx_projects_category").on(table.category),
     index("idx_projects_created_at").on(table.createdAt),
-    index("idx_projects_category_created_at").on(table.category, table.createdAt),
-  ],
+    index("idx_projects_category_created_at").on(
+      table.category,
+      table.createdAt
+    ),
+  ]
 );
 
 /**
@@ -87,13 +89,17 @@ export const projectUploadFiles = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     url: text("url").notNull(),
-    projectId: integer("project_id").references(() => projects.id, { onDelete: "set null" }),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    projectId: integer("project_id").references(() => projects.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
     index("idx_project_upload_files_user_id").on(table.userId),
     index("idx_project_upload_files_project_id").on(table.projectId),
-  ],
+  ]
 );
 
 /** Fixed-window counters. See `lib/server/rate-limit.ts`. */
@@ -126,7 +132,7 @@ export const posts = pgTable(
   (table) => [
     uniqueIndex("posts_slug_key").on(table.slug),
     index("idx_posts_status_published_at").on(table.status, table.publishedAt),
-  ],
+  ]
 );
 
 export const postTags = pgTable("post_tags", {
@@ -140,7 +146,9 @@ export const comments = pgTable(
   "comments",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    projectId: integer("project_id").references(() => projects.id, { onDelete: "cascade" }),
+    projectId: integer("project_id").references(() => projects.id, {
+      onDelete: "cascade",
+    }),
     postId: uuid("post_id").references(() => posts.id, { onDelete: "cascade" }),
     userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
     authorName: text("author_name"),
@@ -151,15 +159,20 @@ export const comments = pgTable(
     index("idx_comments_project_id").on(table.projectId),
     index("idx_comments_post_id").on(table.postId),
     index("idx_comments_user_id").on(table.userId),
-    check("comments_parent_xor", sql`(project_id IS NULL) <> (post_id IS NULL)`),
-  ],
+    check(
+      "comments_parent_xor",
+      sql`(project_id IS NULL) <> (post_id IS NULL)`
+    ),
+  ]
 );
 
 export const likes = pgTable(
   "likes",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    projectId: integer("project_id").references(() => projects.id, { onDelete: "cascade" }),
+    projectId: integer("project_id").references(() => projects.id, {
+      onDelete: "cascade",
+    }),
     postId: uuid("post_id").references(() => posts.id, { onDelete: "cascade" }),
     userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
@@ -175,14 +188,16 @@ export const likes = pgTable(
       .on(table.userId, table.postId)
       .where(sql`${table.postId} IS NOT NULL`),
     check("likes_parent_xor", sql`(project_id IS NULL) <> (post_id IS NULL)`),
-  ],
+  ]
 );
 
 export const views = pgTable(
   "views",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    projectId: integer("project_id").references(() => projects.id, { onDelete: "cascade" }),
+    projectId: integer("project_id").references(() => projects.id, {
+      onDelete: "cascade",
+    }),
     postId: uuid("post_id").references(() => posts.id, { onDelete: "cascade" }),
     userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
     ipAddress: text("ip_address"),
@@ -196,9 +211,11 @@ export const views = pgTable(
     index("idx_views_project_id_view_date").on(table.projectId, table.viewDate),
     uniqueIndex("views_project_session_day_uidx")
       .on(table.projectId, table.sessionId, table.viewDate)
-      .where(sql`${table.projectId} IS NOT NULL AND ${table.sessionId} IS NOT NULL`),
+      .where(
+        sql`${table.projectId} IS NOT NULL AND ${table.sessionId} IS NOT NULL`
+      ),
     check("views_parent_xor", sql`(project_id IS NULL) <> (post_id IS NULL)`),
-  ],
+  ]
 );
 
 export const categories = pgTable("categories", {
@@ -224,13 +241,17 @@ export const blogPostTags = pgTable(
       .notNull()
       .references(() => postTags.id, { onDelete: "cascade" }),
   },
-  (table) => [primaryKey({ columns: [table.postId, table.tagId] })],
+  (table) => [primaryKey({ columns: [table.postId, table.tagId] })]
 );
 
 export const blogReports = pgTable("blog_reports", {
   id: uuid("id").primaryKey().defaultRandom(),
-  commentId: uuid("comment_id").references(() => comments.id, { onDelete: "cascade" }),
-  reporterId: text("reporter_id").references(() => users.id, { onDelete: "set null" }),
+  commentId: uuid("comment_id").references(() => comments.id, {
+    onDelete: "cascade",
+  }),
+  reporterId: text("reporter_id").references(() => users.id, {
+    onDelete: "set null",
+  }),
   reason: text("reason").notNull(),
   status: text("status").default("pending"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
@@ -255,11 +276,17 @@ export const events = pgTable(
     category: text("category").notNull(),
     status: text("status").notNull().default("upcoming"),
     approved: boolean("approved").notNull().default(false),
-    submittedBy: text("submitted_by").references(() => users.id, { onDelete: "set null" }),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    submittedBy: text("submitted_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
   },
-  (table) => [index("idx_events_approved_date").on(table.approved, table.date)],
+  (table) => [index("idx_events_approved_date").on(table.approved, table.date)]
 );
 
 export const vibeVideos = pgTable("vibe_videos", {
@@ -271,8 +298,12 @@ export const vibeVideos = pgTable("vibe_videos", {
   publishedAt: date("published_at").notNull(),
   viewCount: text("view_count").default("0"),
   position: integer("position").notNull().default(1),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
 });
 
 export const testimonials = pgTable(
@@ -287,13 +318,23 @@ export const testimonials = pgTable(
     status: text("status").notNull().default("pending"),
     approvedAt: timestamp("approved_at", { withTimezone: true }),
     ipHash: text("ip_hash"),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
   },
   (table) => [
-    index("idx_testimonials_status_approved_at").on(table.status, table.approvedAt),
-    check("testimonials_status_check", sql`${table.status} IN ('pending', 'approved', 'rejected')`),
-  ],
+    index("idx_testimonials_status_approved_at").on(
+      table.status,
+      table.approvedAt
+    ),
+    check(
+      "testimonials_status_check",
+      sql`${table.status} IN ('pending', 'approved', 'rejected')`
+    ),
+  ]
 );
 
 export const faqs = pgTable("faqs", {
@@ -331,5 +372,8 @@ export const postsRelations = relations(posts, ({ one, many }) => ({
 
 export const blogPostTagsRelations = relations(blogPostTags, ({ one }) => ({
   post: one(posts, { fields: [blogPostTags.postId], references: [posts.id] }),
-  tag: one(postTags, { fields: [blogPostTags.tagId], references: [postTags.id] }),
+  tag: one(postTags, {
+    fields: [blogPostTags.tagId],
+    references: [postTags.id],
+  }),
 }));

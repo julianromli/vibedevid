@@ -36,17 +36,17 @@ function ProjectSubmitRoute() {
   const { t } = useTranslation("projectSubmit");
 
   return (
-    <div className="relative min-h-screen bg-grid-pattern">
-      <div className="absolute inset-0 bg-gradient-to-b from-background/80 via-background/60 to-background/80"></div>
+    <div className="bg-grid-pattern relative min-h-screen">
+      <div className="from-background/80 via-background/60 to-background/80 absolute inset-0 bg-gradient-to-b" />
 
-      <div className="container relative mx-auto px-4 py-8">
+      <div className="relative container mx-auto px-4 py-8">
         <div className="mx-auto max-w-2xl">
           <div className="mb-8">
-            <h1 className="mb-2 font-bold text-3xl">{t("title")}</h1>
+            <h1 className="mb-2 text-3xl font-bold">{t("title")}</h1>
             <p className="text-muted-foreground">{t("description")}</p>
           </div>
 
-          <SubmitProjectForm userId={userId} categories={categories} />
+          <SubmitProjectForm categories={categories} userId={userId} />
         </div>
       </div>
     </div>

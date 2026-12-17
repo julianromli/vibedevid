@@ -10,19 +10,21 @@ import { useTranslation } from "react-i18next";
 export function NavigationProgress() {
   const { t } = useTranslation("common");
   const hydrated = useHydrated();
-  const pending = useRouterState({ select: (state) => state.status === "pending" });
+  const pending = useRouterState({
+    select: (state) => state.status === "pending",
+  });
   const show = hydrated && pending;
 
   return (
     <>
-      <span className="sr-only" aria-live="polite">
+      <span aria-live="polite" className="sr-only">
         {show ? t("loadingPage") : ""}
       </span>
       {show && (
         <div
-          role="progressbar"
           aria-label={t("loadingPage")}
           className="pointer-events-none fixed inset-x-0 top-0 z-[100] h-0.5"
+          role="progressbar"
         >
           <div className="bg-primary animate-nav-progress h-full origin-left" />
         </div>

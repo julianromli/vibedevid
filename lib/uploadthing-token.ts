@@ -1,6 +1,8 @@
 export function isUploadthingTokenShape(token: string): boolean {
   const value = token.trim();
-  if (!value) return false;
+  if (!value) {
+    return false;
+  }
 
   try {
     const normalized = value.replace(/-/g, "+").replace(/_/g, "/");

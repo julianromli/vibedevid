@@ -4,7 +4,6 @@ import {
   IconBan,
   IconChartBar,
   IconDotsVertical,
-  IconEdit,
   IconShield,
   IconUserCheck,
 } from "@tabler/icons-react";
@@ -20,27 +19,32 @@ import {
 import type { AdminUser } from "@/lib/actions/admin/users";
 
 interface UserActionsProps {
-  user: AdminUser;
   onEditRole: () => void;
   onSuspend: () => void;
   onViewStats: () => void;
+  user: AdminUser;
 }
 
-export function UserActions({ user, onEditRole, onSuspend, onViewStats }: UserActionsProps) {
+export function UserActions({
+  user,
+  onEditRole,
+  onSuspend,
+  onViewStats,
+}: UserActionsProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm">
+        <Button size="sm" variant="ghost">
           <IconDotsVertical className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem asChild>
           <Link
-            to="/$username"
+            className="flex items-center"
             params={{ username: user.username }}
             target="_blank"
-            className="flex items-center"
+            to="/$username"
           >
             <IconUserCheck className="mr-2 h-4 w-4" />
             View Profile
@@ -60,8 +64,8 @@ export function UserActions({ user, onEditRole, onSuspend, onViewStats }: UserAc
         </DropdownMenuItem>
 
         <DropdownMenuItem
-          onClick={onSuspend}
           className={user.is_suspended ? "text-green-600" : "text-destructive"}
+          onClick={onSuspend}
         >
           <IconBan className="mr-2 h-4 w-4" />
           {user.is_suspended ? "Unsuspend User" : "Suspend User"}

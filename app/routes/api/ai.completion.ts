@@ -37,7 +37,10 @@ Use Markdown formatting when appropriate.`,
           return result.toTextStreamResponse();
         } catch (error) {
           console.error("AI completion error:", error);
-          return Response.json({ error: "Failed to generate completion" }, { status: 500 });
+          return Response.json(
+            { error: "Failed to generate completion" },
+            { status: 500 }
+          );
         }
       },
     },

@@ -11,9 +11,15 @@ import {
 } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { Line, LineChart, XAxis, YAxis } from "recharts";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  type ChartConfig,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import type { ChartConfig } from "@/components/ui/chart";
+import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
@@ -34,26 +40,26 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import type { PlatformStats, TrendingItem } from "@/lib/actions/analytics";
 import {
   getAnalyticsTimeSeriesFn,
   getMostViewedPostsFn,
   getMostViewedProjectsFn,
   getPlatformStatsFn,
 } from "@/lib/actions/analytics.functions";
-import type { PlatformStats, TrendingItem } from "@/lib/actions/analytics";
 
 interface TimeSeriesPoint {
-  date: string;
-  views: number;
-  likes: number;
   comments: number;
+  date: string;
+  likes: number;
+  views: number;
 }
 
 interface AnalyticsData {
   stats: PlatformStats | null;
   timeSeries: TimeSeriesPoint[];
-  topProjects: TrendingItem[];
   topPosts: TrendingItem[];
+  topProjects: TrendingItem[];
 }
 
 export default function Overview() {
@@ -89,7 +95,9 @@ export default function Overview() {
     return (
       <div className="flex h-64 items-center justify-center">
         <div className="text-center">
-          <p className="font-medium text-destructive text-lg">Error loading analytics</p>
+          <p className="text-destructive text-lg font-medium">
+            Error loading analytics
+          </p>
           <p className="text-muted-foreground text-sm">{error}</p>
         </div>
       </div>
@@ -101,48 +109,48 @@ export default function Overview() {
       {/* Stats Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="Total Users"
-          value={data.stats?.total_users || 0}
-          newToday={data.stats?.new_users_today || 0}
           icon={IconUsers}
           loading={loading}
+          newToday={data.stats?.new_users_today || 0}
+          title="Total Users"
+          value={data.stats?.total_users || 0}
         />
         <StatCard
-          title="Total Projects"
-          value={data.stats?.total_projects || 0}
-          newToday={data.stats?.new_projects_today || 0}
           icon={IconFolder}
           loading={loading}
+          newToday={data.stats?.new_projects_today || 0}
+          title="Total Projects"
+          value={data.stats?.total_projects || 0}
         />
         <StatCard
-          title="Total Posts"
-          value={data.stats?.total_posts || 0}
-          newToday={data.stats?.new_posts_today || 0}
           icon={IconNews}
           loading={loading}
+          newToday={data.stats?.new_posts_today || 0}
+          title="Total Posts"
+          value={data.stats?.total_posts || 0}
         />
         <StatCard
-          title="Total Comments"
-          value={data.stats?.total_comments || 0}
           icon={IconMessageCircle}
           loading={loading}
+          title="Total Comments"
+          value={data.stats?.total_comments || 0}
         />
       </div>
 
       {/* Engagement Stats */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <StatCard
-          title="Total Likes"
-          value={data.stats?.total_likes || 0}
           icon={IconHeart}
           loading={loading}
+          title="Total Likes"
+          value={data.stats?.total_likes || 0}
           variant="secondary"
         />
         <StatCard
-          title="Total Views"
-          value={data.stats?.total_views || 0}
           icon={IconEye}
           loading={loading}
+          title="Total Views"
+          value={data.stats?.total_views || 0}
           variant="secondary"
         />
         <Card className="flex flex-col justify-center">
@@ -150,7 +158,10 @@ export default function Overview() {
             <CardDescription>Date Range</CardDescription>
           </CardHeader>
           <CardContent>
-            <Select value={days.toString()} onValueChange={(value) => setDays(Number(value))}>
+            <Select
+              onValueChange={(value) => setDays(Number(value))}
+              value={days.toString()}
+            >
               <SelectTrigger className="w-[180px]">
                 <IconCalendar className="mr-2 h-4 w-4" />
                 <SelectValue placeholder="Select range" />
@@ -169,43 +180,45 @@ export default function Overview() {
       <Card>
         <CardHeader>
           <CardTitle>Activity Trends</CardTitle>
-          <CardDescription>Views, likes, and comments over the last {days} days</CardDescription>
+          <CardDescription>
+            Views, likes, and comments over the last {days} days
+          </CardDescription>
         </CardHeader>
         <CardContent>
           {loading ? (
             <Skeleton className="h-[300px] w-full" />
           ) : (
-            <ChartContainer config={chartConfig} className="h-[300px] w-full">
+            <ChartContainer className="h-[300px] w-full" config={chartConfig}>
               <LineChart data={data.timeSeries}>
                 <XAxis
-                  dataKey="date"
-                  tickLine={false}
                   axisLine={false}
-                  tickMargin={8}
+                  dataKey="date"
                   minTickGap={32}
+                  tickLine={false}
+                  tickMargin={8}
                 />
-                <YAxis tickLine={false} axisLine={false} tickMargin={8} />
+                <YAxis axisLine={false} tickLine={false} tickMargin={8} />
                 <ChartTooltip content={<ChartTooltipContent />} />
                 <Line
-                  type="monotone"
                   dataKey="views"
+                  dot={false}
                   stroke="var(--color-views)"
                   strokeWidth={2}
-                  dot={false}
+                  type="monotone"
                 />
                 <Line
-                  type="monotone"
                   dataKey="likes"
+                  dot={false}
                   stroke="var(--color-likes)"
                   strokeWidth={2}
-                  dot={false}
+                  type="monotone"
                 />
                 <Line
-                  type="monotone"
                   dataKey="comments"
+                  dot={false}
                   stroke="var(--color-comments)"
                   strokeWidth={2}
-                  dot={false}
+                  type="monotone"
                 />
               </LineChart>
             </ChartContainer>
@@ -216,16 +229,16 @@ export default function Overview() {
       {/* Top Content */}
       <div className="grid gap-6 lg:grid-cols-2">
         <TopItemsCard
-          title="Top Projects"
           description="Most viewed projects"
           items={data.topProjects}
           loading={loading}
+          title="Top Projects"
         />
         <TopItemsCard
-          title="Top Blog Posts"
           description="Most viewed blog posts"
           items={data.topPosts}
           loading={loading}
+          title="Top Blog Posts"
         />
       </div>
     </div>
@@ -233,12 +246,13 @@ export default function Overview() {
 }
 
 async function fetchAnalyticsData(days: number): Promise<AnalyticsData> {
-  const [statsResult, timeSeriesResult, projectsResult, postsResult] = await Promise.all([
-    getPlatformStatsFn(),
-    getAnalyticsTimeSeriesFn({ data: { days } }),
-    getMostViewedProjectsFn({ data: { limit: 10 } }),
-    getMostViewedPostsFn({ data: { limit: 10 } }),
-  ]);
+  const [statsResult, timeSeriesResult, projectsResult, postsResult] =
+    await Promise.all([
+      getPlatformStatsFn(),
+      getAnalyticsTimeSeriesFn({ data: { days } }),
+      getMostViewedProjectsFn({ data: { limit: 10 } }),
+      getMostViewedPostsFn({ data: { limit: 10 } }),
+    ]);
 
   let stats: PlatformStats | null = null;
   if (statsResult.success && statsResult.stats) {
@@ -258,17 +272,20 @@ async function fetchAnalyticsData(days: number): Promise<AnalyticsData> {
   return {
     stats,
     timeSeries,
-    topProjects: projectsResult.success && projectsResult.projects ? projectsResult.projects : [],
+    topProjects:
+      projectsResult.success && projectsResult.projects
+        ? projectsResult.projects
+        : [],
     topPosts: postsResult.success && postsResult.posts ? postsResult.posts : [],
   };
 }
 
 interface StatCardProps {
-  title: string;
-  value: number;
-  newToday?: number;
   icon: React.ElementType;
   loading: boolean;
+  newToday?: number;
+  title: string;
+  value: number;
   variant?: "default" | "secondary";
 }
 
@@ -283,15 +300,15 @@ function StatCard({
   return (
     <Card className={variant === "secondary" ? "bg-muted/50" : undefined}>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="font-medium text-sm">{title}</CardTitle>
-        <Icon className="h-4 w-4 text-muted-foreground" />
+        <CardTitle className="text-sm font-medium">{title}</CardTitle>
+        <Icon className="text-muted-foreground h-4 w-4" />
       </CardHeader>
       <CardContent>
         {loading ? (
           <Skeleton className="h-8 w-20" />
         ) : (
           <>
-            <div className="font-bold text-2xl">{value.toLocaleString()}</div>
+            <div className="text-2xl font-bold">{value.toLocaleString()}</div>
             {newToday !== undefined && newToday > 0 && (
               <p className="text-muted-foreground text-xs">+{newToday} today</p>
             )}
@@ -303,13 +320,18 @@ function StatCard({
 }
 
 interface TopItemsCardProps {
-  title: string;
   description: string;
   items: TrendingItem[];
   loading: boolean;
+  title: string;
 }
 
-function TopItemsCard({ title, description, items, loading }: TopItemsCardProps) {
+function TopItemsCard({
+  title,
+  description,
+  items,
+  loading,
+}: TopItemsCardProps) {
   return (
     <Card>
       <CardHeader>
@@ -320,7 +342,7 @@ function TopItemsCard({ title, description, items, loading }: TopItemsCardProps)
         {loading ? (
           <Skeleton className="h-[200px] w-full" />
         ) : items.length === 0 ? (
-          <p className="py-8 text-center text-muted-foreground">No items yet</p>
+          <p className="text-muted-foreground py-8 text-center">No items yet</p>
         ) : (
           <Table>
             <TableHeader>
@@ -335,10 +357,16 @@ function TopItemsCard({ title, description, items, loading }: TopItemsCardProps)
                 <TableRow key={item.id}>
                   <TableCell>
                     <div className="font-medium">{item.title}</div>
-                    <div className="text-muted-foreground text-sm">by {item.author}</div>
+                    <div className="text-muted-foreground text-sm">
+                      by {item.author}
+                    </div>
                   </TableCell>
-                  <TableCell className="text-right">{item.views.toLocaleString()}</TableCell>
-                  <TableCell className="text-right">{item.likes.toLocaleString()}</TableCell>
+                  <TableCell className="text-right">
+                    {item.views.toLocaleString()}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {item.likes.toLocaleString()}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

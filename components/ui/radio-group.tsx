@@ -11,7 +11,13 @@ function RadioGroup({
 }: React.ComponentPropsWithoutRef<typeof RadioGroupPrimitive.Root> & {
   ref?: React.Ref<React.ElementRef<typeof RadioGroupPrimitive.Root>>;
 }) {
-  return <RadioGroupPrimitive.Root className={cn("grid gap-2", className)} {...props} ref={ref} />;
+  return (
+    <RadioGroupPrimitive.Root
+      className={cn("grid gap-2", className)}
+      {...props}
+      ref={ref}
+    />
+  );
 }
 
 function RadioGroupItem({
@@ -23,11 +29,11 @@ function RadioGroupItem({
 }) {
   return (
     <RadioGroupPrimitive.Item
-      ref={ref}
       className={cn(
         "border-primary text-primary focus-visible:ring-ring aspect-square h-4 w-4 rounded-full border shadow-sm focus:outline-hidden focus-visible:ring-1 disabled:cursor-not-allowed disabled:opacity-50",
-        className,
+        className
       )}
+      ref={ref}
       {...props}
     >
       <RadioGroupPrimitive.Indicator className="flex items-center justify-center">

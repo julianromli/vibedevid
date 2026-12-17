@@ -1,12 +1,11 @@
 "use client";
 
+import { Link } from "@tanstack/react-router";
 import { ArrowLeft, FileText, LogIn, LogOut, Upload, User } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Link } from "@tanstack/react-router";
-import { useRouter } from "@/lib/navigation";
-import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { MenuToggleIcon } from "@/components/menu-toggle-icon";
 import { AdaptiveLogo } from "@/components/ui/adaptive-logo";
@@ -24,6 +23,7 @@ import { UserAvatar } from "@/components/ui/user-avatar";
 import { UserDisplayName } from "@/components/ui/user-display-name";
 import { useScroll } from "@/hooks/use-scroll";
 import { signOut } from "@/lib/auth/client";
+import { useRouter } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 // Critically damped: the bar settles without overshoot. Duration matches the
@@ -35,13 +35,13 @@ const springTransition = {
 };
 
 interface UserInfo {
-  id?: string;
-  name: string;
-  email: string;
   avatar?: string;
   avatar_url?: string;
-  username?: string;
+  email: string;
+  id?: string;
+  name: string;
   role?: number | null;
+  username?: string;
 }
 
 type NavItem =
@@ -66,20 +66,20 @@ function MobileMenuPortal({
     <AnimatePresence>
       {open && (
         <motion.div
-          className={cn(
-            "fixed inset-0 z-40 bg-background/95 backdrop-blur-xl supports-[backdrop-filter]:bg-background/80",
-            className,
-          )}
-          initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
+          className={cn(
+            "bg-background/95 supports-[backdrop-filter]:bg-background/80 fixed inset-0 z-40 backdrop-blur-xl",
+            className
+          )}
           exit={{ opacity: 0 }}
+          initial={{ opacity: 0 }}
           transition={menuTransition}
         >
           <motion.div
-            className="h-full"
-            initial={{ y: -20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
+            className="h-full"
             exit={{ y: -16, opacity: 0 }}
+            initial={{ y: -20, opacity: 0 }}
             transition={menuTransition}
           >
             {children}
@@ -96,16 +96,22 @@ function MobileMenuPortal({
   return createPortal(content, document.body);
 }
 
-function NavItem({ item, closeMenu }: { item: NavItem; closeMenu?: () => void }) {
+function NavItem({
+  item,
+  closeMenu,
+}: {
+  item: NavItem;
+  closeMenu?: () => void;
+}) {
   if (item.type === "link") {
     return (
       <Link
-        to={item.href}
-        onClick={closeMenu}
         className={cn(
           buttonVariants({ variant: "ghost", size: "sm" }),
-          "text-muted-foreground hover:text-foreground",
+          "text-muted-foreground hover:text-foreground"
         )}
+        onClick={closeMenu}
+        to={item.href}
       >
         {item.label}
       </Link>
@@ -114,31 +120,37 @@ function NavItem({ item, closeMenu }: { item: NavItem; closeMenu?: () => void })
 
   return (
     <button
-      type="button"
+      className={cn(
+        buttonVariants({ variant: "ghost", size: "sm" }),
+        "text-muted-foreground hover:text-foreground cursor-pointer"
+      )}
       onClick={() => {
         item.action();
         closeMenu?.();
       }}
-      className={cn(
-        buttonVariants({ variant: "ghost", size: "sm" }),
-        "cursor-pointer text-muted-foreground hover:text-foreground",
-      )}
+      type="button"
     >
       {item.label}
     </button>
   );
 }
 
-function MobileNavItem({ item, closeMenu }: { item: NavItem; closeMenu: () => void }) {
+function MobileNavItem({
+  item,
+  closeMenu,
+}: {
+  item: NavItem;
+  closeMenu: () => void;
+}) {
   if (item.type === "link") {
     return (
       <Link
-        to={item.href}
-        onClick={closeMenu}
         className={cn(
           buttonVariants({ variant: "ghost", size: "lg" }),
-          "h-12 justify-start text-lg",
+          "h-12 justify-start text-lg"
         )}
+        onClick={closeMenu}
+        to={item.href}
       >
         {item.label}
       </Link>
@@ -147,12 +159,15 @@ function MobileNavItem({ item, closeMenu }: { item: NavItem; closeMenu: () => vo
 
   return (
     <button
-      type="button"
+      className={cn(
+        buttonVariants({ variant: "ghost", size: "lg" }),
+        "h-12 justify-start text-lg"
+      )}
       onClick={() => {
         item.action();
         closeMenu();
       }}
-      className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "h-12 justify-start text-lg")}
+      type="button"
     >
       {item.label}
     </button>
@@ -183,8 +198,12 @@ function UserMenu({
   if (!userIsLoggedIn) {
     if (size === "mobile") {
       return (
-        <Button asChild size="icon" variant="ghost" className="h-11 w-11">
-          <Link to="/user/auth" onClick={onClose} aria-label={t("common.signIn")}>
+        <Button asChild className="h-11 w-11" size="icon" variant="ghost">
+          <Link
+            aria-label={t("common.signIn")}
+            onClick={onClose}
+            to="/user/auth"
+          >
             <LogIn className="size-6" />
           </Link>
         </Button>
@@ -193,7 +212,7 @@ function UserMenu({
 
     return (
       <Button asChild size="sm">
-        <Link to="/user/auth" onClick={onClose}>
+        <Link onClick={onClose} to="/user/auth">
           {t("common.signIn")}
         </Link>
       </Button>
@@ -204,25 +223,35 @@ function UserMenu({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
-          variant="ghost"
-          size="icon"
-          className={size === "mobile" ? "h-11 w-11 rounded-full" : "h-9 w-9 rounded-full"}
           aria-label={t("common.profile")}
+          className={
+            size === "mobile"
+              ? "h-11 w-11 rounded-full"
+              : "h-9 w-9 rounded-full"
+          }
+          size="icon"
+          variant="ghost"
         >
-          <UserAvatar user={safeUser} size="md" />
+          <UserAvatar size="md" user={safeUser} />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-56" align="end">
+      <DropdownMenuContent align="end" className="w-56">
         <div className="flex items-center justify-start gap-2 p-2">
           <div className="flex flex-col space-y-1 leading-none">
-            <UserDisplayName name={safeUser.name} role={safeUser.role} className="font-medium" />
-            <p className="w-[200px] truncate text-muted-foreground text-sm">{safeUser.email}</p>
+            <UserDisplayName
+              className="font-medium"
+              name={safeUser.name}
+              role={safeUser.role}
+            />
+            <p className="text-muted-foreground w-[200px] truncate text-sm">
+              {safeUser.email}
+            </p>
           </div>
         </div>
         <DropdownMenuSeparator />
         {size === "mobile" && (
           <DropdownMenuItem asChild>
-            <Link to="/project/submit" className="flex items-center">
+            <Link className="flex items-center" to="/project/submit">
               <Upload className="mr-2 h-4 w-4" />
               <span>{t("common.submitProject")}</span>
             </Link>
@@ -238,7 +267,7 @@ function UserMenu({
           <span>{t("common.profile")}</span>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link to="/dashboard/posts" className="flex items-center">
+          <Link className="flex items-center" to="/dashboard/posts">
             <FileText className="mr-2 h-4 w-4" />
             <span>{t("common.myPosts")}</span>
           </Link>
@@ -259,12 +288,12 @@ function UserMenu({
 }
 
 export interface NavbarProps {
+  isLoggedIn?: boolean;
+  onProfile?: () => void;
+  onSignOut?: () => void;
   showBackButton?: boolean;
   showNavigation?: boolean;
-  isLoggedIn?: boolean;
   user?: UserInfo;
-  onSignOut?: () => void;
-  onProfile?: () => void;
 }
 
 export function Navbar({
@@ -324,10 +353,8 @@ export function Navbar({
   const handleProfile = () => {
     if (onProfile) {
       onProfile();
-    } else {
-      if (safeUser.username) {
-        router.navigate({ to: `/${safeUser.username}` });
-      }
+    } else if (safeUser.username) {
+      router.navigate({ to: `/${safeUser.username}` });
     }
   };
 
@@ -345,38 +372,38 @@ export function Navbar({
           move together instead of snapping. Colors, border, shadow and blur
           follow with a CSS transition of the same length. */}
       <motion.div
-        layout
+        animate={{ borderRadius: scrolled ? 16 : 0 }}
         className={cn(
           "mx-auto w-full border-b transition-[background-color,border-color,box-shadow,backdrop-filter] duration-350 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
           scrolled
-            ? "mt-4 border-border bg-background/80 backdrop-blur-md md:max-w-7xl md:border-border/50 md:bg-background/80 md:shadow-md md:backdrop-blur-xl"
-            : "border-transparent bg-transparent",
+            ? "border-border bg-background/80 md:border-border/50 md:bg-background/80 mt-4 backdrop-blur-md md:max-w-7xl md:shadow-md md:backdrop-blur-xl"
+            : "border-transparent bg-transparent"
         )}
         initial={false}
-        animate={{ borderRadius: scrolled ? 16 : 0 }}
+        layout
         transition={barTransition}
       >
         <motion.nav
+          className="relative flex h-16 items-center justify-between px-4 md:px-6"
           layout
           transition={barTransition}
-          className="relative flex h-16 items-center justify-between px-4 md:px-6"
         >
           {/* Brand */}
           <motion.div
-            layout="position"
+            animate={{ scale: scrolled ? 0.92 : 1 }}
             className="flex origin-left items-center justify-start gap-3"
             initial={false}
-            animate={{ scale: scrolled ? 0.92 : 1 }}
+            layout="position"
             transition={barTransition}
           >
             {showBackButton ? (
               <Link to="/">
-                <Button variant="ghost" size="sm" className="hover:shadow-none">
+                <Button className="hover:shadow-none" size="sm" variant="ghost">
                   <ArrowLeft className="h-4 w-4" />
                 </Button>
               </Link>
             ) : (
-              <Link to="/" className="flex items-center gap-2">
+              <Link className="flex items-center gap-2" to="/">
                 <AdaptiveLogo className="aspect-auto h-7 w-35 md:h-8" />
               </Link>
             )}
@@ -385,61 +412,64 @@ export function Navbar({
           {/* Desktop Navigation */}
           {showNavigation && (
             <motion.div
-              layout="position"
               className="absolute left-1/2 hidden -translate-x-1/2 items-center justify-center gap-1 md:flex lg:gap-2"
+              layout="position"
               transition={barTransition}
             >
               {navItems.map((item) => (
-                <NavItem key={item.type === "link" ? item.href : `nav-${item.label}`} item={item} />
+                <NavItem
+                  item={item}
+                  key={item.type === "link" ? item.href : `nav-${item.label}`}
+                />
               ))}
             </motion.div>
           )}
 
           {/* Desktop Actions */}
           <motion.div
-            layout="position"
             className="hidden items-center justify-end gap-2 md:flex"
+            layout="position"
             transition={barTransition}
           >
             <LanguageSwitcher />
             <ThemeToggle />
-            {!userIsLoggedIn ? (
-              <Button asChild size="sm">
-                <Link to="/user/auth">{t("common.signIn")}</Link>
-              </Button>
-            ) : (
+            {userIsLoggedIn ? (
               <>
                 <Link to="/project/submit">
-                  <Button size="sm" variant="outline" className="gap-1.5">
+                  <Button className="gap-1.5" size="sm" variant="outline">
                     <Upload className="h-4 w-4" />
                     {t("common.submitProject")}
                   </Button>
                 </Link>
                 <UserMenu
+                  onProfile={handleProfile}
+                  onSignOut={handleSignOut}
                   user={safeUser}
                   userIsLoggedIn={userIsLoggedIn}
-                  onSignOut={handleSignOut}
-                  onProfile={handleProfile}
                 />
               </>
+            ) : (
+              <Button asChild size="sm">
+                <Link to="/user/auth">{t("common.signIn")}</Link>
+              </Button>
             )}
           </motion.div>
 
           {/* Mobile Actions */}
           <div className="flex items-center justify-end gap-3 md:hidden">
             <UserMenu
+              onProfile={handleProfile}
+              onSignOut={handleSignOut}
+              size="mobile"
               user={safeUser}
               userIsLoggedIn={userIsLoggedIn}
-              onSignOut={handleSignOut}
-              onProfile={handleProfile}
-              size="mobile"
             />
             <Button
+              aria-label={open ? "Close menu" : "Open menu"}
               className="relative z-50 h-11 w-11"
               onClick={() => setOpen(!open)}
               size="icon"
               variant="ghost"
-              aria-label={open ? "Close menu" : "Open menu"}
             >
               <MenuToggleIcon className="size-6" duration={300} open={open} />
             </Button>
@@ -454,22 +484,22 @@ export function Navbar({
             <div className="flex flex-col gap-2">
               {navItems.map((item) => (
                 <MobileNavItem
-                  key={item.type === "link" ? item.href : `nav-${item.label}`}
-                  item={item}
                   closeMenu={() => setOpen(false)}
+                  item={item}
+                  key={item.type === "link" ? item.href : `nav-${item.label}`}
                 />
               ))}
             </div>
 
             <div className="flex flex-col gap-3 border-t pt-4">
               <div className="flex items-center justify-between px-4">
-                <span className="text-sm font-medium text-muted-foreground">
+                <span className="text-muted-foreground text-sm font-medium">
                   {t("settings.language")}
                 </span>
                 <LanguageSwitcher />
               </div>
               <div className="flex items-center justify-between px-4">
-                <span className="text-sm font-medium text-muted-foreground">
+                <span className="text-muted-foreground text-sm font-medium">
                   {t("settings.theme")}
                 </span>
                 <ThemeToggle />
@@ -477,15 +507,9 @@ export function Navbar({
             </div>
 
             <div className="flex flex-col gap-4">
-              {!userIsLoggedIn ? (
-                <Button asChild size="lg" className="w-full">
-                  <Link to="/user/auth" onClick={() => setOpen(false)}>
-                    {t("common.signIn")}
-                  </Link>
-                </Button>
-              ) : (
+              {userIsLoggedIn ? (
                 <div className="flex flex-col gap-4 border-t pt-6">
-                  <Link to="/project/submit" onClick={() => setOpen(false)}>
+                  <Link onClick={() => setOpen(false)} to="/project/submit">
                     <Button className="w-full gap-2" size="lg">
                       <Upload className="h-4 w-4" />
                       {t("common.submitProject")}
@@ -493,44 +517,60 @@ export function Navbar({
                   </Link>
 
                   <div className="flex items-center gap-3">
-                    <UserAvatar user={safeUser} size="md" />
+                    <UserAvatar size="md" user={safeUser} />
                     <div>
                       <UserDisplayName
+                        className="font-medium"
                         name={safeUser.name}
                         role={safeUser.role}
-                        className="font-medium"
                       />
-                      <p className="text-muted-foreground text-sm">{safeUser.email}</p>
+                      <p className="text-muted-foreground text-sm">
+                        {safeUser.email}
+                      </p>
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <Button
-                      variant="outline"
                       className="w-full justify-start"
                       onClick={() => {
                         handleProfile();
                         setOpen(false);
                       }}
+                      variant="outline"
                     >
                       <User className="mr-2 h-4 w-4" /> {t("common.profile")}
                     </Button>
-                    <Button variant="outline" className="w-full justify-start" asChild>
-                      <Link to="/dashboard/posts" onClick={() => setOpen(false)}>
-                        <FileText className="mr-2 h-4 w-4" /> {t("common.myPosts")}
+                    <Button
+                      asChild
+                      className="w-full justify-start"
+                      variant="outline"
+                    >
+                      <Link
+                        onClick={() => setOpen(false)}
+                        to="/dashboard/posts"
+                      >
+                        <FileText className="mr-2 h-4 w-4" />{" "}
+                        {t("common.myPosts")}
                       </Link>
                     </Button>
                   </div>
                   <Button
-                    variant="outline"
-                    className="w-full justify-start text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    className="text-destructive hover:bg-destructive/10 hover:text-destructive w-full justify-start"
                     onClick={() => {
                       handleSignOut();
                       setOpen(false);
                     }}
+                    variant="outline"
                   >
                     <LogOut className="mr-2 h-4 w-4" /> {t("common.signOut")}
                   </Button>
                 </div>
+              ) : (
+                <Button asChild className="w-full" size="lg">
+                  <Link onClick={() => setOpen(false)} to="/user/auth">
+                    {t("common.signIn")}
+                  </Link>
+                </Button>
               )}
             </div>
           </div>

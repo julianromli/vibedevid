@@ -26,7 +26,10 @@ import {
   SEED_VIEWS,
   seedOwnedIds,
 } from "./seed/fixtures";
-import { assertNoRealUsersBeforeSeed, assertSafeSeedTarget } from "./seed/guards";
+import {
+  assertNoRealUsersBeforeSeed,
+  assertSafeSeedTarget,
+} from "./seed/guards";
 
 type SeedSql = postgres.TransactionSql;
 
@@ -34,7 +37,10 @@ function getConnectionUrl(): string {
   return process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL || "";
 }
 
-async function resetSeedRows(sql: SeedSql, owned: ReturnType<typeof seedOwnedIds>) {
+async function resetSeedRows(
+  sql: SeedSql,
+  owned: ReturnType<typeof seedOwnedIds>
+) {
   await sql`DELETE FROM blog_reports WHERE id = ANY(${owned.reportIds}::uuid[])`;
   await sql`DELETE FROM views WHERE id = ANY(${owned.viewIds}::uuid[])`;
   await sql`DELETE FROM likes WHERE id = ANY(${owned.likeIds}::uuid[])`;
@@ -148,7 +154,9 @@ async function seedProjects(sql: SeedSql): Promise<Map<string, number>> {
         updated_at = NOW()
       RETURNING id
     `;
-    if (!row) throw new Error(`Failed to upsert project ${project.slug}`);
+    if (!row) {
+      throw new Error(`Failed to upsert project ${project.slug}`);
+    }
     bySlug.set(project.slug, row.id);
   }
 
@@ -185,7 +193,9 @@ async function seedPosts(sql: SeedSql) {
 
     for (const tagSlug of post.tags) {
       const tagId = tagBySlug.get(tagSlug);
-      if (!tagId) throw new Error(`Unknown post tag ${tagSlug}`);
+      if (!tagId) {
+        throw new Error(`Unknown post tag ${tagSlug}`);
+      }
       await sql`
         INSERT INTO blog_post_tags (post_id, tag_id)
         VALUES (${post.id}::uuid, ${tagId}::uuid)
@@ -197,16 +207,20 @@ async function seedPosts(sql: SeedSql) {
 
 function parentIds(
   row: { projectSlug?: string; postSlug?: string },
-  projects: Map<string, number>,
+  projects: Map<string, number>
 ): { projectId: number | null; postId: string | null } {
   if (row.projectSlug) {
     const projectId = projects.get(row.projectSlug);
-    if (projectId === undefined) throw new Error(`Unknown project slug ${row.projectSlug}`);
+    if (projectId === undefined) {
+      throw new Error(`Unknown project slug ${row.projectSlug}`);
+    }
     return { projectId, postId: null };
   }
   if (row.postSlug) {
     const post = SEED_POSTS.find((item) => item.slug === row.postSlug);
-    if (!post) throw new Error(`Unknown post slug ${row.postSlug}`);
+    if (!post) {
+      throw new Error(`Unknown post slug ${row.postSlug}`);
+    }
     return { projectId: null, postId: post.id };
   }
   throw new Error("Seed parent row is missing a project or post");
@@ -338,14 +352,17 @@ async function seedCommunity(sql: SeedSql) {
 
 function printSummary() {
   console.log("\nLocal seed complete.\n");
-  console.log("Accounts (sign in with email OTP; the code prints in the dev server log):");
+  console.log(
+    "Accounts (sign in with email OTP; the code prints in the dev server log):"
+  );
   for (const user of SEED_USERS) {
-    const role = user.role === 0 ? "admin" : user.role === 1 ? "moderator" : "member";
+    const role =
+      user.role === 0 ? "admin" : user.role === 1 ? "moderator" : "member";
     console.log(`  ${user.email}  (${role}, /${user.username})`);
   }
   console.log("\nAdmin: http://localhost:3000/dashboard");
   console.log(
-    "UploadThing, Resend, and OpenRouter are optional for local browsing and OTP sign-in.\n",
+    "UploadThing, Resend, and OpenRouter are optional for local browsing and OTP sign-in.\n"
   );
 }
 

@@ -151,13 +151,14 @@ app/(admin)/dashboard/
 - Toast notifications untuk feedback
 
 **Columns:**
-| Column | Type | Content |
-|--------|------|---------|
-| Event Name | text | event.name |
-| Category | badge | event.category (variant: secondary) |
-| Date | formatted date | event.date (id-ID locale) |
-| Organizer | text | event.organizer |
-| Actions | buttons | Approve + Reject |
+
+| Column     | Type           | Content                             |
+| ---------- | -------------- | ----------------------------------- |
+| Event Name | text           | event.name                          |
+| Category   | badge          | event.category (variant: secondary) |
+| Date       | formatted date | event.date (id-ID locale)           |
+| Organizer  | text           | event.organizer                     |
+| Actions    | buttons        | Approve + Reject                    |
 
 **Interactions:**
 
@@ -194,7 +195,7 @@ All events have been reviewed
 <TabsTrigger value="events-approval" className="flex items-center gap-2">
   <IconCalendarEvent size={16} />
   Events
-</TabsTrigger>
+</TabsTrigger>;
 ```
 
 **Tab Content:**
@@ -202,7 +203,7 @@ All events have been reviewed
 ```tsx
 <TabsContent value="events-approval" className="space-y-4">
   <EventsApprovalPage />
-</TabsContent>
+</TabsContent>;
 ```
 
 ---

@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { fetchProjectsWithSorting, getProjectBySlug } from "@/lib/server/project-public";
+import {
+  fetchProjectsWithSorting,
+  getProjectBySlug,
+} from "@/lib/server/project-public";
 import { makeFakeDb } from "@/tests/unit/lib/fake-db";
 
 /**
@@ -15,15 +18,25 @@ import { makeFakeDb } from "@/tests/unit/lib/fake-db";
 const UUID = "0f47d16c-3c2a-4e8e-b9b2-7e8d1f9a11aa";
 
 function sqlText(value: unknown): string {
-  const chunks = (value as { queryChunks?: unknown[] } | null)?.queryChunks ?? [];
+  const chunks =
+    (value as { queryChunks?: unknown[] } | null)?.queryChunks ?? [];
   return chunks
     .map((chunk) => {
-      if (!chunk || typeof chunk !== "object") return "";
-      if ("value" in chunk && Array.isArray((chunk as { value: unknown }).value)) {
-        const parts = (chunk as { value: unknown[] }).value;
-        return parts.every((part) => typeof part === "string") ? parts.join("") : "";
+      if (!chunk || typeof chunk !== "object") {
+        return "";
       }
-      if ("queryChunks" in chunk) return sqlText(chunk);
+      if (
+        "value" in chunk &&
+        Array.isArray((chunk as { value: unknown }).value)
+      ) {
+        const parts = (chunk as { value: unknown[] }).value;
+        return parts.every((part) => typeof part === "string")
+          ? parts.join("")
+          : "";
+      }
+      if ("queryChunks" in chunk) {
+        return sqlText(chunk);
+      }
       return "";
     })
     .join("");
@@ -68,7 +81,9 @@ const h = vi.hoisted(() => {
 
   const getDbCalls = { count: 0 };
 
-  function resolveRows(selection: Record<string, unknown> | undefined): unknown[] {
+  function resolveRows(
+    selection: Record<string, unknown> | undefined
+  ): unknown[] {
     state.selections.push(selection);
     const keys = Object.keys(selection ?? {});
     if (state.failKeys.some((key) => keys.includes(key))) {
@@ -86,7 +101,12 @@ const h = vi.hoisted(() => {
     return state.selectRows;
   }
 
-  return { state, resolveRows, getDbCalls, createMockDb: () => makeFakeDb(resolveRows) };
+  return {
+    state,
+    resolveRows,
+    getDbCalls,
+    createMockDb: () => makeFakeDb(resolveRows),
+  };
 });
 
 vi.mock("@/lib/db", () => ({
@@ -107,7 +127,7 @@ vi.mock("@/lib/categories", () => ({
     },
   ]),
   getCategoryDisplayName: vi.fn(async (name: string) =>
-    name === "education" ? "Education" : name,
+    name === "education" ? "Education" : name
   ),
 }));
 
@@ -183,7 +203,9 @@ describe("getProjectBySlug — detail read", () => {
   it("throws when the database rejects", async () => {
     h.state.failKeys = ["project"];
 
-    await expect(getProjectBySlug("pijar-mahir")).rejects.toThrow("mocked db failure");
+    await expect(getProjectBySlug("pijar-mahir")).rejects.toThrow(
+      "mocked db failure"
+    );
   });
 });
 
@@ -218,7 +240,7 @@ describe("fetchProjectsWithSorting — list read", () => {
       authorAvatarUrl: string | null;
       authorRole: number | null;
     },
-    viewCount = 0,
+    viewCount = 0
   ) {
     return {
       id: project.id,
@@ -246,7 +268,7 @@ describe("fetchProjectsWithSorting — list read", () => {
           authorAvatarUrl: null,
           authorRole: 2,
         },
-        11,
+        11
       ),
       listRow(
         otherProject,
@@ -256,7 +278,7 @@ describe("fetchProjectsWithSorting — list read", () => {
           authorAvatarUrl: "/bob.png",
           authorRole: null,
         },
-        4,
+        4
       ),
     ];
     h.state.batchLikes = [{ projectId: 8, totalLikes: 2, isLiked: false }];
@@ -270,9 +292,12 @@ describe("fetchProjectsWithSorting — list read", () => {
     expect(projects[0].views).toBe(11);
 
     const pageSelect = h.state.selections.find(
-      (selection) => selection && "slug" in selection && "viewCount" in selection,
+      (selection) =>
+        selection && "slug" in selection && "viewCount" in selection
     );
-    const viewCount = pageSelect?.viewCount as { usedTables?: string[] } | undefined;
+    const viewCount = pageSelect?.viewCount as
+      | { usedTables?: string[] }
+      | undefined;
     expect(viewCount).toBeTruthy();
     expect(sqlText(viewCount)).toMatch(/count\(\*\)::int/i);
     expect(viewCount?.usedTables).toContain("views");
@@ -311,22 +336,27 @@ describe("fetchProjectsWithSorting — list read", () => {
 
     const projects = await fetchProjectsWithSorting("top", undefined, 20);
 
-    expect(projects.map((p) => p.slug)).toEqual(["pijar-mahir", "other-project"]);
+    expect(projects.map((p) => p.slug)).toEqual([
+      "pijar-mahir",
+      "other-project",
+    ]);
     expect(projects[0].likes).toBe(1);
   });
 
   it("returns an empty list when there are no projects", async () => {
     h.state.selectRows = [];
 
-    await expect(fetchProjectsWithSorting("newest", undefined, 20)).resolves.toEqual([]);
+    await expect(
+      fetchProjectsWithSorting("newest", undefined, 20)
+    ).resolves.toEqual([]);
   });
 
   it("throws when the projects query rejects", async () => {
     h.state.failKeys = ["slug"];
 
-    await expect(fetchProjectsWithSorting("newest", undefined, 20)).rejects.toThrow(
-      "mocked db failure",
-    );
+    await expect(
+      fetchProjectsWithSorting("newest", undefined, 20)
+    ).rejects.toThrow("mocked db failure");
   });
 
   it("degrades to zeroed likes when only the likes query fails", async () => {

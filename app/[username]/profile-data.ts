@@ -1,52 +1,52 @@
 import { and, count, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { getCategories } from "@/lib/categories";
 import { getDb } from "@/lib/db";
 import { toUserProfile } from "@/lib/db/mappers";
 import {
   blogPostTags,
   comments,
   likes,
-  postTags,
   posts,
+  postTags,
   projects,
   users,
   views,
 } from "@/lib/db/schema";
-import { getCategories } from "@/lib/categories";
 import { getCurrentUser } from "@/lib/server/auth";
 
 export interface ProfileUser {
-  id: string;
-  username: string;
-  display_name: string | null;
-  bio: string | null;
   avatar_url: string | null;
-  location: string | null;
-  website: string | null;
+  bio: string | null;
+  display_name: string | null;
   github_url: string | null;
-  x_url: string | null;
+  id: string;
   instagram_url: string | null;
+  joined_at: string;
+  location: string | null;
+  role?: number | null;
   threads_url: string | null;
   twitter_url: string | null;
-  joined_at: string;
-  role?: number | null;
+  username: string;
+  website: string | null;
+  x_url: string | null;
 }
 
 export interface UserProject {
-  id: string;
-  slug: string;
-  title: string;
-  description: string | null;
-  category: string | null;
-  website_url: string | null;
-  image_url: string | null;
-  thumbnail_url: string | null;
-  url: string | null;
   author_id: string;
-  created_at: string;
-  updated_at: string | null;
-  likes: number;
-  views_count: number;
+  category: string | null;
   comments_count: number;
+  created_at: string;
+  description: string | null;
+  id: string;
+  image_url: string | null;
+  likes: number;
+  slug: string;
+  thumbnail_url: string | null;
+  title: string;
+  updated_at: string | null;
+  url: string | null;
+  views_count: number;
+  website_url: string | null;
 }
 
 interface BlogPostTag {
@@ -54,43 +54,43 @@ interface BlogPostTag {
 }
 
 export interface UserBlogPost {
-  id: string;
-  title: string;
-  slug: string;
-  excerpt: string | null;
   cover_image: string | null;
+  excerpt: string | null;
+  id: string;
   published_at: string | null;
   read_time_minutes: number | null;
+  slug: string;
   tags?: BlogPostTag[];
+  title: string;
 }
 
 export interface ProfileAuthUser {
-  id: string;
-  name: string;
-  email: string;
   avatar?: string;
   avatar_url?: string;
-  username?: string;
+  email: string;
+  id: string;
+  name: string;
   role?: number | null;
+  username?: string;
 }
 
 export interface ProfilePageData {
-  user: ProfileUser | null;
   currentUser: ProfileAuthUser | null;
   isLoggedIn: boolean;
   isOwner: boolean;
-  projects: UserProject[];
   posts: UserBlogPost[];
+  projects: UserProject[];
   stats: { projects: number; posts: number; likes: number; views: number };
+  user: ProfileUser | null;
 }
 
 function getPrimaryProjectImage(
   imageUrls: unknown,
-  imageUrl: string | null | undefined,
+  imageUrl: string | null | undefined
 ): string | null {
   if (Array.isArray(imageUrls)) {
     const firstImageUrl = imageUrls.find(
-      (url): url is string => typeof url === "string" && url.trim().length > 0,
+      (url): url is string => typeof url === "string" && url.trim().length > 0
     );
     if (firstImageUrl) {
       return firstImageUrl;
@@ -108,7 +108,9 @@ async function fetchUserProjects(username: string): Promise<UserProject[]> {
     .where(eq(users.username, username))
     .limit(1);
 
-  if (!user) return [];
+  if (!user) {
+    return [];
+  }
 
   const projectRows = await db
     .select({
@@ -129,10 +131,14 @@ async function fetchUserProjects(username: string): Promise<UserProject[]> {
     .orderBy(desc(projects.createdAt))
     .limit(10);
 
-  if (projectRows.length === 0) return [];
+  if (projectRows.length === 0) {
+    return [];
+  }
 
   const categoryRows = await getCategories();
-  const categoryNames = new Map(categoryRows.map((category) => [category.name, category.display_name]));
+  const categoryNames = new Map(
+    categoryRows.map((category) => [category.name, category.display_name])
+  );
   const projectIds = projectRows.map((project) => project.id);
   const [likesData, viewsData, commentsData] = await Promise.all([
     db
@@ -153,17 +159,20 @@ async function fetchUserProjects(username: string): Promise<UserProject[]> {
   ]);
 
   const likeCounts = Object.fromEntries(
-    likesData.map((row) => [row.projectId, Number(row.total) || 0]),
+    likesData.map((row) => [row.projectId, Number(row.total) || 0])
   );
   const viewCounts = Object.fromEntries(
-    viewsData.map((row) => [row.projectId, Number(row.total) || 0]),
+    viewsData.map((row) => [row.projectId, Number(row.total) || 0])
   );
   const commentCounts = Object.fromEntries(
-    commentsData.map((row) => [row.projectId, Number(row.total) || 0]),
+    commentsData.map((row) => [row.projectId, Number(row.total) || 0])
   );
 
   return projectRows.map((project) => {
-    const primaryImage = getPrimaryProjectImage(project.imageUrls, project.imageUrl);
+    const primaryImage = getPrimaryProjectImage(
+      project.imageUrls,
+      project.imageUrl
+    );
     return {
       id: String(project.id),
       slug: project.slug,
@@ -187,9 +196,16 @@ async function fetchUserProjects(username: string): Promise<UserProject[]> {
 async function fetchUserProfileWithStats(username: string) {
   const db = getDb();
 
-  const [userRow] = await db.select().from(users).where(eq(users.username, username)).limit(1);
+  const [userRow] = await db
+    .select()
+    .from(users)
+    .where(eq(users.username, username))
+    .limit(1);
   if (!userRow) {
-    return { user: null as ProfileUser | null, stats: { projects: 0, likes: 0, views: 0 } };
+    return {
+      user: null as ProfileUser | null,
+      stats: { projects: 0, likes: 0, views: 0 },
+    };
   }
 
   const profile = toUserProfile(userRow);
@@ -211,8 +227,14 @@ async function fetchUserProfileWithStats(username: string) {
   };
 
   const [projectCountResult, projectIdRows, postIdRows] = await Promise.all([
-    db.select({ count: count() }).from(projects).where(eq(projects.authorId, user.id)),
-    db.select({ id: projects.id }).from(projects).where(eq(projects.authorId, user.id)),
+    db
+      .select({ count: count() })
+      .from(projects)
+      .where(eq(projects.authorId, user.id)),
+    db
+      .select({ id: projects.id })
+      .from(projects)
+      .where(eq(projects.authorId, user.id)),
     db
       .select({ id: posts.id })
       .from(posts)
@@ -229,21 +251,35 @@ async function fetchUserProfileWithStats(username: string) {
 
   const [likesResult, projectViewsResult, blogViewsResult] = await Promise.all([
     projectIds.length > 0
-      ? db.select({ count: count() }).from(likes).where(inArray(likes.projectId, projectIds))
+      ? db
+          .select({ count: count() })
+          .from(likes)
+          .where(inArray(likes.projectId, projectIds))
       : Promise.resolve([{ count: 0 }]),
     projectIds.length > 0
-      ? db.select({ count: count() }).from(views).where(inArray(views.projectId, projectIds))
+      ? db
+          .select({ count: count() })
+          .from(views)
+          .where(inArray(views.projectId, projectIds))
       : Promise.resolve([{ count: 0 }]),
     postIds.length > 0
-      ? db.select({ count: count() }).from(views).where(inArray(views.postId, postIds))
+      ? db
+          .select({ count: count() })
+          .from(views)
+          .where(inArray(views.postId, postIds))
       : Promise.resolve([{ count: 0 }]),
   ]);
 
-  const totalViews = (projectViewsResult[0]?.count ?? 0) + (blogViewsResult[0]?.count ?? 0);
+  const totalViews =
+    (projectViewsResult[0]?.count ?? 0) + (blogViewsResult[0]?.count ?? 0);
 
   return {
     user,
-    stats: { projects: projectCount, likes: likesResult[0]?.count ?? 0, views: totalViews },
+    stats: {
+      projects: projectCount,
+      likes: likesResult[0]?.count ?? 0,
+      views: totalViews,
+    },
   };
 }
 
@@ -254,12 +290,18 @@ async function fetchUserBlogPosts(userId: string): Promise<UserBlogPost[]> {
     .select()
     .from(posts)
     .where(
-      and(eq(posts.authorId, userId), eq(posts.status, "published"), isNotNull(posts.publishedAt)),
+      and(
+        eq(posts.authorId, userId),
+        eq(posts.status, "published"),
+        isNotNull(posts.publishedAt)
+      )
     )
     .orderBy(desc(posts.publishedAt))
     .limit(10);
 
-  if (postRows.length === 0) return [];
+  if (postRows.length === 0) {
+    return [];
+  }
 
   const postIds = postRows.map((post) => post.id);
   const tagRows = await db
@@ -290,7 +332,9 @@ async function fetchUserBlogPosts(userId: string): Promise<UserBlogPost[]> {
   }));
 }
 
-export async function loadProfilePageData(username: string): Promise<ProfilePageData> {
+export async function loadProfilePageData(
+  username: string
+): Promise<ProfilePageData> {
   const [currentUserResult, { user: profileUser, stats }] = await Promise.all([
     getCurrentUser(),
     fetchUserProfileWithStats(username),

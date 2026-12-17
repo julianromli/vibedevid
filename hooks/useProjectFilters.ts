@@ -12,26 +12,28 @@ import type { Project, ProjectFilterOption, SortBy } from "@/types/homepage";
 
 interface UseProjectFiltersOptions {
   authReady: boolean;
-  initialProjects?: Project[];
-  initialCategories?: ProjectFilterOption[];
-  initialFilter?: string;
-  initialSort?: SortBy;
-  initialNextCursor?: string | null;
-  initialError?: string | null;
   initialAuthor?: string;
+  initialCategories?: ProjectFilterOption[];
+  initialError?: string | null;
+  initialFilter?: string;
+  initialNextCursor?: string | null;
+  initialProjects?: Project[];
+  initialSort?: SortBy;
 }
 
 const ALL_FILTER_VALUE = "all";
 const DEFAULT_SORT: SortBy = "newest";
 const PROJECT_FETCH_TIMEOUT_MS = 10_000;
 
-type FetchProjectsResult = Awaited<ReturnType<typeof fetchProjectsWithSortingFn>>;
+type FetchProjectsResult = Awaited<
+  ReturnType<typeof fetchProjectsWithSortingFn>
+>;
 
 async function fetchProjectsWithTimeout(
   sortBy: SortBy,
   category?: string,
   cursor?: string | null,
-  authorUsername?: string,
+  authorUsername?: string
 ): Promise<FetchProjectsResult> {
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
@@ -48,7 +50,11 @@ async function fetchProjectsWithTimeout(
       }),
       new Promise<FetchProjectsResult>((_, reject) => {
         timeoutId = setTimeout(() => {
-          reject(new Error(`Project fetch timed out after ${PROJECT_FETCH_TIMEOUT_MS}ms`));
+          reject(
+            new Error(
+              `Project fetch timed out after ${PROJECT_FETCH_TIMEOUT_MS}ms`
+            )
+          );
         }, PROJECT_FETCH_TIMEOUT_MS);
       }),
     ]);
@@ -62,7 +68,7 @@ async function fetchProjectsWithTimeout(
 function isCurrentProjectRequest(
   isActive: boolean,
   currentRequestId: number,
-  requestId: number,
+  requestId: number
 ): boolean {
   return isActive && currentRequestId === requestId;
 }
@@ -71,13 +77,13 @@ async function loadFilteredProjects(
   sortBy: SortBy,
   selectedFilter: string,
   cursor?: string | null,
-  authorUsername?: string,
+  authorUsername?: string
 ): Promise<{ projects: Project[]; nextCursor: string | null }> {
   const result = await fetchProjectsWithTimeout(
     sortBy,
     selectedFilter === ALL_FILTER_VALUE ? undefined : selectedFilter,
     cursor,
-    authorUsername,
+    authorUsername
   );
 
   if (result.error) {
@@ -99,10 +105,14 @@ export function useProjectFilters({
 }: UseProjectFiltersOptions) {
   const navigate = useNavigate();
   const [selectedFilter, setSelectedFilterState] = useState(initialFilter);
-  const [selectedTrending, setSelectedTrendingState] = useState<SortBy>(initialSort);
-  const [filterOptions, setFilterOptions] = useState<ProjectFilterOption[]>(initialCategories);
+  const [selectedTrending, setSelectedTrendingState] =
+    useState<SortBy>(initialSort);
+  const [filterOptions, setFilterOptions] =
+    useState<ProjectFilterOption[]>(initialCategories);
   const [projects, setProjects] = useState<Project[]>(initialProjects);
-  const [nextCursor, setNextCursor] = useState<string | null>(initialNextCursor);
+  const [nextCursor, setNextCursor] = useState<string | null>(
+    initialNextCursor
+  );
   const [loading, setLoading] = useState(initialProjects.length === 0);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(initialError);
@@ -122,7 +132,7 @@ export function useProjectFilters({
           categories.map((category) => ({
             value: category.name,
             label: category.display_name,
-          })),
+          }))
         );
       } catch (error) {
         console.error("Failed to fetch categories for filters:", error);
@@ -159,10 +169,16 @@ export function useProjectFilters({
           selectedTrending,
           selectedFilter,
           null,
-          initialAuthor,
+          initialAuthor
         );
 
-        if (!isCurrentProjectRequest(isActive, latestRequestIdRef.current, requestId)) {
+        if (
+          !isCurrentProjectRequest(
+            isActive,
+            latestRequestIdRef.current,
+            requestId
+          )
+        ) {
           return;
         }
 
@@ -170,14 +186,26 @@ export function useProjectFilters({
         setNextCursor(page.nextCursor);
         setError(null);
       } catch (error) {
-        if (!isCurrentProjectRequest(isActive, latestRequestIdRef.current, requestId)) {
+        if (
+          !isCurrentProjectRequest(
+            isActive,
+            latestRequestIdRef.current,
+            requestId
+          )
+        ) {
           return;
         }
 
         console.error("Error fetching projects:", error);
         setError("Could not load projects");
       } finally {
-        if (isCurrentProjectRequest(isActive, latestRequestIdRef.current, requestId)) {
+        if (
+          isCurrentProjectRequest(
+            isActive,
+            latestRequestIdRef.current,
+            requestId
+          )
+        ) {
           setLoading(false);
         }
       }
@@ -188,7 +216,14 @@ export function useProjectFilters({
     return () => {
       isActive = false;
     };
-  }, [authReady, initialAuthor, initialFilter, initialSort, selectedTrending, selectedFilter]);
+  }, [
+    authReady,
+    initialAuthor,
+    initialFilter,
+    initialSort,
+    selectedTrending,
+    selectedFilter,
+  ]);
 
   // Browser back/forward updates the loader search, which replaces this page.
   useEffect(() => {
@@ -197,10 +232,18 @@ export function useProjectFilters({
     setProjects(initialProjects);
     setNextCursor(initialNextCursor);
     setError(initialError);
-  }, [initialError, initialFilter, initialNextCursor, initialProjects, initialSort]);
+  }, [
+    initialError,
+    initialFilter,
+    initialNextCursor,
+    initialProjects,
+    initialSort,
+  ]);
 
   const loadMore = () => {
-    if (!nextCursor || loading || loadingMore) return;
+    if (!nextCursor || loading || loadingMore) {
+      return;
+    }
 
     const requestId = latestRequestIdRef.current;
     const cursor = nextCursor;
@@ -210,12 +253,16 @@ export function useProjectFilters({
 
     void loadFilteredProjects(sortBy, filter, cursor, initialAuthor)
       .then((page) => {
-        if (latestRequestIdRef.current !== requestId) return;
+        if (latestRequestIdRef.current !== requestId) {
+          return;
+        }
         setProjects((current) => [...current, ...page.projects]);
         setNextCursor(page.nextCursor);
       })
       .catch((error: unknown) => {
-        if (latestRequestIdRef.current !== requestId) return;
+        if (latestRequestIdRef.current !== requestId) {
+          return;
+        }
         console.error("Error fetching more projects:", error);
         setError("Could not load more projects");
       })

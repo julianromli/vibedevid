@@ -8,23 +8,35 @@ export interface Step {
 }
 
 interface StepperProps {
-  steps: Step[];
   currentStep: number;
-  /** Called with the index of a completed step the user picked. */
-  onSelect: (index: number) => void;
   /** True while submitting: nothing can change step. */
   locked?: boolean;
+  /** Called with the index of a completed step the user picked. */
+  onSelect: (index: number) => void;
+  steps: Step[];
 }
 
-export function Stepper({ steps, currentStep, onSelect, locked = false }: StepperProps) {
+export function Stepper({
+  steps,
+  currentStep,
+  onSelect,
+  locked = false,
+}: StepperProps) {
   const { t } = useTranslation("projectSubmit");
   const total = steps.length;
   const current = steps[currentStep];
 
   return (
     <nav aria-label={t("steps.navLabel")} className="w-full">
-      <p className="mb-3 text-sm font-medium text-muted-foreground sm:hidden" aria-hidden="true">
-        {t("steps.mobileLabel", { n: currentStep + 1, total, name: current?.title ?? "" })}
+      <p
+        aria-hidden="true"
+        className="text-muted-foreground mb-3 text-sm font-medium sm:hidden"
+      >
+        {t("steps.mobileLabel", {
+          n: currentStep + 1,
+          total,
+          name: current?.title ?? "",
+        })}
       </p>
       <ol className="flex w-full items-center">
         {steps.map((step, index) => {
@@ -35,7 +47,12 @@ export function Stepper({ steps, currentStep, onSelect, locked = false }: Steppe
             : isCompleted
               ? t("steps.completed")
               : t("steps.notStarted");
-          const srLabel = t("steps.srLabel", { n: index + 1, total, name: step.title, state });
+          const srLabel = t("steps.srLabel", {
+            n: index + 1,
+            total,
+            name: step.title,
+            state,
+          });
           const circle = (
             <span
               aria-hidden="true"
@@ -43,7 +60,8 @@ export function Stepper({ steps, currentStep, onSelect, locked = false }: Steppe
                 "flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold transition-colors duration-150 ease-out motion-reduce:transition-none",
                 isCompleted && "bg-primary/15 text-foreground",
                 isCurrent && "bg-primary text-primary-foreground",
-                !isCompleted && !isCurrent && "border bg-background text-muted-foreground",
+                !(isCompleted || isCurrent) &&
+                  "bg-background text-muted-foreground border"
               )}
             >
               {isCompleted ? <Check className="size-4" /> : index + 1}
@@ -54,7 +72,9 @@ export function Stepper({ steps, currentStep, onSelect, locked = false }: Steppe
               aria-hidden="true"
               className={cn(
                 "hidden text-sm sm:block",
-                isCurrent ? "font-medium text-foreground" : "text-muted-foreground",
+                isCurrent
+                  ? "text-foreground font-medium"
+                  : "text-muted-foreground"
               )}
             >
               {step.title}
@@ -63,16 +83,16 @@ export function Stepper({ steps, currentStep, onSelect, locked = false }: Steppe
 
           return (
             <li
-              key={step.id}
               aria-current={isCurrent ? "step" : undefined}
               className={cn("flex items-center", index < total - 1 && "flex-1")}
+              key={step.id}
             >
               {isCompleted ? (
                 <button
-                  type="button"
-                  onClick={() => onSelect(index)}
+                  className="hover:bg-muted focus-visible:ring-primary focus-visible:ring-offset-background flex min-h-11 min-w-11 flex-col items-center justify-center gap-1.5 rounded-lg px-2 transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed"
                   disabled={locked}
-                  className="flex min-h-11 min-w-11 flex-col items-center justify-center gap-1.5 rounded-lg px-2 transition-colors duration-150 ease-out hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed"
+                  onClick={() => onSelect(index)}
+                  type="button"
                 >
                   {circle}
                   {label}
@@ -88,12 +108,12 @@ export function Stepper({ steps, currentStep, onSelect, locked = false }: Steppe
               {index < total - 1 && (
                 <span
                   aria-hidden="true"
-                  className="relative mx-2 h-0.5 flex-1 overflow-hidden rounded-full bg-border sm:mb-6"
+                  className="bg-border relative mx-2 h-0.5 flex-1 overflow-hidden rounded-full sm:mb-6"
                 >
                   <span
                     className={cn(
-                      "absolute inset-0 origin-left bg-primary transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
-                      isCompleted ? "scale-x-100" : "scale-x-0",
+                      "bg-primary absolute inset-0 origin-left transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
+                      isCompleted ? "scale-x-100" : "scale-x-0"
                     )}
                   />
                 </span>

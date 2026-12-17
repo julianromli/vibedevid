@@ -3,13 +3,18 @@
  * Support: watch, youtu.be, shorts, embed, dll
  */
 export function extractYouTubeVideoId(url: string): string | null {
-  if (!url) return null;
+  if (!url) {
+    return null;
+  }
 
   try {
     const urlObj = new URL(url.trim());
 
     // Standard watch URL: https://www.youtube.com/watch?v=VIDEO_ID
-    if (urlObj.hostname.includes("youtube.com") && urlObj.pathname === "/watch") {
+    if (
+      urlObj.hostname.includes("youtube.com") &&
+      urlObj.pathname === "/watch"
+    ) {
       return urlObj.searchParams.get("v");
     }
 
@@ -19,17 +24,26 @@ export function extractYouTubeVideoId(url: string): string | null {
     }
 
     // Shorts: https://www.youtube.com/shorts/VIDEO_ID
-    if (urlObj.hostname.includes("youtube.com") && urlObj.pathname.startsWith("/shorts/")) {
+    if (
+      urlObj.hostname.includes("youtube.com") &&
+      urlObj.pathname.startsWith("/shorts/")
+    ) {
       return urlObj.pathname.split("/shorts/")[1];
     }
 
     // Embed: https://www.youtube.com/embed/VIDEO_ID
-    if (urlObj.hostname.includes("youtube.com") && urlObj.pathname.startsWith("/embed/")) {
+    if (
+      urlObj.hostname.includes("youtube.com") &&
+      urlObj.pathname.startsWith("/embed/")
+    ) {
       return urlObj.pathname.split("/embed/")[1];
     }
 
     // Live URL: https://www.youtube.com/live/VIDEO_ID
-    if (urlObj.hostname.includes("youtube.com") && urlObj.pathname.startsWith("/live/")) {
+    if (
+      urlObj.hostname.includes("youtube.com") &&
+      urlObj.pathname.startsWith("/live/")
+    ) {
       return urlObj.pathname.split("/live/")[1];
     }
 
@@ -43,7 +57,9 @@ export function extractYouTubeVideoId(url: string): string | null {
 
     for (const pattern of regexPatterns) {
       const match = url.match(pattern);
-      if (match) return match[1];
+      if (match) {
+        return match[1];
+      }
     }
 
     return null;
@@ -94,11 +110,13 @@ export function extractJsonFromHtml(html: string, key: string): any | null {
  * Format number untuk views count (1.2M, 45K, etc)
  */
 export function formatViewCount(views: number): string {
-  if (views >= 1000000000) {
-    return (views / 1000000000).toFixed(1) + "B";
-  } else if (views >= 1000000) {
-    return (views / 1000000).toFixed(1) + "M";
-  } else if (views >= 1000) {
+  if (views >= 1_000_000_000) {
+    return (views / 1_000_000_000).toFixed(1) + "B";
+  }
+  if (views >= 1_000_000) {
+    return (views / 1_000_000).toFixed(1) + "M";
+  }
+  if (views >= 1000) {
     return (views / 1000).toFixed(1) + "K";
   }
   return views.toString();
@@ -110,17 +128,18 @@ export function formatViewCount(views: number): string {
 export function parseDuration(duration: string): string {
   try {
     const match = duration.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
-    if (!match) return "0:00";
+    if (!match) {
+      return "0:00";
+    }
 
-    const hours = parseInt(match[1] || "0");
-    const minutes = parseInt(match[2] || "0");
-    const seconds = parseInt(match[3] || "0");
+    const hours = Number.parseInt(match[1] || "0");
+    const minutes = Number.parseInt(match[2] || "0");
+    const seconds = Number.parseInt(match[3] || "0");
 
     if (hours > 0) {
       return `${hours}:${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
-    } else {
-      return `${minutes}:${seconds.toString().padStart(2, "0")}`;
     }
+    return `${minutes}:${seconds.toString().padStart(2, "0")}`;
   } catch {
     return "0:00";
   }
@@ -129,13 +148,17 @@ export function parseDuration(duration: string): string {
 /**
  * Clean dan truncate description untuk preview
  */
-export function cleanDescription(description: string, maxLength: number = 200): string {
-  if (!description) return "";
+export function cleanDescription(description: string, maxLength = 200): string {
+  if (!description) {
+    return "";
+  }
 
   // Remove excessive whitespace dan newlines
   const cleaned = description.replace(/\s+/g, " ").replace(/\n+/g, " ").trim();
 
-  if (cleaned.length <= maxLength) return cleaned;
+  if (cleaned.length <= maxLength) {
+    return cleaned;
+  }
 
   // Truncate at word boundary
   const truncated = cleaned.substring(0, maxLength);

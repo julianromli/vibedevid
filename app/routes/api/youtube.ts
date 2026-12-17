@@ -7,42 +7,45 @@ import {
 } from "@/lib/youtube-utils";
 
 interface YouTubeOEmbedResponse {
-  title: string;
   author_name: string;
   author_url: string;
-  type: string;
   height: number;
-  width: number;
-  version: string;
+  html: string;
   provider_name: string;
   provider_url: string;
   thumbnail_height: number;
-  thumbnail_width: number;
   thumbnail_url: string;
-  html: string;
+  thumbnail_width: number;
+  title: string;
+  type: string;
+  version: string;
+  width: number;
 }
 
 interface VideoMetadata {
-  title: string;
-  description: string;
-  thumbnail: string;
-  views: number;
-  publishedAt: string;
   channelTitle: string;
-  videoId: string;
+  description: string;
+  publishedAt: string;
+  thumbnail: string;
+  title: string;
   url: string;
+  videoId: string;
+  views: number;
 }
 
 async function fetchYouTubeMetadata(url: string): Promise<Response> {
   if (!url) {
-    return Response.json({ error: "URL YouTube diperlukan cuy!" }, { status: 400 });
+    return Response.json(
+      { error: "URL YouTube diperlukan cuy!" },
+      { status: 400 }
+    );
   }
 
   const videoId = extractYouTubeVideoId(url);
-  if (!videoId || !isValidVideoId(videoId)) {
+  if (!(videoId && isValidVideoId(videoId))) {
     return Response.json(
       { error: "URL YouTube tidak valid. Pastiin format yang benar ya!" },
-      { status: 400 },
+      { status: 400 }
     );
   }
 
@@ -59,9 +62,10 @@ async function fetchYouTubeMetadata(url: string): Promise<Response> {
   } catch {
     return Response.json(
       {
-        error: "Video tidak dapat diakses. Mungkin private atau tidak tersedia.",
+        error:
+          "Video tidak dapat diakses. Mungkin private atau tidak tersedia.",
       },
-      { status: 404 },
+      { status: 404 }
     );
   }
 
@@ -74,7 +78,8 @@ async function fetchYouTubeMetadata(url: string): Promise<Response> {
       headers: {
         "User-Agent":
           "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+        Accept:
+          "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
         "Accept-Language": "en-US,en;q=0.5",
         "Accept-Encoding": "gzip, deflate, br",
         DNT: "1",
@@ -107,7 +112,7 @@ async function fetchYouTubeMetadata(url: string): Promise<Response> {
             views = parsedViews;
             viewsFound = true;
             console.log(
-              `[YouTube Debug] Views found using pattern: ${pattern.source}, value: ${views}`,
+              `[YouTube Debug] Views found using pattern: ${pattern.source}, value: ${views}`
             );
             break;
           }
@@ -116,12 +121,12 @@ async function fetchYouTubeMetadata(url: string): Promise<Response> {
 
       if (!viewsFound) {
         console.warn(
-          `[YouTube Debug] No views found for video ${videoId}. HTML length: ${html.length}`,
+          `[YouTube Debug] No views found for video ${videoId}. HTML length: ${html.length}`
         );
         viewPatterns.slice(0, 3).forEach((pattern, i) => {
           const match = html.match(pattern);
           console.log(
-            `[YouTube Debug] Pattern ${i + 1}: ${pattern.source} - Match: ${match ? match[1] : "none"}`,
+            `[YouTube Debug] Pattern ${i + 1}: ${pattern.source} - Match: ${match ? match[1] : "none"}`
           );
         });
       }
@@ -144,34 +149,40 @@ async function fetchYouTubeMetadata(url: string): Promise<Response> {
           publishedAt = match[1];
           publishFound = true;
           console.log(
-            `[YouTube Debug] Publish date found using pattern: ${pattern.source}, value: ${publishedAt}`,
+            `[YouTube Debug] Publish date found using pattern: ${pattern.source}, value: ${publishedAt}`
           );
           break;
         }
       }
 
       if (!publishFound) {
-        console.warn(`[YouTube Debug] No publish date found for video ${videoId}`);
+        console.warn(
+          `[YouTube Debug] No publish date found for video ${videoId}`
+        );
         publishPatterns.slice(0, 3).forEach((pattern, i) => {
           const match = html.match(pattern);
           console.log(
-            `[YouTube Debug] Publish pattern ${i + 1}: ${pattern.source} - Match: ${match ? match[1] : "none"}`,
+            `[YouTube Debug] Publish pattern ${i + 1}: ${pattern.source} - Match: ${match ? match[1] : "none"}`
           );
         });
       }
 
-      const descriptionMatch = html.match(/"description":{"simpleText":"([^"]+)"}/);
+      const descriptionMatch = html.match(
+        /"description":{"simpleText":"([^"]+)"}/
+      );
       if (descriptionMatch) {
         description = descriptionMatch[1]
           .replace(/\\n/g, "\n")
           .replace(/\\"/g, '"')
           .replace(/\\u([0-9a-fA-F]{4})/g, (_match, code) =>
-            String.fromCharCode(Number.parseInt(code, 16)),
+            String.fromCharCode(Number.parseInt(code, 16))
           );
       }
 
       if (!description) {
-        const metaDescMatch = html.match(/<meta name="description" content="([^"]+)"/);
+        const metaDescMatch = html.match(
+          /<meta name="description" content="([^"]+)"/
+        );
         if (metaDescMatch) {
           description = metaDescMatch[1];
         }
@@ -183,7 +194,10 @@ async function fetchYouTubeMetadata(url: string): Promise<Response> {
 
   const videoData: VideoMetadata = {
     title: oembedData.title,
-    description: cleanDescription(description || `Video by ${oembedData.author_name}`, 300),
+    description: cleanDescription(
+      description || `Video by ${oembedData.author_name}`,
+      300
+    ),
     thumbnail: oembedData.thumbnail_url.replace("hqdefault", "maxresdefault"),
     views,
     publishedAt: publishedAt || "Date not available",
@@ -205,8 +219,11 @@ export const Route = createFileRoute("/api/youtube")({
         } catch (error) {
           console.error("YouTube API Error:", error);
           return Response.json(
-            { error: "Terjadi error saat mengambil data video. Coba lagi ya cuy!" },
-            { status: 500 },
+            {
+              error:
+                "Terjadi error saat mengambil data video. Coba lagi ya cuy!",
+            },
+            { status: 500 }
           );
         }
       },
@@ -221,7 +238,7 @@ export const Route = createFileRoute("/api/youtube")({
               error:
                 'Parameter "url" diperlukan. Contoh: /api/youtube?url=https://youtube.com/watch?v=VIDEO_ID',
             },
-            { status: 400 },
+            { status: 400 }
           );
         }
 
@@ -230,8 +247,11 @@ export const Route = createFileRoute("/api/youtube")({
         } catch (error) {
           console.error("YouTube API Error:", error);
           return Response.json(
-            { error: "Terjadi error saat mengambil data video. Coba lagi ya cuy!" },
-            { status: 500 },
+            {
+              error:
+                "Terjadi error saat mengambil data video. Coba lagi ya cuy!",
+            },
+            { status: 500 }
           );
         }
       },

@@ -4,9 +4,7 @@ import { resolveAdminUser } from "@/lib/auth/admin-gate";
 import { NOINDEX_META } from "@/lib/seo/site-url";
 
 export const Route = createFileRoute("/_admin")({
-  beforeLoad: async () => {
-    return resolveAdminUser();
-  },
+  beforeLoad: async () => resolveAdminUser(),
   head: () => ({
     meta: [NOINDEX_META],
   }),

@@ -40,7 +40,9 @@ const FORMATS = [
 
 /** Return true when `out` is missing or older than `src`. */
 async function needsRebuild(src, out) {
-  if (!existsSync(out)) return true;
+  if (!existsSync(out)) {
+    return true;
+  }
   const [s, o] = await Promise.all([stat(src), stat(out)]);
   return s.mtimeMs > o.mtimeMs;
 }
@@ -75,7 +77,10 @@ async function processTarget(target) {
         continue;
       }
 
-      const pipeline = sharp(input).resize({ width: targetWidth, withoutEnlargement: true });
+      const pipeline = sharp(input).resize({
+        width: targetWidth,
+        withoutEnlargement: true,
+      });
       const buffer =
         format.ext === "avif"
           ? await pipeline.avif(format.options).toBuffer()
@@ -112,16 +117,21 @@ async function main() {
   const manifest = TARGETS.map((t) => ({
     file: t.file,
     widths: t.widths,
-    variants: t.widths.flatMap((w) => FORMATS.map((f) => variantName(t.file, w, f.ext))),
+    variants: t.widths.flatMap((w) =>
+      FORMATS.map((f) => variantName(t.file, w, f.ext))
+    ),
   }));
   const manifestJson = JSON.stringify(manifest, null, 2);
   const manifestPath = join(OUT_DIR, "manifest.json");
-  const manifestHash = createHash("sha1").update(manifestJson).digest("hex").slice(0, 8);
+  const manifestHash = createHash("sha1")
+    .update(manifestJson)
+    .digest("hex")
+    .slice(0, 8);
   await writeFile(manifestPath, manifestJson);
 
   console.log(
     `[optimize-images] built ${built}, skipped ${skipped}, ` +
-      `${(totalBytes / 1024).toFixed(0)}KB written (manifest ${manifestHash})`,
+      `${(totalBytes / 1024).toFixed(0)}KB written (manifest ${manifestHash})`
   );
 }
 

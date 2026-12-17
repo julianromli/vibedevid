@@ -14,9 +14,13 @@ const EXEMPT_PREFIXES = [
 ];
 
 function startsWithSegment(pathname: string, prefix: string): boolean {
-  if (prefix.endsWith("/")) return pathname.startsWith(prefix);
+  if (prefix.endsWith("/")) {
+    return pathname.startsWith(prefix);
+  }
   return (
-    pathname === prefix || pathname.startsWith(`${prefix}/`) || pathname.startsWith(`${prefix}?`)
+    pathname === prefix ||
+    pathname.startsWith(`${prefix}/`) ||
+    pathname.startsWith(`${prefix}?`)
   );
 }
 
@@ -25,7 +29,9 @@ export function isOnboardingExemptPath(pathname: string): boolean {
 }
 
 function withRedirectTo(path: string, target: string): string {
-  if (target === "/") return path;
+  if (target === "/") {
+    return path;
+  }
   return `${path}?redirectTo=${encodeURIComponent(target)}`;
 }
 
@@ -43,17 +49,29 @@ export function resolveOnboardingRedirect(input: {
   usernameClaimed: boolean;
 }): string | null {
   const method = input.method.toUpperCase();
-  if (method !== "GET" && method !== "HEAD") return null;
+  if (method !== "GET" && method !== "HEAD") {
+    return null;
+  }
 
   if (startsWithSegment(input.pathname, ONBOARDING_PATH)) {
     // After sign-in the gate sends a new user back here, so no redirectTo is needed.
-    if (!input.hasSession) return AUTH_PATH;
-    if (!input.usernameClaimed) return null;
-    return getSafeRedirectPath(new URLSearchParams(input.search).get("redirectTo"));
+    if (!input.hasSession) {
+      return AUTH_PATH;
+    }
+    if (!input.usernameClaimed) {
+      return null;
+    }
+    return getSafeRedirectPath(
+      new URLSearchParams(input.search).get("redirectTo")
+    );
   }
 
-  if (!input.hasSession || input.usernameClaimed) return null;
-  if (isOnboardingExemptPath(input.pathname)) return null;
+  if (!input.hasSession || input.usernameClaimed) {
+    return null;
+  }
+  if (isOnboardingExemptPath(input.pathname)) {
+    return null;
+  }
 
   return withRedirectTo(ONBOARDING_PATH, `${input.pathname}${input.search}`);
 }

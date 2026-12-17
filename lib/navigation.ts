@@ -1,13 +1,13 @@
-import { useMemo } from "react";
 import {
   Link,
   notFound,
   redirect,
   useLocation,
   useNavigate,
-  useRouter as useTanStackRouter,
   useSearch,
+  useRouter as useTanStackRouter,
 } from "@tanstack/react-router";
+import { useMemo } from "react";
 
 export { Link, notFound, redirect, useLocation, useNavigate, useSearch };
 
@@ -22,7 +22,7 @@ export function useRouter() {
       replace: (href: string) => router.navigate({ to: href, replace: true }),
       back: () => router.history.back(),
     }),
-    [router],
+    [router]
   );
 }
 /** Compat helper mirroring Next.js useSearchParams via TanStack location search. */

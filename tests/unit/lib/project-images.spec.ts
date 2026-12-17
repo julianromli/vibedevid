@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
+import type { KnownProjectUpload } from "@/lib/project-images";
 import {
   alignProjectImages,
   INVALID_PROJECT_IMAGE_MESSAGE,
   imageKeyForUrl,
   isAllowedProjectImageUrl,
-  type KnownProjectUpload,
 } from "@/lib/project-images";
 
 const OWNER = "user-1";
@@ -13,7 +13,9 @@ const OWN_KEY = "own-key";
 const VICTIM_URL = "https://utfs.io/f/victim-shot";
 const VICTIM_KEY = "victim-key";
 
-function upload(overrides: Partial<KnownProjectUpload> = {}): KnownProjectUpload {
+function upload(
+  overrides: Partial<KnownProjectUpload> = {}
+): KnownProjectUpload {
   return {
     key: OWN_KEY,
     url: OWN_URL,
@@ -27,13 +29,19 @@ describe("isAllowedProjectImageUrl", () => {
   it("allows UploadThing and GitHub preview URLs", () => {
     expect(isAllowedProjectImageUrl("https://utfs.io/f/abc")).toBe(true);
     expect(isAllowedProjectImageUrl("https://app.ufs.sh/f/abc")).toBe(true);
-    expect(isAllowedProjectImageUrl("https://opengraph.githubassets.com/1/acme/app")).toBe(true);
+    expect(
+      isAllowedProjectImageUrl("https://opengraph.githubassets.com/1/acme/app")
+    ).toBe(true);
   });
 
   it("rejects other hosts, insecure URLs, and credentials", () => {
-    expect(isAllowedProjectImageUrl("https://img.example.com/1.png")).toBe(false);
+    expect(isAllowedProjectImageUrl("https://img.example.com/1.png")).toBe(
+      false
+    );
     expect(isAllowedProjectImageUrl("http://utfs.io/f/abc")).toBe(false);
-    expect(isAllowedProjectImageUrl("https://user:pass@utfs.io/f/abc")).toBe(false);
+    expect(isAllowedProjectImageUrl("https://user:pass@utfs.io/f/abc")).toBe(
+      false
+    );
     expect(isAllowedProjectImageUrl("javascript:alert(1)")).toBe(false);
   });
 });
@@ -52,7 +60,11 @@ describe("alignProjectImages", () => {
       existingKeys: [],
     });
 
-    expect(result).toEqual({ ok: true, imageUrls: [ledgerUrl], imageKeys: [OWN_KEY] });
+    expect(result).toEqual({
+      ok: true,
+      imageUrls: [ledgerUrl],
+      imageKeys: [OWN_KEY],
+    });
   });
 
   it("does not match by key on a host that is not UploadThing", () => {
@@ -80,7 +92,11 @@ describe("alignProjectImages", () => {
       existingKeys: [],
     });
 
-    expect(result).toEqual({ ok: true, imageUrls: [OWN_URL], imageKeys: [OWN_KEY] });
+    expect(result).toEqual({
+      ok: true,
+      imageUrls: [OWN_URL],
+      imageKeys: [OWN_KEY],
+    });
   });
 
   it("rejects another user's key even when the caller knows the URL", () => {
@@ -109,7 +125,9 @@ describe("alignProjectImages", () => {
     });
 
     expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    if (!result.ok) {
+      return;
+    }
     expect(result.imageKeys).toEqual([OWN_KEY]);
   });
 
@@ -183,7 +201,11 @@ describe("screenshot keys follow their URL, not the array index", () => {
       existingKeys: ["key-a", "key-b"],
     });
 
-    expect(result).toEqual({ ok: true, imageUrls: [preview, urlB], imageKeys: ["key-b"] });
+    expect(result).toEqual({
+      ok: true,
+      imageUrls: [preview, urlB],
+      imageKeys: ["key-b"],
+    });
   });
 
   it("stores one UploadThing file once even when two host aliases are submitted", () => {
@@ -198,6 +220,10 @@ describe("screenshot keys follow their URL, not the array index", () => {
       existingKeys: [],
     });
 
-    expect(result).toEqual({ ok: true, imageUrls: [ledgerUrl], imageKeys: [OWN_KEY] });
+    expect(result).toEqual({
+      ok: true,
+      imageUrls: [ledgerUrl],
+      imageKeys: [OWN_KEY],
+    });
   });
 });

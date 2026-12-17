@@ -1,10 +1,14 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
-const requestState = vi.hoisted(() => ({ current: undefined as Request | undefined }));
+const requestState = vi.hoisted(() => ({
+  current: undefined as Request | undefined,
+}));
 
 vi.mock("@tanstack/react-start/server", () => ({
   getRequest: () => {
-    if (!requestState.current) throw new Error("No StartEvent found in AsyncLocalStorage");
+    if (!requestState.current) {
+      throw new Error("No StartEvent found in AsyncLocalStorage");
+    }
     return requestState.current;
   },
 }));
@@ -12,7 +16,9 @@ vi.mock("@tanstack/react-start/server", () => ({
 const getDb = vi.fn(() => ({}));
 vi.mock("@/lib/db", () => ({ getDb }));
 vi.mock("better-auth", () => ({ betterAuth: vi.fn(() => ({ api: {} })) }));
-vi.mock("better-auth/adapters/drizzle", () => ({ drizzleAdapter: vi.fn(() => ({})) }));
+vi.mock("better-auth/adapters/drizzle", () => ({
+  drizzleAdapter: vi.fn(() => ({})),
+}));
 
 const { getAuth } = await import("@/lib/auth/server");
 

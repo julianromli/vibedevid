@@ -17,9 +17,9 @@
  * Comment author information
  */
 export interface CommentAuthor {
-  id: string;
-  displayName: string;
   avatarUrl: string | null;
+  displayName: string;
+  id: string;
   role: number | null;
 }
 
@@ -27,10 +27,10 @@ export interface CommentAuthor {
  * Unified Comment type for display
  */
 export interface Comment {
-  id: string;
+  author: CommentAuthor | null;
   content: string;
   createdAt: string;
-  author: CommentAuthor | null;
+  id: string;
   isGuest: boolean;
 }
 
@@ -43,31 +43,31 @@ export type CommentEntityType = "post" | "project";
  * Props for unified CommentSection component
  */
 export interface CommentSectionProps {
-  /** Entity type: 'post' for blog, 'project' for projects */
-  entityType: CommentEntityType;
-  /** Entity ID (post_id or project_id) */
-  entityId: string;
-  /** Pre-fetched comments from server */
-  initialComments: Comment[];
-  /** Whether user is logged in */
-  isLoggedIn: boolean;
+  /** Allow guest comments (default: false) */
+  allowGuest?: boolean;
   /** Current user info (optional) */
   currentUser?: {
     id: string;
     name: string;
     avatar?: string;
   } | null;
-  /** Allow guest comments (default: false) */
-  allowGuest?: boolean;
+  /** Entity ID (post_id or project_id) */
+  entityId: string;
+  /** Entity type: 'post' for blog, 'project' for projects */
+  entityType: CommentEntityType;
+  /** Pre-fetched comments from server */
+  initialComments: Comment[];
+  /** Whether user is logged in */
+  isLoggedIn: boolean;
 }
 
 /**
  * Input for creating a comment
  */
 export interface CreateCommentInput {
-  entityType: CommentEntityType;
-  entityId: string;
   content: string;
+  entityId: string;
+  entityType: CommentEntityType;
   guestName?: string;
 }
 
@@ -75,8 +75,8 @@ export interface CreateCommentInput {
  * Result from comment operations
  */
 export interface CommentResult {
-  success: boolean;
   error?: string;
+  success: boolean;
 }
 
 /**

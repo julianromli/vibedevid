@@ -9,6 +9,8 @@ import type { User } from "@/types/homepage";
  * without an extra client fetch.
  */
 export function useCurrentUser(): User | null {
-  const context = useRouteContext({ from: "__root__" }) as { currentUser?: User | null };
+  const context = useRouteContext({ from: "__root__" }) as {
+    currentUser?: User | null;
+  };
   return context.currentUser ?? null;
 }

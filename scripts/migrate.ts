@@ -17,7 +17,9 @@ import postgres from "postgres";
 
 function getConnectionUrl(): string {
   const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
-  if (!url) throw new Error("Set DATABASE_URL_UNPOOLED or DATABASE_URL");
+  if (!url) {
+    throw new Error("Set DATABASE_URL_UNPOOLED or DATABASE_URL");
+  }
   return url;
 }
 
@@ -28,7 +30,9 @@ async function applySchema(dryRun: boolean) {
     .sort();
 
   if (dryRun) {
-    for (const file of files) console.log(`[dry-run] Would apply ${file}`);
+    for (const file of files) {
+      console.log(`[dry-run] Would apply ${file}`);
+    }
     return;
   }
 

@@ -1,46 +1,53 @@
+import { and, count, desc, eq, ilike, inArray, isNull, or } from "drizzle-orm";
+import { requireAdmin } from "@/lib/auth/permissions";
 import { getDb } from "@/lib/db";
 import { containsPattern } from "@/lib/db/like-pattern";
-import { users, projects, posts, comments, likes, authUser } from "@/lib/db/schema";
 import { toUserProfile } from "@/lib/db/mappers";
+import {
+  authUser,
+  comments,
+  likes,
+  posts,
+  projects,
+  users,
+} from "@/lib/db/schema";
 import { requireUser } from "@/lib/server/auth";
-import { requireAdmin } from "@/lib/auth/permissions";
 import { ROLES } from "./schemas";
-import { eq, and, or, ilike, desc, count, inArray, isNull } from "drizzle-orm";
 
 const DEFAULT_PAGE_SIZE = 20;
 
 export interface AdminUser {
-  id: string;
-  username: string;
+  avatar_url: string | null;
+  bio: string | null;
   display_name: string;
   email: string;
-  bio: string | null;
-  avatar_url: string | null;
-  location: string | null;
-  website: string | null;
   github_url: string | null;
-  twitter_url: string | null;
-  role: number;
-  joined_at: string;
-  updated_at: string;
+  id: string;
   is_suspended: boolean;
+  joined_at: string;
+  location: string | null;
+  role: number;
   stats: {
     projects_count: number;
     posts_count: number;
     comments_count: number;
     likes_received: number;
   };
+  twitter_url: string | null;
+  updated_at: string;
+  username: string;
+  website: string | null;
 }
 
 export interface GetAllUsersResult {
-  users: AdminUser[];
-  totalCount: number;
   error?: string;
+  totalCount: number;
+  users: AdminUser[];
 }
 
 export interface UserFilters {
-  search?: string;
   role?: "all" | "admin" | "moderator" | "user";
+  search?: string;
   status?: "all" | "active" | "suspended";
 }
 
@@ -52,8 +59,8 @@ async function checkAdminAccess() {
 
 export async function getAllUsers(
   filters: UserFilters = {},
-  page: number = 1,
-  pageSize: number = DEFAULT_PAGE_SIZE,
+  page = 1,
+  pageSize: number = DEFAULT_PAGE_SIZE
 ): Promise<GetAllUsersResult> {
   try {
     await checkAdminAccess();
@@ -73,12 +80,16 @@ export async function getAllUsers(
     if (filters.status === "suspended") {
       conditions.push(eq(users.isSuspended, true));
     } else if (filters.status === "active") {
-      conditions.push(or(eq(users.isSuspended, false), isNull(users.isSuspended)));
+      conditions.push(
+        or(eq(users.isSuspended, false), isNull(users.isSuspended))
+      );
     }
 
     if (filters.search) {
       const pattern = containsPattern(filters.search);
-      conditions.push(or(ilike(users.username, pattern), ilike(users.displayName, pattern)));
+      conditions.push(
+        or(ilike(users.username, pattern), ilike(users.displayName, pattern))
+      );
     }
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
@@ -97,35 +108,39 @@ export async function getAllUsers(
 
     const userIds = userRows.map((u) => u.id);
 
-    const [projectRows, postRows, commentRows, likeRows, authRows] = await Promise.all([
-      userIds.length > 0
-        ? db
-            .select({ authorId: projects.authorId })
-            .from(projects)
-            .where(inArray(projects.authorId, userIds))
-        : Promise.resolve([]),
-      userIds.length > 0
-        ? db
-            .select({ authorId: posts.authorId })
-            .from(posts)
-            .where(inArray(posts.authorId, userIds))
-        : Promise.resolve([]),
-      userIds.length > 0
-        ? db
-            .select({ userId: comments.userId })
-            .from(comments)
-            .where(inArray(comments.userId, userIds))
-        : Promise.resolve([]),
-      userIds.length > 0
-        ? db.select({ userId: likes.userId }).from(likes).where(inArray(likes.userId, userIds))
-        : Promise.resolve([]),
-      userIds.length > 0
-        ? db
-            .select({ id: authUser.id, email: authUser.email })
-            .from(authUser)
-            .where(inArray(authUser.id, userIds))
-        : Promise.resolve([]),
-    ]);
+    const [projectRows, postRows, commentRows, likeRows, authRows] =
+      await Promise.all([
+        userIds.length > 0
+          ? db
+              .select({ authorId: projects.authorId })
+              .from(projects)
+              .where(inArray(projects.authorId, userIds))
+          : Promise.resolve([]),
+        userIds.length > 0
+          ? db
+              .select({ authorId: posts.authorId })
+              .from(posts)
+              .where(inArray(posts.authorId, userIds))
+          : Promise.resolve([]),
+        userIds.length > 0
+          ? db
+              .select({ userId: comments.userId })
+              .from(comments)
+              .where(inArray(comments.userId, userIds))
+          : Promise.resolve([]),
+        userIds.length > 0
+          ? db
+              .select({ userId: likes.userId })
+              .from(likes)
+              .where(inArray(likes.userId, userIds))
+          : Promise.resolve([]),
+        userIds.length > 0
+          ? db
+              .select({ id: authUser.id, email: authUser.email })
+              .from(authUser)
+              .where(inArray(authUser.id, userIds))
+          : Promise.resolve([]),
+      ]);
 
     const projectsCount: Record<string, number> = {};
     const postsCount: Record<string, number> = {};
@@ -133,7 +148,8 @@ export async function getAllUsers(
     const likesCount: Record<string, number> = {};
 
     projectRows.forEach((project) => {
-      projectsCount[project.authorId] = (projectsCount[project.authorId] || 0) + 1;
+      projectsCount[project.authorId] =
+        (projectsCount[project.authorId] || 0) + 1;
     });
 
     postRows.forEach((post) => {
@@ -142,7 +158,8 @@ export async function getAllUsers(
 
     commentRows.forEach((comment) => {
       if (comment.userId) {
-        commentsCount[comment.userId] = (commentsCount[comment.userId] || 0) + 1;
+        commentsCount[comment.userId] =
+          (commentsCount[comment.userId] || 0) + 1;
       }
     });
 
@@ -199,20 +216,24 @@ export async function getAllUsers(
 
 export async function updateUserRole(
   userId: string,
-  role: number,
+  role: number
 ): Promise<{ success: boolean; error?: string }> {
   try {
     await checkAdminAccess();
 
     const db = getDb();
-    await db.update(users).set({ role, updatedAt: new Date() }).where(eq(users.id, userId));
+    await db
+      .update(users)
+      .set({ role, updatedAt: new Date() })
+      .where(eq(users.id, userId));
 
     return { success: true };
   } catch (error) {
     console.error("Update user role error:", error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to update user role",
+      error:
+        error instanceof Error ? error.message : "Failed to update user role",
     };
   }
 }
@@ -220,7 +241,7 @@ export async function updateUserRole(
 export async function suspendUser(
   userId: string,
   suspended: boolean,
-  reason?: string,
+  reason?: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
     await checkAdminAccess();
@@ -241,7 +262,10 @@ export async function suspendUser(
     console.error("Suspend user error:", error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to update user suspension status",
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to update user suspension status",
     };
   }
 }
@@ -256,12 +280,25 @@ export async function getUserStats(userId: string): Promise<{
 
     const db = getDb();
 
-    const [projectsResult, postsResult, commentsResult, likesResult] = await Promise.all([
-      db.select({ value: count() }).from(projects).where(eq(projects.authorId, userId)),
-      db.select({ value: count() }).from(posts).where(eq(posts.authorId, userId)),
-      db.select({ value: count() }).from(comments).where(eq(comments.userId, userId)),
-      db.select({ value: count() }).from(likes).where(eq(likes.userId, userId)),
-    ]);
+    const [projectsResult, postsResult, commentsResult, likesResult] =
+      await Promise.all([
+        db
+          .select({ value: count() })
+          .from(projects)
+          .where(eq(projects.authorId, userId)),
+        db
+          .select({ value: count() })
+          .from(posts)
+          .where(eq(posts.authorId, userId)),
+        db
+          .select({ value: count() })
+          .from(comments)
+          .where(eq(comments.userId, userId)),
+        db
+          .select({ value: count() })
+          .from(likes)
+          .where(eq(likes.userId, userId)),
+      ]);
 
     return {
       success: true,
@@ -276,7 +313,8 @@ export async function getUserStats(userId: string): Promise<{
     console.error("Get user stats error:", error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to load user stats",
+      error:
+        error instanceof Error ? error.message : "Failed to load user stats",
     };
   }
 }

@@ -45,15 +45,15 @@ export const editProjectFn = createServerFn({ method: "POST" })
 
 export const deleteProjectFn = createServerFn({ method: "POST" })
   .validator(z.object({ projectSlug: z.string().min(1) }))
-  .handler(async ({ data }) => {
-    return deleteProjectAction(data.projectSlug);
-  });
+  .handler(async ({ data }) => deleteProjectAction(data.projectSlug));
 
-export const cleanupProjectProvisionalUploadFn = createServerFn({ method: "POST" })
+export const cleanupProjectProvisionalUploadFn = createServerFn({
+  method: "POST",
+})
   .validator(z.object({ imageKey: z.string().min(1) }))
-  .handler(async ({ data }) => {
-    return cleanupProjectProvisionalUploadAction(data.imageKey);
-  });
+  .handler(async ({ data }) =>
+    cleanupProjectProvisionalUploadAction(data.imageKey)
+  );
 
 /**
  * Fetch projects with sorting/filtering. Used by client-side filter UI, so it
@@ -66,9 +66,14 @@ export const fetchProjectsWithSortingFn = createServerFn({ method: "GET" })
       sortBy: z.enum(["trending", "top", "newest"]).default("newest"),
       category: z.string().optional(),
       authorUsername: z.string().min(1).max(32).optional(),
-      limit: z.number().int().positive().max(PROJECT_PAGE_SIZE).default(PROJECT_PAGE_SIZE),
+      limit: z
+        .number()
+        .int()
+        .positive()
+        .max(PROJECT_PAGE_SIZE)
+        .default(PROJECT_PAGE_SIZE),
       cursor: z.string().optional(),
-    }),
+    })
   )
   .handler(async ({ data }) => {
     try {
@@ -79,15 +84,28 @@ export const fetchProjectsWithSortingFn = createServerFn({ method: "GET" })
         limit: data.limit,
         cursor: data.cursor,
       });
-      return { projects: page.projects, nextCursor: page.nextCursor, error: null } as const;
+      return {
+        projects: page.projects,
+        nextCursor: page.nextCursor,
+        error: null,
+      } as const;
     } catch (error) {
       console.error("fetchProjectsWithSortingFn failed:", error);
-      return { projects: [], nextCursor: null, error: "Failed to fetch projects" } as const;
+      return {
+        projects: [],
+        nextCursor: null,
+        error: "Failed to fetch projects",
+      } as const;
     }
   });
 
 export const recordProjectViewFn = createServerFn({ method: "POST" })
-  .validator(z.object({ slug: z.string().min(1).max(120), sessionId: z.string().min(8).max(80) }))
+  .validator(
+    z.object({
+      slug: z.string().min(1).max(120),
+      sessionId: z.string().min(8).max(80),
+    })
+  )
   .handler(async ({ data }) => {
     await recordProjectViewAction(data.slug, data.sessionId);
     return { ok: true as const };

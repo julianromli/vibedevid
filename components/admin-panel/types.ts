@@ -1,19 +1,19 @@
 interface User {
-  name: string;
-  email: string;
   avatar: string;
+  email: string;
+  name: string;
 }
 
 interface Team {
-  name: string;
   logo: React.ElementType;
+  name: string;
   plan: string;
 }
 
 interface BaseNavItem {
-  title: string;
   badge?: string;
   icon?: React.ElementType;
+  title: string;
 }
 
 export type NavItem =
@@ -27,14 +27,14 @@ export type NavItem =
     });
 
 interface NavGroup {
-  title: string;
   items: NavItem[];
+  title: string;
 }
 
 interface SidebarData {
-  user: User;
-  teams: Team[];
   navGroups: NavGroup[];
+  teams: Team[];
+  user: User;
 }
 
-export type { SidebarData, NavGroup };
+export type { NavGroup, SidebarData };

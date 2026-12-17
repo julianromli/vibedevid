@@ -1,10 +1,21 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 
-const requestState = vi.hoisted(() => ({ current: undefined as Request | undefined }));
+const requestState = vi.hoisted(() => ({
+  current: undefined as Request | undefined,
+}));
 
 vi.mock("@tanstack/react-start/server", () => ({
   getRequest: () => {
-    if (!requestState.current) throw new Error("No StartEvent found in AsyncLocalStorage");
+    if (!requestState.current) {
+      throw new Error("No StartEvent found in AsyncLocalStorage");
+    }
     return requestState.current;
   },
 }));
@@ -12,13 +23,20 @@ vi.mock("@tanstack/react-start/server", () => ({
 vi.mock("postgres", async (importOriginal) => {
   const actual = await importOriginal<{ default: typeof import("postgres") }>();
   // Real postgres.js clients. None of these tests run a query, so no socket opens.
-  return { default: vi.fn((url: string, options: object) => actual.default(url, options)) };
+  return {
+    default: vi.fn((url: string, options: object) =>
+      actual.default(url, options)
+    ),
+  };
 });
 
-const postgres = (await import("postgres")).default as unknown as ReturnType<typeof vi.fn>;
+const postgres = (await import("postgres")).default as unknown as ReturnType<
+  typeof vi.fn
+>;
 const { createDb, getDb, resolveDatabaseUrl } = await import("@/lib/db");
 
-const HYPERDRIVE_URL = "postgres://hd-user:hd-pass@hyperdrive.local:5432/vibedevid";
+const HYPERDRIVE_URL =
+  "postgres://hd-user:hd-pass@hyperdrive.local:5432/vibedevid";
 const FALLBACK_URL = "postgres://local:local@localhost:5432/vibedevid";
 
 function setEnv(env: Record<string, unknown> | undefined) {
@@ -41,7 +59,10 @@ describe("database client", () => {
   it("connects through the Hyperdrive binding when it is bound", () => {
     expect(resolveDatabaseUrl()).toBe(HYPERDRIVE_URL);
     createDb();
-    expect(postgres).toHaveBeenCalledWith(HYPERDRIVE_URL, expect.objectContaining({ max: 5 }));
+    expect(postgres).toHaveBeenCalledWith(
+      HYPERDRIVE_URL,
+      expect.objectContaining({ max: 5 })
+    );
   });
 
   it("falls back to DATABASE_URL without a binding (local dev, scripts)", () => {
@@ -74,7 +95,11 @@ describe("database client", () => {
     const first = getDb();
     const second = getDb();
     expect(second).not.toBe(first);
-    expect(postgres).toHaveBeenNthCalledWith(1, HYPERDRIVE_URL, expect.anything());
+    expect(postgres).toHaveBeenNthCalledWith(
+      1,
+      HYPERDRIVE_URL,
+      expect.anything()
+    );
     expect(postgres).toHaveBeenCalledTimes(2);
   });
 });

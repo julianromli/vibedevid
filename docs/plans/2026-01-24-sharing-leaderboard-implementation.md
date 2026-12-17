@@ -116,7 +116,7 @@ export async function logShare(
   contentType: "post" | "project",
   contentId: string,
   contentUrl: string,
-  platform: "twitter" | "linkedin",
+  platform: "twitter" | "linkedin"
 ): Promise<{ success: boolean; trackingLink?: string; error?: string }> {
   try {
     const supabase = await createClient();
@@ -157,7 +157,7 @@ export async function logShare(
 }
 
 export async function getLeaderboard(
-  period: "month" | "allTime",
+  period: "month" | "allTime"
 ): Promise<{ success: boolean; users?: any[]; error?: string }> {
   try {
     const supabase = await createClient();
@@ -379,7 +379,9 @@ export function getHighestBadge(badges: Badge[]): Badge | null {
 **File**: `lib/actions/sharing.ts` - Add function:
 
 ```typescript
-export async function verifyShare(shareId: string): Promise<{ success: boolean; error?: string }> {
+export async function verifyShare(
+  shareId: string
+): Promise<{ success: boolean; error?: string }> {
   try {
     const supabase = await createClient();
 

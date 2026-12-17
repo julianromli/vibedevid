@@ -2,7 +2,10 @@ export function resolveLandingTestimonials<T>(approved: T[], seed: T[]): T[] {
   return approved.length > 0 ? approved : seed;
 }
 
-export function splitTestimonialsIntoColumns<T>(items: T[], columnCount = 3): T[][] {
+export function splitTestimonialsIntoColumns<T>(
+  items: T[],
+  columnCount = 3
+): T[][] {
   if (items.length === 0) {
     return Array.from({ length: columnCount }, () => [] as T[]);
   }

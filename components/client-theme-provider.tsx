@@ -17,10 +17,10 @@ export function ClientThemeProvider({ children }: ClientThemeProviderProps) {
     <ThemeProvider
       attribute="class"
       defaultTheme={DEFAULT_THEME}
-      storageKey={THEME_STORAGE_KEY}
-      enableSystem
       disableTransitionOnChange
+      enableSystem
       scriptProps={inertScriptProps}
+      storageKey={THEME_STORAGE_KEY}
     >
       {children}
     </ThemeProvider>

@@ -26,7 +26,9 @@ import { UserDisplayName } from "@/components/ui/user-display-name";
  * Render plain text description with proper line breaks and bullet points.
  */
 function renderDescription(text: string): ReactNode {
-  if (!text) return null;
+  if (!text) {
+    return null;
+  }
 
   // Normalize Windows line endings (CRLF) to Unix (LF)
   const normalized = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
@@ -48,15 +50,17 @@ function renderDescription(text: string): ReactNode {
       let bulletListStartIndex = 0;
 
       const flushBulletItems = () => {
-        if (bulletItems.length === 0) return;
+        if (bulletItems.length === 0) {
+          return;
+        }
 
         contentNodes.push(
           <ul
-            key={`para-${paragraphIndex}-list-${bulletListStartIndex}`}
             className="mb-4 list-disc space-y-1 pl-5"
+            key={`para-${paragraphIndex}-list-${bulletListStartIndex}`}
           >
             {bulletItems}
-          </ul>,
+          </ul>
         );
         bulletItems = [];
       };
@@ -70,9 +74,11 @@ function renderDescription(text: string): ReactNode {
           }
 
           bulletItems.push(
-            <li key={`para-${paragraphIndex}-bullet-${lineIndex}-${bulletMatch[1]}`}>
+            <li
+              key={`para-${paragraphIndex}-bullet-${lineIndex}-${bulletMatch[1]}`}
+            >
               {bulletMatch[1]}
-            </li>,
+            </li>
           );
           return;
         }
@@ -81,9 +87,12 @@ function renderDescription(text: string): ReactNode {
 
         if (line.trim()) {
           contentNodes.push(
-            <p key={`para-${paragraphIndex}-line-${lineIndex}-${line}`} className="mb-4">
+            <p
+              className="mb-4"
+              key={`para-${paragraphIndex}-line-${lineIndex}-${line}`}
+            >
               {line}
-            </p>,
+            </p>
           );
         }
       });
@@ -99,7 +108,7 @@ function renderDescription(text: string): ReactNode {
     }
 
     return (
-      <p key={`para-${paragraphIndex}-${paragraph}`} className="mb-4">
+      <p className="mb-4" key={`para-${paragraphIndex}-${paragraph}`}>
         {lines.map((line, lineIndex) => (
           <span key={`para-${paragraphIndex}-line-${lineIndex}-${line}`}>
             {line}
@@ -123,24 +132,40 @@ type Categories = Awaited<ReturnType<typeof getCategories>>;
 type InitialComments = Awaited<ReturnType<typeof getComments>>["comments"];
 
 export interface ProjectDetailsData {
-  slug: string;
-  project: ProjectData;
-  currentUser: CurrentUser;
   categories: Categories;
+  currentUser: CurrentUser;
   initialComments: InitialComments;
   isOwner: boolean;
   ownerImageKeys: string[];
+  project: ProjectData;
+  slug: string;
 }
 
-export default function ProjectDetailsPage({ data }: { data: ProjectDetailsData }) {
-  const { slug, project, currentUser, categories, initialComments, isOwner, ownerImageKeys } = data;
+export default function ProjectDetailsPage({
+  data,
+}: {
+  data: ProjectDetailsData;
+}) {
+  const {
+    slug,
+    project,
+    currentUser,
+    categories,
+    initialComments,
+    isOwner,
+    ownerImageKeys,
+  } = data;
   const { t, i18n } = useTranslation("common");
   return (
     <div className="bg-grid-pattern relative min-h-screen">
       {/* Background Gradient Overlay */}
-      <div className="from-background/80 via-background/60 to-background/80 absolute inset-0 bg-gradient-to-b"></div>
+      <div className="from-background/80 via-background/60 to-background/80 absolute inset-0 bg-gradient-to-b" />
 
-      <Navbar showNavigation={true} isLoggedIn={!!currentUser} user={currentUser || undefined} />
+      <Navbar
+        isLoggedIn={!!currentUser}
+        showNavigation={true}
+        user={currentUser || undefined}
+      />
       <ProjectViewTracker slug={slug} />
 
       {/* Content Container */}
@@ -158,14 +183,16 @@ export default function ProjectDetailsPage({ data }: { data: ProjectDetailsData 
             {/* Project Image Carousel */}
             <ScrollReveal duration={0.36}>
               <ProjectImageCarousel
-                images={project.imageUrls || (project.image ? [project.image] : [])}
                 alt={project.title}
                 className="w-full"
+                images={
+                  project.imageUrls || (project.image ? [project.image] : [])
+                }
               />
             </ScrollReveal>
 
             {/* Project Info */}
-            <ScrollReveal delay={0.08} duration={0.32} className="space-y-6">
+            <ScrollReveal className="space-y-6" delay={0.08} duration={0.32}>
               {/* Header Info */}
               <div className="flex items-center gap-2">
                 <span className="bg-primary/10 text-primary rounded-full px-2 py-1 text-xs">
@@ -181,7 +208,7 @@ export default function ProjectDetailsPage({ data }: { data: ProjectDetailsData 
                           day: "numeric",
                           month: "short",
                           year: "numeric",
-                        },
+                        }
                       )}
                     </time>
                   ) : (
@@ -195,18 +222,19 @@ export default function ProjectDetailsPage({ data }: { data: ProjectDetailsData 
                 <div className="flex flex-1 items-start gap-3">
                   <div className="flex-shrink-0">
                     <Image
-                      src={project.faviconUrl || "/default-favicon.svg"}
                       alt="Project favicon"
                       className="h-12 w-12 rounded-lg object-contain"
-                      width={48}
                       height={48}
                       onError={(e) => {
                         if (
-                          e.currentTarget.src !== `${window.location.origin}/default-favicon.svg`
+                          e.currentTarget.src !==
+                          `${window.location.origin}/default-favicon.svg`
                         ) {
                           e.currentTarget.src = "/default-favicon.svg";
                         }
                       }}
+                      src={project.faviconUrl || "/default-favicon.svg"}
+                      width={48}
                     />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -224,9 +252,9 @@ export default function ProjectDetailsPage({ data }: { data: ProjectDetailsData 
                 {/* Like Button - Client Component */}
                 <div className="flex-shrink-0 self-start">
                   <ProminentLikeButton
-                    projectId={project.slug}
                     initialLikes={project.likes}
                     isLoggedIn={!!currentUser}
+                    projectId={project.slug}
                   />
                 </div>
               </div>
@@ -263,11 +291,22 @@ export default function ProjectDetailsPage({ data }: { data: ProjectDetailsData 
                         <Globe className="text-muted-foreground h-5 w-5 shrink-0" />
                         <div className="min-w-0">
                           <p className="font-medium">Live Project</p>
-                          <p className="text-muted-foreground truncate text-sm">{project.url}</p>
+                          <p className="text-muted-foreground truncate text-sm">
+                            {project.url}
+                          </p>
                         </div>
                       </div>
-                      <Button variant="outline" size="sm" className="shrink-0" asChild>
-                        <a href={project.url} target="_blank" rel="noopener noreferrer">
+                      <Button
+                        asChild
+                        className="shrink-0"
+                        size="sm"
+                        variant="outline"
+                      >
+                        <a
+                          href={project.url}
+                          rel="noopener noreferrer"
+                          target="_blank"
+                        >
                           <ExternalLink className="h-4 w-4" />
                           Visit Site
                         </a>
@@ -280,6 +319,8 @@ export default function ProjectDetailsPage({ data }: { data: ProjectDetailsData 
               {/* Edit Mode - Client Component */}
               {isOwner && (
                 <ProjectEditClient
+                  categories={categories}
+                  isOwner={isOwner}
                   project={{
                     title: project.title,
                     description: project.description ?? "",
@@ -292,9 +333,7 @@ export default function ProjectDetailsPage({ data }: { data: ProjectDetailsData 
                     tags: project.tags,
                     faviconUrl: project.faviconUrl,
                   }}
-                  categories={categories}
                   projectSlug={slug}
-                  isOwner={isOwner}
                 />
               )}
             </ScrollReveal>
@@ -302,11 +341,7 @@ export default function ProjectDetailsPage({ data }: { data: ProjectDetailsData 
             {/* Comments Section - Unified Component */}
             <ScrollReveal delay={0.12} duration={0.32}>
               <CommentSection
-                key={String(project.id)}
-                entityType="project"
-                entityId={String(project.id)}
-                initialComments={initialComments}
-                isLoggedIn={!!currentUser}
+                allowGuest={true}
                 currentUser={
                   currentUser
                     ? {
@@ -316,7 +351,11 @@ export default function ProjectDetailsPage({ data }: { data: ProjectDetailsData 
                       }
                     : null
                 }
-                allowGuest={true}
+                entityId={String(project.id)}
+                entityType="project"
+                initialComments={initialComments}
+                isLoggedIn={!!currentUser}
+                key={String(project.id)}
               />
             </ScrollReveal>
           </div>
@@ -330,27 +369,38 @@ export default function ProjectDetailsPage({ data }: { data: ProjectDetailsData 
                   <div className="space-y-4 text-center">
                     <div className="flex justify-center">
                       <UserAvatar
+                        className="border-background h-24 w-24 border-4 shadow-xl"
+                        size="lg"
                         user={{
                           name: project.author.name,
                           username: project.author.username,
                           avatar: project.author.avatar,
                         }}
-                        size="lg"
-                        className="h-24 w-24 border-4 border-background shadow-xl"
                       />
                     </div>
                     <div>
                       <h3 className="font-semibold">
-                        <UserDisplayName name={project.author.name} role={project.author.role} />
+                        <UserDisplayName
+                          name={project.author.name}
+                          role={project.author.role}
+                        />
                       </h3>
-                      <p className="text-muted-foreground text-sm">{project.author.bio}</p>
+                      <p className="text-muted-foreground text-sm">
+                        {project.author.bio}
+                      </p>
                       <p className="text-muted-foreground mt-1 flex items-center justify-center gap-1 text-xs">
                         <User className="h-3 w-3" />
                         {project.author.location}
                       </p>
                     </div>
-                    <Link to="/$username" params={{ username: project.author.username }}>
-                      <Button variant="outline" className="w-full bg-transparent">
+                    <Link
+                      params={{ username: project.author.username }}
+                      to="/$username"
+                    >
+                      <Button
+                        className="w-full bg-transparent"
+                        variant="outline"
+                      >
                         View Profile
                       </Button>
                     </Link>
@@ -367,14 +417,22 @@ export default function ProjectDetailsPage({ data }: { data: ProjectDetailsData 
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground">Total Views</span>
-                      <span className="font-medium">{project.views.toLocaleString()}</span>
+                      <span className="font-medium">
+                        {project.views.toLocaleString()}
+                      </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground">Unique Visitors</span>
-                      <span className="font-medium">{project.uniqueViews.toLocaleString()}</span>
+                      <span className="text-muted-foreground">
+                        Unique Visitors
+                      </span>
+                      <span className="font-medium">
+                        {project.uniqueViews.toLocaleString()}
+                      </span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground">Today's Views</span>
+                      <span className="text-muted-foreground">
+                        Today's Views
+                      </span>
                       <span className="font-medium">{project.todayViews}</span>
                     </div>
                     <div className="flex items-center justify-between">
@@ -383,7 +441,9 @@ export default function ProjectDetailsPage({ data }: { data: ProjectDetailsData 
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground">Comments</span>
-                      <span className="font-medium">{initialComments.length}</span>
+                      <span className="font-medium">
+                        {initialComments.length}
+                      </span>
                     </div>
                   </div>
                 </CardContent>
@@ -396,7 +456,10 @@ export default function ProjectDetailsPage({ data }: { data: ProjectDetailsData 
                 <Card>
                   <CardContent className="p-6">
                     <div className="space-y-4">
-                      <ProjectActionsClient projectSlug={slug} projectTitle={project.title} />
+                      <ProjectActionsClient
+                        projectSlug={slug}
+                        projectTitle={project.title}
+                      />
                     </div>
                   </CardContent>
                 </Card>

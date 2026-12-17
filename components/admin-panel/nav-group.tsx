@@ -1,10 +1,13 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-import { usePathname, useSearchParams } from "@/lib/navigation";
+import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -16,7 +19,11 @@ import {
   SidebarMenuSubItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { DEFAULT_DASHBOARD_TAB, resolveDashboardTab } from "@/lib/admin/dashboard-tabs";
+import {
+  DEFAULT_DASHBOARD_TAB,
+  resolveDashboardTab,
+} from "@/lib/admin/dashboard-tabs";
+import { usePathname, useSearchParams } from "@/lib/navigation";
 import { Badge } from "../ui/badge";
 import type { NavGroup, NavItem } from "./types";
 
@@ -39,7 +46,7 @@ export function NavGroup({ title, items }: NavGroup) {
                   isActive={checkIsActive(pathname, dashboardTab, item, true)}
                   tooltip={item.title}
                 >
-                  <Link to={item.url} onClick={() => setOpenMobile(false)}>
+                  <Link onClick={() => setOpenMobile(false)} to={item.url}>
                     {item.icon && <item.icon />}
                     <span>{item.title}</span>
                     {item.badge && <NavBadge>{item.badge}</NavBadge>}
@@ -50,9 +57,9 @@ export function NavGroup({ title, items }: NavGroup) {
           }
           return (
             <Collapsible
-              key={item.title}
-              defaultOpen={checkIsActive(pathname, dashboardTab, item, true)}
               className="group/collapsible"
+              defaultOpen={checkIsActive(pathname, dashboardTab, item, true)}
+              key={item.title}
             >
               <SidebarMenuItem>
                 <CollapsibleTrigger asChild>
@@ -69,12 +76,21 @@ export function NavGroup({ title, items }: NavGroup) {
                       <SidebarMenuSubItem key={subItem.title}>
                         <SidebarMenuSubButton
                           asChild
-                          isActive={checkIsActive(pathname, dashboardTab, subItem)}
+                          isActive={checkIsActive(
+                            pathname,
+                            dashboardTab,
+                            subItem
+                          )}
                         >
-                          <Link to={subItem.url} onClick={() => setOpenMobile(false)}>
+                          <Link
+                            onClick={() => setOpenMobile(false)}
+                            to={subItem.url}
+                          >
                             {subItem.icon && <subItem.icon />}
                             <span>{subItem.title}</span>
-                            {subItem.badge && <NavBadge>{subItem.badge}</NavBadge>}
+                            {subItem.badge && (
+                              <NavBadge>{subItem.badge}</NavBadge>
+                            )}
                           </Link>
                         </SidebarMenuSubButton>
                       </SidebarMenuSubItem>
@@ -98,10 +114,12 @@ function checkIsActive(
   pathname: string,
   dashboardTab: string,
   item: NavItem,
-  mainNav = false,
+  mainNav = false
 ): boolean {
   if (item.items?.length) {
-    return item.items.some((subItem) => checkIsActive(pathname, dashboardTab, subItem));
+    return item.items.some((subItem) =>
+      checkIsActive(pathname, dashboardTab, subItem)
+    );
   }
 
   if (!item.url) {
@@ -118,7 +136,9 @@ function checkIsActive(
   const itemPath = item.url.split("?")[0];
   return (
     pathname === itemPath ||
-    (mainNav && pathname.split("/")[1] !== "" && pathname.split("/")[1] === itemPath.split("/")[1])
+    (mainNav &&
+      pathname.split("/")[1] !== "" &&
+      pathname.split("/")[1] === itemPath.split("/")[1])
   );
 }
 

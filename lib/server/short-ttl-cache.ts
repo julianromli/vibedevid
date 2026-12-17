@@ -35,7 +35,7 @@ export async function getCachedJson<T>(key: string): Promise<T | null> {
 export async function setCachedJson<T>(
   key: string,
   value: T,
-  ttlMs: number = DEFAULT_TTL_MS,
+  ttlMs: number = DEFAULT_TTL_MS
 ): Promise<void> {
   const body = JSON.stringify(value);
   const workerCache = getWorkerCache();

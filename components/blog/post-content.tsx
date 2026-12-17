@@ -5,6 +5,7 @@ import { contentToHtml } from "@/lib/blog-utils";
 import { cn } from "@/lib/utils";
 
 interface PostContentProps {
+  className?: string;
   post: {
     title: string;
     content: any;
@@ -17,7 +18,6 @@ interface PostContentProps {
       avatar_url?: string;
     };
   };
-  className?: string;
 }
 
 export function PostContent({ post, className }: PostContentProps) {
@@ -27,23 +27,29 @@ export function PostContent({ post, className }: PostContentProps) {
         {post.cover_image && (
           <div className="relative mb-8 aspect-video overflow-hidden rounded-xl">
             <img
-              src={post.cover_image}
               alt={post.title}
               className="absolute inset-0 h-full w-full object-cover"
+              src={post.cover_image}
             />
           </div>
         )}
 
-        <h1 className="mb-6 text-3xl font-bold tracking-tight md:text-5xl">{post.title}</h1>
+        <h1 className="mb-6 text-3xl font-bold tracking-tight md:text-5xl">
+          {post.title}
+        </h1>
 
         <div className="text-muted-foreground flex flex-wrap items-center gap-6 text-sm">
           {post.author && (
             <div className="flex items-center gap-2">
               <Avatar className="h-8 w-8">
                 <AvatarImage src={post.author.avatar_url} />
-                <AvatarFallback>{post.author.display_name.charAt(0)}</AvatarFallback>
+                <AvatarFallback>
+                  {post.author.display_name.charAt(0)}
+                </AvatarFallback>
               </Avatar>
-              <span className="text-foreground font-medium">{post.author.display_name}</span>
+              <span className="text-foreground font-medium">
+                {post.author.display_name}
+              </span>
             </div>
           )}
 
@@ -63,11 +69,17 @@ export function PostContent({ post, className }: PostContentProps) {
         </div>
       </header>
 
-      {post.excerpt && <p className="text-muted-foreground mb-8 text-xl italic">{post.excerpt}</p>}
+      {post.excerpt && (
+        <p className="text-muted-foreground mb-8 text-xl italic">
+          {post.excerpt}
+        </p>
+      )}
 
       <div className="prose prose-lg prose-neutral dark:prose-invert max-w-none">
         {post.content && typeof post.content === "object" ? (
-          <div dangerouslySetInnerHTML={{ __html: contentToHtml(post.content) }} />
+          <div
+            dangerouslySetInnerHTML={{ __html: contentToHtml(post.content) }}
+          />
         ) : (
           <p>{post.content}</p>
         )}

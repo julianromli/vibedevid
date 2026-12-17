@@ -4,15 +4,15 @@
  */
 
 export interface ViewSession {
-  id: string;
   createdAt: string;
+  id: string;
   lastActivity: string;
 }
 
 export interface ViewAnalytics {
+  todayViews: number;
   totalViews: number;
   uniqueViews: number;
-  todayViews: number;
   weeklyViews: number;
 }
 
@@ -86,7 +86,9 @@ export function shouldTrackView(projectId: string): boolean {
 
   try {
     const stored = localStorage.getItem(VIEWED_PROJECTS_KEY);
-    const viewedProjects: Record<string, string[]> = stored ? JSON.parse(stored) : {};
+    const viewedProjects: Record<string, string[]> = stored
+      ? JSON.parse(stored)
+      : {};
 
     // Get projects viewed in current session
     const sessionViews = viewedProjects[session.id] || [];
@@ -149,7 +151,9 @@ export function getAnalyticsDate(date: Date = new Date()): string {
  * Skip bots and crawlers
  */
 export function isValidUserAgent(): boolean {
-  if (typeof navigator === "undefined") return false;
+  if (typeof navigator === "undefined") {
+    return false;
+  }
 
   const userAgent = navigator.userAgent.toLowerCase();
   const botPatterns = [

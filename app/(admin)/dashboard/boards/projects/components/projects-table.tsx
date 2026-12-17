@@ -19,17 +19,23 @@ import { ProjectActions } from "./project-actions";
 import { ProjectEditDialog } from "./project-edit-dialog";
 
 interface ProjectsTableProps {
+  currentPage: number;
   projects: AdminProject[];
   totalCount: number;
-  currentPage: number;
 }
 
-export function ProjectsTable({ projects, totalCount, currentPage }: ProjectsTableProps) {
-  const [editingProject, setEditingProject] = useState<AdminProject | null>(null);
+export function ProjectsTable({
+  projects,
+  totalCount,
+  currentPage,
+}: ProjectsTableProps) {
+  const [editingProject, setEditingProject] = useState<AdminProject | null>(
+    null
+  );
 
   if (projects.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-12 text-center border rounded-lg">
+      <div className="flex flex-col items-center justify-center rounded-lg border py-12 text-center">
         <p className="text-muted-foreground">No projects found</p>
       </div>
     );
@@ -37,7 +43,7 @@ export function ProjectsTable({ projects, totalCount, currentPage }: ProjectsTab
 
   return (
     <>
-      <div className="border rounded-lg overflow-hidden">
+      <div className="overflow-hidden rounded-lg border">
         <Table>
           <TableHeader>
             <TableRow>
@@ -56,18 +62,21 @@ export function ProjectsTable({ projects, totalCount, currentPage }: ProjectsTab
                 <TableCell>
                   <div className="flex items-center gap-3">
                     <Avatar className="h-10 w-10">
-                      <AvatarImage src={project.image_url || ""} alt={project.title} />
+                      <AvatarImage
+                        alt={project.title}
+                        src={project.image_url || ""}
+                      />
                       <AvatarFallback>{project.title[0]}</AvatarFallback>
                     </Avatar>
                     <div>
                       <Link
-                        to="/project/$slug"
-                        params={{ slug: project.slug }}
                         className="font-medium hover:underline"
+                        params={{ slug: project.slug }}
+                        to="/project/$slug"
                       >
                         {project.title}
                       </Link>
-                      <p className="text-sm text-muted-foreground truncate max-w-[200px]">
+                      <p className="text-muted-foreground max-w-[200px] truncate text-sm">
                         {project.tagline || project.description}
                       </p>
                     </div>
@@ -77,16 +86,20 @@ export function ProjectsTable({ projects, totalCount, currentPage }: ProjectsTab
                   <div className="flex items-center gap-2">
                     <Avatar className="h-6 w-6">
                       <AvatarImage src={project.author.avatar_url || ""} />
-                      <AvatarFallback>{project.author.display_name[0]}</AvatarFallback>
+                      <AvatarFallback>
+                        {project.author.display_name[0]}
+                      </AvatarFallback>
                     </Avatar>
-                    <span className="text-sm">{project.author.display_name}</span>
+                    <span className="text-sm">
+                      {project.author.display_name}
+                    </span>
                   </div>
                 </TableCell>
                 <TableCell>
                   <Badge variant="secondary">{project.category}</Badge>
                 </TableCell>
                 <TableCell>
-                  <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                  <div className="text-muted-foreground flex items-center gap-3 text-sm">
                     <span className="flex items-center gap-1">
                       <IconEye className="h-3.5 w-3.5" />
                       {project.views_count}
@@ -111,12 +124,15 @@ export function ProjectsTable({ projects, totalCount, currentPage }: ProjectsTab
                   )}
                 </TableCell>
                 <TableCell>
-                  <span className="text-sm text-muted-foreground">
+                  <span className="text-muted-foreground text-sm">
                     {new Date(project.created_at).toLocaleDateString()}
                   </span>
                 </TableCell>
                 <TableCell className="text-right">
-                  <ProjectActions project={project} onEdit={() => setEditingProject(project)} />
+                  <ProjectActions
+                    onEdit={() => setEditingProject(project)}
+                    project={project}
+                  />
                 </TableCell>
               </TableRow>
             ))}
@@ -125,31 +141,31 @@ export function ProjectsTable({ projects, totalCount, currentPage }: ProjectsTab
       </div>
 
       <div className="flex items-center justify-between py-4">
-        <div className="text-sm text-muted-foreground">
+        <div className="text-muted-foreground text-sm">
           Showing {projects.length} of {totalCount} projects
         </div>
         <div className="flex items-center gap-2">
           <Button
-            variant="outline"
-            size="sm"
             disabled={currentPage <= 1}
             onClick={() => {
               const params = new URLSearchParams(window.location.search);
               params.set("page", String(currentPage - 1));
               window.location.search = params.toString();
             }}
+            size="sm"
+            variant="outline"
           >
             Previous
           </Button>
           <Button
-            variant="outline"
-            size="sm"
             disabled={projects.length < 20}
             onClick={() => {
               const params = new URLSearchParams(window.location.search);
               params.set("page", String(currentPage + 1));
               window.location.search = params.toString();
             }}
+            size="sm"
+            variant="outline"
           >
             Next
           </Button>
@@ -158,9 +174,9 @@ export function ProjectsTable({ projects, totalCount, currentPage }: ProjectsTab
 
       {editingProject && (
         <ProjectEditDialog
-          project={editingProject}
-          open={!!editingProject}
           onOpenChange={(open: boolean) => !open && setEditingProject(null)}
+          open={!!editingProject}
+          project={editingProject}
         />
       )}
     </>

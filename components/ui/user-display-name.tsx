@@ -19,7 +19,9 @@ export function UserDisplayName({
   return (
     <span className={cn("inline-flex items-center gap-1.5", className)}>
       <span className="truncate">{name}</span>
-      {showVerified ? <VerifiedBadge className={badgeClassName} title="Verified" /> : null}
+      {showVerified ? (
+        <VerifiedBadge className={badgeClassName} title="Verified" />
+      ) : null}
     </span>
   );
 }

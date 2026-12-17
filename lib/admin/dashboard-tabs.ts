@@ -14,11 +14,17 @@ export type DashboardTabValue = (typeof DASHBOARD_TAB_VALUES)[number];
 
 export const DEFAULT_DASHBOARD_TAB: DashboardTabValue = "overview";
 
-export function isDashboardTabValue(value: string | null | undefined): value is DashboardTabValue {
-  return value != null && (DASHBOARD_TAB_VALUES as readonly string[]).includes(value);
+export function isDashboardTabValue(
+  value: string | null | undefined
+): value is DashboardTabValue {
+  return (
+    value != null && (DASHBOARD_TAB_VALUES as readonly string[]).includes(value)
+  );
 }
 
-export function resolveDashboardTab(tab: string | null | undefined): DashboardTabValue {
+export function resolveDashboardTab(
+  tab: string | null | undefined
+): DashboardTabValue {
   return isDashboardTabValue(tab) ? tab : DEFAULT_DASHBOARD_TAB;
 }
 

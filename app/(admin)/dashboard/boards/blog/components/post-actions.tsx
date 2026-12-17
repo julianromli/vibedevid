@@ -1,8 +1,6 @@
 "use client";
 
 import {
-  IconArchive,
-  IconArchiveOff,
   IconDotsVertical,
   IconEdit,
   IconExternalLink,
@@ -31,12 +29,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { adminDeletePostFn, togglePostFeaturedFn } from "@/lib/actions/admin/posts.functions";
 import type { AdminPost } from "@/lib/actions/admin/posts";
+import {
+  adminDeletePostFn,
+  togglePostFeaturedFn,
+} from "@/lib/actions/admin/posts.functions";
 
 interface PostActionsProps {
-  post: AdminPost;
   onEdit: () => void;
+  post: AdminPost;
 }
 
 export function PostActions({ post, onEdit }: PostActionsProps) {
@@ -85,17 +86,17 @@ export function PostActions({ post, onEdit }: PostActionsProps) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" disabled={isLoading}>
+          <Button disabled={isLoading} size="sm" variant="ghost">
             <IconDotsVertical className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem asChild>
             <Link
-              to="/blog/$slug"
+              className="flex items-center"
               params={{ slug: post.slug }}
               target="_blank"
-              className="flex items-center"
+              to="/blog/$slug"
             >
               <IconExternalLink className="mr-2 h-4 w-4" />
               View Post
@@ -124,8 +125,8 @@ export function PostActions({ post, onEdit }: PostActionsProps) {
           <DropdownMenuSeparator />
 
           <DropdownMenuItem
-            onClick={() => setShowDeleteDialog(true)}
             className="text-destructive focus:text-destructive"
+            onClick={() => setShowDeleteDialog(true)}
           >
             <IconTrash className="mr-2 h-4 w-4" />
             Delete
@@ -133,21 +134,21 @@ export function PostActions({ post, onEdit }: PostActionsProps) {
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+      <AlertDialog onOpenChange={setShowDeleteDialog} open={showDeleteDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete the post &quot;{post.title}&quot; and all associated
-              comments and likes. This action cannot be undone.
+              This will permanently delete the post &quot;{post.title}&quot; and
+              all associated comments and likes. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isLoading}>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleDelete}
-              disabled={isLoading}
               className="bg-destructive hover:bg-destructive/90"
+              disabled={isLoading}
+              onClick={handleDelete}
             >
               Delete
             </AlertDialogAction>

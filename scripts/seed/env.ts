@@ -4,9 +4,13 @@ import { join } from "node:path";
 export function parseEnvFile(contents: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const line of contents.split(/\r?\n/)) {
-    if (!line || line.startsWith("#")) continue;
+    if (!line || line.startsWith("#")) {
+      continue;
+    }
     const i = line.indexOf("=");
-    if (i < 0) continue;
+    if (i < 0) {
+      continue;
+    }
     const key = line.slice(0, i).trim();
     let value = line.slice(i + 1).trim();
     if (
@@ -15,7 +19,9 @@ export function parseEnvFile(contents: string): Record<string, string> {
     ) {
       value = value.slice(1, -1);
     }
-    if (key) out[key] = value;
+    if (key) {
+      out[key] = value;
+    }
   }
   return out;
 }
@@ -25,7 +31,9 @@ export function loadSeedEnv(cwd = process.cwd()): Record<string, string> {
   const merged: Record<string, string> = {};
   for (const file of [".env", ".env.local"]) {
     const path = join(cwd, file);
-    if (!existsSync(path)) continue;
+    if (!existsSync(path)) {
+      continue;
+    }
     Object.assign(merged, parseEnvFile(readFileSync(path, "utf8")));
   }
 
@@ -39,8 +47,8 @@ export function loadSeedEnv(cwd = process.cwd()): Record<string, string> {
     ...merged,
     ...Object.fromEntries(
       Object.entries(process.env).filter(
-        (entry): entry is [string, string] => entry[1] !== undefined,
-      ),
+        (entry): entry is [string, string] => entry[1] !== undefined
+      )
     ),
   };
 }

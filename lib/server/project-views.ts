@@ -3,8 +3,8 @@ import { isBotUserAgent } from "@/lib/bot-user-agent";
 import { getDb } from "@/lib/db";
 import { views } from "@/lib/db/schema";
 import { getServerSession } from "@/lib/server/auth";
-import { isPgUniqueViolation, isValidSlug } from "@/lib/slug";
 import { getProjectIdBySlug } from "@/lib/server/project-slug";
+import { isPgUniqueViolation, isValidSlug } from "@/lib/slug";
 
 const SESSION_ID_PATTERN = /^[A-Za-z0-9-]{8,80}$/;
 
@@ -12,10 +12,15 @@ const SESSION_ID_PATTERN = /^[A-Za-z0-9-]{8,80}$/;
  * Record one project view for this browser session and calendar day.
  * A repeat call for the same session hits the unique index and is ignored.
  */
-export async function recordProjectView(slug: string, sessionId: string): Promise<void> {
+export async function recordProjectView(
+  slug: string,
+  sessionId: string
+): Promise<void> {
   const normalizedSlug = slug.trim();
   const normalizedSession = sessionId.trim();
-  if (!isValidSlug(normalizedSlug) || !SESSION_ID_PATTERN.test(normalizedSession)) {
+  if (
+    !(isValidSlug(normalizedSlug) && SESSION_ID_PATTERN.test(normalizedSession))
+  ) {
     return;
   }
 
@@ -25,11 +30,15 @@ export async function recordProjectView(slug: string, sessionId: string): Promis
   } catch {
     userAgent = null;
   }
-  if (isBotUserAgent(userAgent)) return;
+  if (isBotUserAgent(userAgent)) {
+    return;
+  }
 
   const projectIdStr = await getProjectIdBySlug(normalizedSlug);
   const projectId = Number(projectIdStr);
-  if (!projectIdStr || !Number.isInteger(projectId) || projectId <= 0) return;
+  if (!(projectIdStr && Number.isInteger(projectId)) || projectId <= 0) {
+    return;
+  }
 
   const session = await getServerSession();
   const db = getDb();

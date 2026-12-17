@@ -109,9 +109,11 @@ After comprehensive analysis of the database schema, migrations, query patterns,
    ⚠️ **Partial coverage** - Only `project_id` indexed, not the ordering column
 
 4. **Profile project queries** (Multiple in `[username]/page.tsx`)
+
    ```typescript
    .from('projects').eq('author_id', id).order('created_at', {ascending: false})
    ```
+
    ⚠️ **Partial coverage** - Only `author_id` indexed, not the ordering column
 
 ---

@@ -1,18 +1,12 @@
-import { getDb } from "@/lib/db";
-import { blogReports, comments, users, posts, projects } from "@/lib/db/schema";
-import { requireUser } from "@/lib/server/auth";
+import { and, count, desc, eq, gte, inArray, lte } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth/permissions";
-import { eq, and, gte, lte, desc, count, inArray } from "drizzle-orm";
+import { getDb } from "@/lib/db";
+import { blogReports, comments, posts, projects, users } from "@/lib/db/schema";
+import { requireUser } from "@/lib/server/auth";
 
 const DEFAULT_PAGE_SIZE = 20;
 
 export interface ReportedComment {
-  id: string;
-  comment_id: string;
-  reporter_id: string;
-  reason: string;
-  status: "pending" | "reviewed" | "dismissed";
-  created_at: string;
   comment: {
     id: string;
     content: string;
@@ -26,26 +20,32 @@ export interface ReportedComment {
     } | null;
     isGuest: boolean;
   };
+  comment_id: string;
+  created_at: string;
+  entity_id: string;
+  entity_title: string;
+  entity_type: "post" | "project";
+  id: string;
+  reason: string;
   reporter: {
     id: string;
     display_name: string;
     username: string;
   };
-  entity_type: "post" | "project";
-  entity_id: string;
-  entity_title: string;
+  reporter_id: string;
+  status: "pending" | "reviewed" | "dismissed";
 }
 
 export interface GetReportedCommentsResult {
+  error?: string;
   reports: ReportedComment[];
   totalCount: number;
-  error?: string;
 }
 
 export interface ReportFilters {
-  status?: "all" | "pending" | "reviewed" | "dismissed";
   dateFrom?: string;
   dateTo?: string;
+  status?: "all" | "pending" | "reviewed" | "dismissed";
 }
 
 async function checkAdminAccess() {
@@ -56,8 +56,8 @@ async function checkAdminAccess() {
 
 export async function getReportedComments(
   filters: ReportFilters = {},
-  page: number = 1,
-  pageSize: number = DEFAULT_PAGE_SIZE,
+  page = 1,
+  pageSize: number = DEFAULT_PAGE_SIZE
 ): Promise<GetReportedCommentsResult> {
   try {
     await checkAdminAccess();
@@ -107,28 +107,47 @@ export async function getReportedComments(
         .offset(offset),
     ]);
 
-    const commentIds = reportRows.map((r) => r.commentId).filter(Boolean) as string[];
+    const commentIds = reportRows
+      .map((r) => r.commentId)
+      .filter(Boolean) as string[];
 
     const allComments =
       commentIds.length > 0
         ? await db
-            .select({ id: comments.id, postId: comments.postId, projectId: comments.projectId })
+            .select({
+              id: comments.id,
+              postId: comments.postId,
+              projectId: comments.projectId,
+            })
             .from(comments)
             .where(inArray(comments.id, commentIds))
         : [];
 
-    const commentEntityMap = new Map<string, { type: "post" | "project"; entityId: string }>();
+    const commentEntityMap = new Map<
+      string,
+      { type: "post" | "project"; entityId: string }
+    >();
     allComments.forEach((comment) => {
       if (comment.postId) {
-        commentEntityMap.set(comment.id, { type: "post", entityId: comment.postId });
+        commentEntityMap.set(comment.id, {
+          type: "post",
+          entityId: comment.postId,
+        });
       } else if (comment.projectId) {
-        commentEntityMap.set(comment.id, { type: "project", entityId: String(comment.projectId) });
+        commentEntityMap.set(comment.id, {
+          type: "project",
+          entityId: String(comment.projectId),
+        });
       }
     });
 
-    const postIds = [...new Set(allComments.filter((c) => c.postId).map((c) => c.postId!))];
+    const postIds = [
+      ...new Set(allComments.filter((c) => c.postId).map((c) => c.postId!)),
+    ];
     const projectIds = [
-      ...new Set(allComments.filter((c) => c.projectId).map((c) => c.projectId!)),
+      ...new Set(
+        allComments.filter((c) => c.projectId).map((c) => c.projectId!)
+      ),
     ];
 
     const [postRows, projectRows, reporterRows] = await Promise.all([
@@ -156,8 +175,12 @@ export async function getReportedComments(
         .where(whereClause),
     ]);
 
-    const postMap = new Map<string, string>(postRows.map((p) => [p.id, p.title]));
-    const projectMap = new Map<number, string>(projectRows.map((p) => [p.id, p.title]));
+    const postMap = new Map<string, string>(
+      postRows.map((p) => [p.id, p.title])
+    );
+    const projectMap = new Map<number, string>(
+      projectRows.map((p) => [p.id, p.title])
+    );
     const reporterMap = new Map(
       reporterRows.map((r) => [
         r.reportId,
@@ -166,11 +189,13 @@ export async function getReportedComments(
           display_name: r.displayName || "Unknown",
           username: r.username || "unknown",
         },
-      ]),
+      ])
     );
 
     const formattedReports: ReportedComment[] = reportRows.map((report) => {
-      const entityInfo = report.commentId ? commentEntityMap.get(report.commentId) : undefined;
+      const entityInfo = report.commentId
+        ? commentEntityMap.get(report.commentId)
+        : undefined;
       let entity_type: "post" | "project" = "post";
       let entity_id = "";
       let entity_title = "Unknown";
@@ -234,7 +259,7 @@ export async function getReportedComments(
 }
 
 export async function adminDeleteComment(
-  commentId: string,
+  commentId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
     await checkAdminAccess();
@@ -257,13 +282,14 @@ export async function adminDeleteComment(
     console.error("Admin delete comment error:", error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to delete comment",
+      error:
+        error instanceof Error ? error.message : "Failed to delete comment",
     };
   }
 }
 
 export async function dismissReport(
-  reportId: string,
+  reportId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
     await checkAdminAccess();
@@ -284,14 +310,15 @@ export async function dismissReport(
     console.error("Dismiss report error:", error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to dismiss report",
+      error:
+        error instanceof Error ? error.message : "Failed to dismiss report",
     };
   }
 }
 
 export async function takeActionOnReport(
   reportId: string,
-  action: "delete" | "dismiss" | "warn",
+  action: "delete" | "dismiss" | "warn"
 ): Promise<{ success: boolean; error?: string }> {
   try {
     await checkAdminAccess();
@@ -361,13 +388,17 @@ export async function getCommentModerationStats(): Promise<{
     await checkAdminAccess();
 
     const db = getDb();
-    const reportRows = await db.select({ status: blogReports.status }).from(blogReports);
+    const reportRows = await db
+      .select({ status: blogReports.status })
+      .from(blogReports);
 
     const stats = {
       total_reports: reportRows.length,
       pending_reports: reportRows.filter((r) => r.status === "pending").length,
-      reviewed_reports: reportRows.filter((r) => r.status === "reviewed").length,
-      dismissed_reports: reportRows.filter((r) => r.status === "dismissed").length,
+      reviewed_reports: reportRows.filter((r) => r.status === "reviewed")
+        .length,
+      dismissed_reports: reportRows.filter((r) => r.status === "dismissed")
+        .length,
     };
 
     return { success: true, stats };

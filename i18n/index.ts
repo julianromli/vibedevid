@@ -1,8 +1,13 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
+import {
+  DEFAULT_LOCALE,
+  getBrowserInitialLocale,
+  isLocale,
+  LOCALES,
+} from "@/lib/locale";
 import en from "../messages/en.json";
 import id from "../messages/id.json";
-import { DEFAULT_LOCALE, getBrowserInitialLocale, isLocale, LOCALES } from "@/lib/locale";
 
 export type Locale = (typeof LOCALES)[number];
 
@@ -40,7 +45,9 @@ function initI18n() {
   });
 }
 
-export const i18nInit: Promise<unknown> = i18n.isInitialized ? Promise.resolve() : initI18n();
+export const i18nInit: Promise<unknown> = i18n.isInitialized
+  ? Promise.resolve()
+  : initI18n();
 
 /**
  * Apply a locale to the shared i18n instance. Bundled resources make

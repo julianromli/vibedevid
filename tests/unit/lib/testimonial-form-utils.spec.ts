@@ -17,7 +17,11 @@ describe("validateTestimonialFields", () => {
   });
 
   it("rejects a short name and short body", () => {
-    const result = validateTestimonialFields({ fullName: "A", role: "Dev", body: "short" });
+    const result = validateTestimonialFields({
+      fullName: "A",
+      role: "Dev",
+      body: "short",
+    });
     expect(result.isValid).toBe(false);
     expect(result.errors.fullName).toBeDefined();
     expect(result.errors.body).toBeDefined();
@@ -30,12 +34,18 @@ describe("validateTestimonialAvatar", () => {
   });
 
   it("rejects a large or non-image file", () => {
-    expect(validateTestimonialAvatar({ type: "application/pdf", size: 100 })).toBeTruthy();
-    expect(validateTestimonialAvatar({ type: "image/png", size: 3 * 1024 * 1024 })).toBeTruthy();
+    expect(
+      validateTestimonialAvatar({ type: "application/pdf", size: 100 })
+    ).toBeTruthy();
+    expect(
+      validateTestimonialAvatar({ type: "image/png", size: 3 * 1024 * 1024 })
+    ).toBeTruthy();
   });
 
   it("accepts a 2 MB jpeg", () => {
-    expect(validateTestimonialAvatar({ type: "image/jpeg", size: 2 * 1024 * 1024 })).toBeNull();
+    expect(
+      validateTestimonialAvatar({ type: "image/jpeg", size: 2 * 1024 * 1024 })
+    ).toBeNull();
   });
 });
 

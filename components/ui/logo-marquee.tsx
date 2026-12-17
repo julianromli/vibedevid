@@ -76,18 +76,23 @@ export function LogoMarquee() {
     <div className="overflow-hidden [mask-image:linear-gradient(to_right,transparent,black,transparent)] py-12">
       <InfiniteSlider gap={40} speed={30} speedOnHover={10}>
         {logos.map((logo, idx) => (
-          <div key={idx} className="flex items-center gap-2 px-4 transition-all duration-300">
+          <div
+            className="flex items-center gap-2 px-4 transition-all duration-300"
+            key={idx}
+          >
             {logo.url ? (
               <img
-                src={logo.url}
                 alt={logo.name}
                 className="pointer-events-none h-8 w-auto object-contain select-none"
                 loading="lazy"
                 onError={(e) => {
                   // Fallback if image fails to load
                   e.currentTarget.style.display = "none";
-                  e.currentTarget.nextElementSibling?.classList.remove("hidden");
+                  e.currentTarget.nextElementSibling?.classList.remove(
+                    "hidden"
+                  );
                 }}
+                src={logo.url}
               />
             ) : (
               <div className="bg-muted flex h-8 w-8 items-center justify-center rounded-md">
@@ -95,11 +100,20 @@ export function LogoMarquee() {
               </div>
             )}
             {/* Fallback text/icon container if image fails (hidden by default) */}
-            <span className={cn("hidden text-lg font-semibold", !logo.url && "hidden")}>
+            <span
+              className={cn(
+                "hidden text-lg font-semibold",
+                !logo.url && "hidden"
+              )}
+            >
               {logo.name}
             </span>
             {/* Show name next to icon if it is an icon-only logo (optional, but good for obscure tools) */}
-            {logo.url && <span className="ml-2 hidden text-sm font-medium">{logo.name}</span>}
+            {logo.url && (
+              <span className="ml-2 hidden text-sm font-medium">
+                {logo.name}
+              </span>
+            )}
           </div>
         ))}
       </InfiniteSlider>

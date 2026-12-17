@@ -9,18 +9,25 @@ export type FieldErrors = Partial<Record<ProjectFormFieldName, string>>;
 
 /** Props shared by the steps that own form fields. */
 export interface FieldStepProps {
+  disabled: boolean;
   errors: FieldErrors;
   onFieldBlur: (field: ProjectFormFieldName) => void;
-  disabled: boolean;
 }
 
 export const errorId = (field: string) => `${field}-error`;
 export const hintId = (field: string) => `${field}-hint`;
 
 /** aria props that link a field to its hint and, when present, its error. */
-export function fieldAria(field: ProjectFormFieldName, errors: FieldErrors, hasHint = true) {
+export function fieldAria(
+  field: ProjectFormFieldName,
+  errors: FieldErrors,
+  hasHint = true
+) {
   const error = errors[field];
-  const ids = [hasHint ? hintId(field) : null, error ? errorId(field) : null].filter(Boolean);
+  const ids = [
+    hasHint ? hintId(field) : null,
+    error ? errorId(field) : null,
+  ].filter(Boolean);
   return {
     "aria-invalid": error ? true : undefined,
     "aria-describedby": ids.length > 0 ? ids.join(" ") : undefined,
@@ -38,9 +45,14 @@ export function FieldLabel({
 }) {
   const { t } = useTranslation("projectSubmit");
   return (
-    <Label htmlFor={htmlFor} className="text-sm font-medium">
+    <Label className="text-sm font-medium" htmlFor={htmlFor}>
       {children}
-      {optional && <span className="font-normal text-muted-foreground"> {t("form.optional")}</span>}
+      {optional && (
+        <span className="text-muted-foreground font-normal">
+          {" "}
+          {t("form.optional")}
+        </span>
+      )}
     </Label>
   );
 }
@@ -60,7 +72,7 @@ export function FieldFooter({
   return (
     <div>
       {(hint || counter) && (
-        <div className="mt-2 flex items-start justify-between gap-4 text-sm text-muted-foreground">
+        <div className="text-muted-foreground mt-2 flex items-start justify-between gap-4 text-sm">
           {hint ? <p id={hintId(field)}>{hint}</p> : <span />}
           {counter}
         </div>
@@ -77,13 +89,15 @@ export function FieldFooter({
 /** Shows once the value passes 80% of the limit, so it only appears when it matters. */
 export function CharCounter({ value, max }: { value: string; max: number }) {
   const { t } = useTranslation("projectSubmit");
-  if (value.length < max * 0.8) return null;
+  if (value.length < max * 0.8) {
+    return null;
+  }
   return (
     <span
       className={
         value.length > max
-          ? "shrink-0 text-xs tabular-nums text-destructive"
-          : "shrink-0 text-xs tabular-nums text-muted-foreground"
+          ? "text-destructive shrink-0 text-xs tabular-nums"
+          : "text-muted-foreground shrink-0 text-xs tabular-nums"
       }
     >
       {t("form.counter", { count: value.length, max })}

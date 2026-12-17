@@ -296,11 +296,13 @@ useEffect(() => {
   ```
 
 - [ ] **Verify Migration 19**:
+
   ```sql
   SELECT proconfig
   FROM pg_proc
   WHERE proname = 'update_updated_at_column';
   ```
+
   Expected: `{search_path=public, pg_temp}`
 
 ### Code Deployment

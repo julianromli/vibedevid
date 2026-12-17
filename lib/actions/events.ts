@@ -45,20 +45,24 @@ export async function submitEvent(formData: EventFormData) {
         status: "upcoming",
         approved: false,
         submittedBy: user.id,
-      }),
+      })
     );
 
     return { success: true, slug };
   } catch (error) {
     if (error instanceof Error && error.message === "Unauthorized") {
-      return { success: false, error: "You must be logged in to submit an event" };
+      return {
+        success: false,
+        error: "You must be logged in to submit an event",
+      };
     }
     console.error("Unexpected error submitting event:", error);
     return { success: false, error: "An unexpected error occurred" };
   }
 }
 function isValidUUID(str: string): boolean {
-  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  const uuidRegex =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   return uuidRegex.test(str);
 }
 

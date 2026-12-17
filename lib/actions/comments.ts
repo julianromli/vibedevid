@@ -1,11 +1,11 @@
 import { getRequest } from "@tanstack/react-start/server";
+import { desc, eq } from "drizzle-orm";
 import { guestCommentNameError } from "@/lib/comment-policy";
 import { getDb } from "@/lib/db";
-import { comments, users, blogReports } from "@/lib/db/schema";
+import { blogReports, comments, users } from "@/lib/db/schema";
 import { mutationBlockReason } from "@/lib/server/account-status";
 import { getServerSession } from "@/lib/server/auth";
 import { clientIpFromHeaders, consumeRateLimit } from "@/lib/server/rate-limit";
-import { eq, desc } from "drizzle-orm";
 import type {
   Comment,
   CommentEntityType,
@@ -14,15 +14,20 @@ import type {
   GetCommentsResult,
 } from "@/types/comments";
 
-export async function createComment(input: CreateCommentInput): Promise<CommentResult> {
+export async function createComment(
+  input: CreateCommentInput
+): Promise<CommentResult> {
   const { entityType, entityId, content, guestName } = input;
 
-  if (!entityId || !content) {
+  if (!(entityId && content)) {
     return { success: false, error: "Entity ID and content are required" };
   }
 
   if (content.trim().length < 2) {
-    return { success: false, error: "Comment too short (minimum 2 characters)" };
+    return {
+      success: false,
+      error: "Comment too short (minimum 2 characters)",
+    };
   }
 
   const session = await getServerSession();
@@ -30,10 +35,14 @@ export async function createComment(input: CreateCommentInput): Promise<CommentR
 
   if (userId) {
     const blocked = await mutationBlockReason(userId);
-    if (blocked) return { success: false, error: blocked };
+    if (blocked) {
+      return { success: false, error: blocked };
+    }
   } else {
     const nameError = guestCommentNameError(guestName);
-    if (nameError) return { success: false, error: nameError };
+    if (nameError) {
+      return { success: false, error: nameError };
+    }
 
     let headers: Headers | undefined;
     try {
@@ -42,8 +51,14 @@ export async function createComment(input: CreateCommentInput): Promise<CommentR
       headers = undefined;
     }
     const ip = headers ? clientIpFromHeaders(headers) : "unknown";
-    const allowed = await consumeRateLimit(`guest-comment:${ip}`, 5, 10 * 60 * 1000);
-    if (!allowed) return { success: false, error: "Too many comments. Try again later." };
+    const allowed = await consumeRateLimit(
+      `guest-comment:${ip}`,
+      5,
+      10 * 60 * 1000
+    );
+    if (!allowed) {
+      return { success: false, error: "Too many comments. Try again later." };
+    }
   }
 
   const db = getDb();
@@ -85,7 +100,7 @@ export async function createComment(input: CreateCommentInput): Promise<CommentR
 
 export async function getComments(
   entityType: CommentEntityType,
-  entityId: string,
+  entityId: string
 ): Promise<GetCommentsResult> {
   if (!entityId) {
     return { comments: [], error: "Entity ID is required" };
@@ -145,14 +160,20 @@ export async function getComments(
   }
 }
 
-export async function reportComment(commentId: string, reason: string): Promise<CommentResult> {
+export async function reportComment(
+  commentId: string,
+  reason: string
+): Promise<CommentResult> {
   const session = await getServerSession();
 
   if (!session?.user) {
-    return { success: false, error: "You must be logged in to report comments" };
+    return {
+      success: false,
+      error: "You must be logged in to report comments",
+    };
   }
 
-  if (!commentId || !reason) {
+  if (!(commentId && reason)) {
     return { success: false, error: "Comment ID and reason are required" };
   }
 
@@ -167,7 +188,10 @@ export async function reportComment(commentId: string, reason: string): Promise<
   } catch (error) {
     const pgError = error as { code?: string };
     if (pgError.code === "23505") {
-      return { success: false, error: "You have already reported this comment" };
+      return {
+        success: false,
+        error: "You have already reported this comment",
+      };
     }
     console.error("Report comment error:", error);
     return { success: false, error: "Failed to report comment" };

@@ -1,9 +1,21 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { useScreenshotUploads } from "@/components/ui/submit-project-form/use-screenshot-uploads";
 import i18n from "@/i18n";
 
-const h = vi.hoisted(() => ({ uploadFiles: vi.fn(), cleanup: vi.fn(), compress: vi.fn() }));
+const h = vi.hoisted(() => ({
+  uploadFiles: vi.fn(),
+  cleanup: vi.fn(),
+  compress: vi.fn(),
+}));
 
 vi.mock("@/lib/image-compression", () => ({ compressImageFile: h.compress }));
 
@@ -13,7 +25,8 @@ vi.mock("@/lib/actions/projects.functions", () => ({
 }));
 
 const PNG_HEAD = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0];
-const png = (name: string) => new File([new Uint8Array(PNG_HEAD)], name, { type: "image/png" });
+const png = (name: string) =>
+  new File([new Uint8Array(PNG_HEAD)], name, { type: "image/png" });
 
 function confirmed(key: string) {
   const url = `https://app.ufs.sh/f/${key}`;
@@ -48,10 +61,14 @@ function deferred<T>() {
 
 describe("useScreenshotUploads", () => {
   it("marks a failed file for retry while the other files finish", async () => {
-    h.uploadFiles.mockImplementation(async (_endpoint, { files }: { files: File[] }) => {
-      if (files[0]?.name === "bad.png") throw new Error("network");
-      return confirmed(files[0]?.name ?? "x");
-    });
+    h.uploadFiles.mockImplementation(
+      async (_endpoint, { files }: { files: File[] }) => {
+        if (files[0]?.name === "bad.png") {
+          throw new Error("network");
+        }
+        return confirmed(files[0]?.name ?? "x");
+      }
+    );
     const { result } = renderHook(() => useScreenshotUploads());
 
     await act(async () => {
@@ -59,7 +76,10 @@ describe("useScreenshotUploads", () => {
     });
 
     await waitFor(() =>
-      expect(result.current.shots.map((shot) => shot.status)).toEqual(["done", "error"]),
+      expect(result.current.shots.map((shot) => shot.status)).toEqual([
+        "done",
+        "error",
+      ])
     );
     expect(result.current.isUploading).toBe(false);
 
@@ -71,7 +91,9 @@ describe("useScreenshotUploads", () => {
   });
 
   it("treats an upload the server never confirmed as failed", async () => {
-    h.uploadFiles.mockResolvedValue([{ key: "orphan", url: "https://utfs.io/f/orphan" }]);
+    h.uploadFiles.mockResolvedValue([
+      { key: "orphan", url: "https://utfs.io/f/orphan" },
+    ]);
     const { result } = renderHook(() => useScreenshotUploads());
 
     await act(async () => {
@@ -86,7 +108,9 @@ describe("useScreenshotUploads", () => {
     const { result } = renderHook(() => useScreenshotUploads());
 
     await act(async () => {
-      await result.current.addFiles([new File(["x"], "a.gif", { type: "image/gif" })]);
+      await result.current.addFiles([
+        new File(["x"], "a.gif", { type: "image/gif" }),
+      ]);
     });
 
     expect(h.uploadFiles).not.toHaveBeenCalled();
@@ -111,13 +135,17 @@ describe("useScreenshotUploads", () => {
   it("keeps the GitHub preview as the cover after uploads", async () => {
     h.uploadFiles.mockResolvedValue(confirmed("k1"));
     const { result } = renderHook(() => useScreenshotUploads());
-    act(() => result.current.setImported("https://opengraph.githubassets.com/repo"));
+    act(() =>
+      result.current.setImported("https://opengraph.githubassets.com/repo")
+    );
     await act(async () => {
       await result.current.addFiles([png("a.png")]);
     });
     await waitFor(() => expect(result.current.shots[1]?.status).toBe("done"));
 
-    expect(result.current.images.imageUrls[0]).toBe("https://opengraph.githubassets.com/repo");
+    expect(result.current.images.imageUrls[0]).toBe(
+      "https://opengraph.githubassets.com/repo"
+    );
   });
 
   it("counts files that are still being compressed as uploading", async () => {
@@ -144,11 +172,13 @@ describe("useScreenshotUploads", () => {
     const pending = new Map<string, (value: unknown) => void>();
     h.uploadFiles.mockImplementation(
       (_endpoint, { files }: { files: File[] }) =>
-        new Promise((resolve) => pending.set(files[0]?.name ?? "", resolve)),
+        new Promise((resolve) => pending.set(files[0]?.name ?? "", resolve))
     );
     const { result } = renderHook(() => useScreenshotUploads());
     await act(async () => {
-      await result.current.addFiles(["a", "b", "c", "d"].map((n) => png(`${n}.png`)));
+      await result.current.addFiles(
+        ["a", "b", "c", "d"].map((n) => png(`${n}.png`))
+      );
     });
     expect(h.uploadFiles).toHaveBeenCalledTimes(3);
 
@@ -158,7 +188,9 @@ describe("useScreenshotUploads", () => {
       await Promise.resolve();
     });
 
-    await waitFor(() => expect(h.cleanup).toHaveBeenCalledWith({ data: { imageKey: "late-a" } }));
+    await waitFor(() =>
+      expect(h.cleanup).toHaveBeenCalledWith({ data: { imageKey: "late-a" } })
+    );
     expect(h.uploadFiles).toHaveBeenCalledTimes(3);
   });
 
@@ -168,7 +200,9 @@ describe("useScreenshotUploads", () => {
     await act(async () => {
       await first.result.current.addFiles([png("a.png")]);
     });
-    await waitFor(() => expect(first.result.current.shots[0]?.status).toBe("done"));
+    await waitFor(() =>
+      expect(first.result.current.shots[0]?.status).toBe("done")
+    );
     first.unmount();
     expect(h.cleanup).toHaveBeenCalledWith({ data: { imageKey: "k1" } });
 
@@ -177,7 +211,9 @@ describe("useScreenshotUploads", () => {
     await act(async () => {
       await second.result.current.addFiles([png("b.png")]);
     });
-    await waitFor(() => expect(second.result.current.shots[0]?.status).toBe("done"));
+    await waitFor(() =>
+      expect(second.result.current.shots[0]?.status).toBe("done")
+    );
     act(() => second.result.current.release());
     second.unmount();
     expect(h.cleanup).not.toHaveBeenCalled();

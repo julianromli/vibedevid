@@ -23,7 +23,11 @@ export async function fetchEventBySlug(slug: string): Promise<EventDto | null> {
   }
 
   const db = getDb();
-  const [row] = await db.select().from(events).where(eq(events.slug, sanitizedSlug)).limit(1);
+  const [row] = await db
+    .select()
+    .from(events)
+    .where(eq(events.slug, sanitizedSlug))
+    .limit(1);
 
   return row ? toEventDto(row) : null;
 }
@@ -31,13 +35,19 @@ export async function fetchEventBySlug(slug: string): Promise<EventDto | null> {
 export async function fetchRelatedEvents(
   category: string,
   excludeId: string,
-  limit: number = 3,
+  limit = 3
 ): Promise<EventDto[]> {
   const db = getDb();
   const rows = await db
     .select()
     .from(events)
-    .where(and(eq(events.category, category), eq(events.approved, true), ne(events.id, excludeId)))
+    .where(
+      and(
+        eq(events.category, category),
+        eq(events.approved, true),
+        ne(events.id, excludeId)
+      )
+    )
     .limit(limit);
 
   return rows.map(toEventDto);

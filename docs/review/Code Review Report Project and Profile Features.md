@@ -55,6 +55,7 @@ I've conducted a thorough code review of the **Project** and **Profile** feature
    const [user, setUser] = useState<any>(null);
    const [userProjects, setUserProjects] = useState<any[]>([]);
    ```
+
    - **Recommendation**: Create proper TypeScript interfaces for user and project data
 
 3. **Retry logic in `submitProject` uses different `author_id`**
@@ -123,10 +124,12 @@ I've conducted a thorough code review of the **Project** and **Profile** feature
 
 3. **`any` types used extensively**
    - Location: `app/[username]/page.tsx`
+
    ```typescript
    const [currentUser, setCurrentUser] = useState<any>(null);
    const [user, setUser] = useState<any>(null);
    ```
+
    - **Recommendation**: Use proper User interface from `types/homepage.ts`
 
 #### Minor

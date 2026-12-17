@@ -3,7 +3,10 @@ import { asc, max } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { vibeVideos } from "@/lib/db/schema";
 import { requireAdminOrModeratorUser } from "@/lib/server/auth";
-import { invalidateCached, SHORT_TTL_CACHE_KEYS } from "@/lib/server/short-ttl-cache";
+import {
+  invalidateCached,
+  SHORT_TTL_CACHE_KEYS,
+} from "@/lib/server/short-ttl-cache";
 
 function transformVideo(video: typeof vibeVideos.$inferSelect) {
   return {
@@ -28,17 +31,23 @@ export const Route = createFileRoute("/api/vibe-videos")({
           await requireAdminOrModeratorUser();
           const db = getDb();
 
-          const videos = await db.select().from(vibeVideos).orderBy(asc(vibeVideos.position));
+          const videos = await db
+            .select()
+            .from(vibeVideos)
+            .orderBy(asc(vibeVideos.position));
 
           return Response.json({ videos: videos.map(transformVideo) });
         } catch (error) {
-          if (error instanceof Error && error.message.startsWith("Unauthorized")) {
+          if (
+            error instanceof Error &&
+            error.message.startsWith("Unauthorized")
+          ) {
             return Response.json({ error: "Unauthorized" }, { status: 401 });
           }
           console.error("API Error:", error);
           return Response.json(
             { error: "Terjadi error saat mengambil data video cuy!" },
-            { status: 500 },
+            { status: 500 }
           );
         }
       },
@@ -47,15 +56,24 @@ export const Route = createFileRoute("/api/vibe-videos")({
         try {
           await requireAdminOrModeratorUser();
           const body = await request.json();
-          const { title, description, thumbnail, video_id, published_at, view_count } = body;
+          const {
+            title,
+            description,
+            thumbnail,
+            video_id,
+            published_at,
+            view_count,
+          } = body;
 
-          if (!title || !description || !thumbnail || !video_id || !published_at) {
+          if (
+            !(title && description && thumbnail && video_id && published_at)
+          ) {
             return Response.json(
               {
                 error:
                   "Field title, description, thumbnail, video_id, dan published_at wajib diisi!",
               },
-              { status: 400 },
+              { status: 400 }
             );
           }
 
@@ -87,24 +105,27 @@ export const Route = createFileRoute("/api/vibe-videos")({
               message: "Video berhasil ditambahkan!",
               video: transformVideo(newVideo),
             },
-            { status: 201 },
+            { status: 201 }
           );
         } catch (error) {
           if (error instanceof Error) {
             if (error.message.startsWith("Unauthorized")) {
               return Response.json({ error: "Unauthorized" }, { status: 401 });
             }
-            if (error.message.includes("unique") || error.message.includes("duplicate")) {
+            if (
+              error.message.includes("unique") ||
+              error.message.includes("duplicate")
+            ) {
               return Response.json(
                 { error: "Video dengan ID ini sudah ada dalam database" },
-                { status: 409 },
+                { status: 409 }
               );
             }
           }
           console.error("API Error:", error);
           return Response.json(
             { error: "Terjadi error saat menambahkan video cuy!" },
-            { status: 500 },
+            { status: 500 }
           );
         }
       },

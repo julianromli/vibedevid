@@ -1,6 +1,7 @@
 "use client";
 
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /** Matches `--animate-auth-step-out` in globals.css. */
 export const STEP_EXIT_MS = 120;
@@ -10,26 +11,38 @@ export const STEP_EXIT_MS = 120;
  * step-in). The leaving step keeps its last props, stays in the same tree
  * position so it does not remount, and is inert while it fades.
  */
-export function StepTransition({ stepKey, children }: { stepKey: string; children: ReactNode }) {
+export function StepTransition({
+  stepKey,
+  children,
+}: {
+  stepKey: string;
+  children: ReactNode;
+}) {
   const [shownKey, setShownKey] = useState(stepKey);
   const lastShown = useRef<ReactNode>(children);
   const leaving = stepKey !== shownKey;
 
   useLayoutEffect(() => {
-    if (!leaving) lastShown.current = children;
+    if (!leaving) {
+      lastShown.current = children;
+    }
   });
 
   useEffect(() => {
-    if (!leaving) return;
+    if (!leaving) {
+      return;
+    }
     const id = window.setTimeout(() => setShownKey(stepKey), STEP_EXIT_MS);
     return () => window.clearTimeout(id);
   }, [leaving, stepKey]);
 
   return (
     <div
-      data-step={shownKey}
+      className={
+        leaving ? "animate-auth-step-out pointer-events-none" : undefined
+      }
       data-leaving={leaving || undefined}
-      className={leaving ? "pointer-events-none animate-auth-step-out" : undefined}
+      data-step={shownKey}
       inert={leaving || undefined}
     >
       {leaving ? lastShown.current : children}

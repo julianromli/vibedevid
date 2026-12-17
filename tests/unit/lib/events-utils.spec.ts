@@ -2,7 +2,9 @@ import { describe, expect, it } from "vite-plus/test";
 import { applyFilters } from "@/lib/events-utils";
 import type { AIEvent } from "@/types/events";
 
-function makeEvent(overrides: Partial<AIEvent> & Pick<AIEvent, "id" | "date" | "time">): AIEvent {
+function makeEvent(
+  overrides: Partial<AIEvent> & Pick<AIEvent, "id" | "date" | "time">
+): AIEvent {
   return {
     slug: overrides.id,
     name: overrides.id,
@@ -60,9 +62,12 @@ describe("applyFilters — sort", () => {
       status: "upcoming",
     });
 
-    const result = applyFilters([earlierUpcoming, sameDayMorning, laterUpcoming, pastEvent], {
-      sort: "latest",
-    });
+    const result = applyFilters(
+      [earlierUpcoming, sameDayMorning, laterUpcoming, pastEvent],
+      {
+        sort: "latest",
+      }
+    );
 
     expect(result.map((event) => event.id)).toEqual([
       "later-upcoming",
