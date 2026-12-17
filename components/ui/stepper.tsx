@@ -16,6 +16,16 @@ interface StepperProps {
   steps: Step[];
 }
 
+function getStepStateKey(isCurrent: boolean, isCompleted: boolean) {
+  if (isCurrent) {
+    return "steps.current" as const;
+  }
+  if (isCompleted) {
+    return "steps.completed" as const;
+  }
+  return "steps.notStarted" as const;
+}
+
 export function Stepper({
   steps,
   currentStep,
@@ -42,11 +52,7 @@ export function Stepper({
         {steps.map((step, index) => {
           const isCompleted = index < currentStep;
           const isCurrent = index === currentStep;
-          const state = isCurrent
-            ? t("steps.current")
-            : isCompleted
-              ? t("steps.completed")
-              : t("steps.notStarted");
+          const state = t(getStepStateKey(isCurrent, isCompleted));
           const srLabel = t("steps.srLabel", {
             n: index + 1,
             total,

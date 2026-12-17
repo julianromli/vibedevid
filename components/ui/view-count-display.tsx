@@ -8,12 +8,10 @@ export function ViewCountDisplay({ views }: { views: number }) {
   const count = Number.isFinite(views) ? views : 0;
 
   return (
-    <span
-      aria-label={t("viewCount", { count })}
-      className="text-muted-foreground flex items-center gap-1 text-sm font-medium tabular-nums"
-    >
+    <span className="text-muted-foreground flex items-center gap-1 text-sm font-medium tabular-nums">
       <Eye aria-hidden="true" className="h-4 w-4" />
-      {count.toLocaleString()}
+      <span aria-hidden="true">{count.toLocaleString()}</span>
+      <span className="sr-only">{t("viewCount", { count })}</span>
     </span>
   );
 }

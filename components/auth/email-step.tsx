@@ -21,6 +21,23 @@ import { FieldMessage } from "./field-message";
 
 const MESSAGE_ID = "email-message";
 
+type AuthT = ReturnType<typeof useTranslation<"auth">>["t"];
+
+function getEmailMessage(t: AuthT, error: EmailError | null): string | null {
+  if (!error) {
+    return null;
+  }
+  if (error.key === "emailDomain") {
+    return t("errors.emailDomain", { domain: error.domain });
+  }
+  if (error.key === "codeExpiredBody") {
+    return t("errors.codeExpiredBody", {
+      minutes: OTP_CONFIG.expiresInSeconds / 60,
+    });
+  }
+  return t(`errors.${error.key}`);
+}
+
 export function EmailStep({
   email,
   error,
@@ -52,15 +69,7 @@ export function EmailStep({
     input.focus();
   }, []);
 
-  const message = error
-    ? error.key === "emailDomain"
-      ? t("errors.emailDomain", { domain: error.domain })
-      : error.key === "codeExpiredBody"
-        ? t("errors.codeExpiredBody", {
-            minutes: OTP_CONFIG.expiresInSeconds / 60,
-          })
-        : t(`errors.${error.key}`)
-    : null;
+  const message = getEmailMessage(t, error);
 
   return (
     <div className="animate-auth-step-in">

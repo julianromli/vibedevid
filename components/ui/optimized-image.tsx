@@ -34,9 +34,11 @@ export interface OptimizedImageProps
   width: number;
 }
 
+const FILE_EXTENSION_REGEX = /\.[^.]+$/u;
+
 function baseName(src: string): string {
   const file = src.split("/").pop() ?? src;
-  return file.replace(/\.[^.]+$/, "");
+  return file.replace(FILE_EXTENSION_REGEX, "");
 }
 
 function buildSrcSet(name: string, widths: number[], ext: ImageFormat): string {
@@ -60,7 +62,7 @@ export function OptimizedImage({
   const name = baseName(src);
   const widths = [...variantWidths].sort((a, b) => a - b);
   // Largest generated variant is the best <img> fallback default.
-  const fallbackWidth = widths[widths.length - 1];
+  const fallbackWidth = widths.at(-1);
 
   return (
     <picture>
@@ -72,7 +74,6 @@ export function OptimizedImage({
           type={`image/${format}`}
         />
       ))}
-      {/** biome-ignore lint/a11y/useAltText: alt is forwarded explicitly below. */}
       <img
         alt={alt}
         className={cn("h-auto w-full", className)}
@@ -88,5 +89,3 @@ export function OptimizedImage({
     </picture>
   );
 }
-
-export default OptimizedImage;

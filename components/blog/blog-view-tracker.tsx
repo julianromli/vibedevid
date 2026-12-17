@@ -10,7 +10,7 @@ interface BlogViewTrackerProps {
 function generateSessionId(): string {
   // Generate a unique session ID for view tracking
   const timestamp = Date.now().toString(36);
-  const randomPart = Math.random().toString(36).substring(2, 10);
+  const randomPart = Math.random().toString(36).slice(2, 10);
   return `blog-${timestamp}-${randomPart}`;
 }
 

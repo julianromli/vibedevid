@@ -48,7 +48,7 @@ function ChartContainer({
   >["children"];
 } & { ref?: React.Ref<HTMLDivElement> }) {
   const uniqueId = React.useId();
-  const chartId = `chart-${id || uniqueId.replace(/:/g, "")}`;
+  const chartId = `chart-${id || uniqueId.replaceAll(":", "")}`;
 
   return (
     <ChartContext.Provider value={{ config }}>
@@ -73,7 +73,7 @@ function ChartContainer({
 
 const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
   const colorConfig = Object.entries(config).filter(
-    ([, config]) => config.theme || config.color
+    ([, itemConfig]) => itemConfig.theme || itemConfig.color
   );
 
   if (!colorConfig.length) {
@@ -82,6 +82,7 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
 
   return (
     <style
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: shadcn chart injects CSS variables built from the developer-supplied chart config, not user input
       dangerouslySetInnerHTML={{
         __html: Object.entries(THEMES)
           .map(
@@ -103,6 +104,47 @@ ${colorConfig
     />
   );
 };
+
+function renderTooltipIndicator({
+  Icon,
+  hideIndicator,
+  indicator,
+  indicatorColor,
+  nestLabel,
+}: {
+  Icon: React.ComponentType | undefined;
+  hideIndicator: boolean;
+  indicator: "line" | "dot" | "dashed";
+  indicatorColor: string | undefined;
+  nestLabel: boolean;
+}) {
+  if (Icon) {
+    return <Icon />;
+  }
+  if (hideIndicator) {
+    return null;
+  }
+  return (
+    <div
+      className={cn(
+        "shrink-0 rounded-[2px] border-(--color-border) bg-(--color-bg)",
+        {
+          "h-2.5 w-2.5": indicator === "dot",
+          "w-1": indicator === "line",
+          "w-0 border-[1.5px] border-dashed bg-transparent":
+            indicator === "dashed",
+          "my-0.5": nestLabel && indicator === "dashed",
+        }
+      )}
+      style={
+        {
+          "--color-bg": indicatorColor,
+          "--color-border": indicatorColor,
+        } as React.CSSProperties
+      }
+    />
+  );
+}
 
 const ChartTooltip = RechartsPrimitive.Tooltip;
 
@@ -176,6 +218,7 @@ function ChartTooltipContent({
   }
 
   const nestLabel = payload.length === 1 && indicator !== "dot";
+  const showTopLabel = !nestLabel;
 
   return (
     <div
@@ -185,7 +228,7 @@ function ChartTooltipContent({
       )}
       ref={ref}
     >
-      {nestLabel ? null : tooltipLabel}
+      {showTopLabel ? tooltipLabel : null}
       <div className="grid gap-1.5">
         {payload.map((item, index: number) => {
           const key = `${nameKey || item.name || item.dataKey || "value"}`;
@@ -204,30 +247,13 @@ function ChartTooltipContent({
                 formatter(item.value, item.name, item, index, payload)
               ) : (
                 <>
-                  {itemConfig?.icon ? (
-                    <itemConfig.icon />
-                  ) : (
-                    !hideIndicator && (
-                      <div
-                        className={cn(
-                          "shrink-0 rounded-[2px] border-(--color-border) bg-(--color-bg)",
-                          {
-                            "h-2.5 w-2.5": indicator === "dot",
-                            "w-1": indicator === "line",
-                            "w-0 border-[1.5px] border-dashed bg-transparent":
-                              indicator === "dashed",
-                            "my-0.5": nestLabel && indicator === "dashed",
-                          }
-                        )}
-                        style={
-                          {
-                            "--color-bg": indicatorColor,
-                            "--color-border": indicatorColor,
-                          } as React.CSSProperties
-                        }
-                      />
-                    )
-                  )}
+                  {renderTooltipIndicator({
+                    Icon: itemConfig?.icon,
+                    hideIndicator,
+                    indicator,
+                    indicatorColor,
+                    nestLabel,
+                  })}
                   <div
                     className={cn(
                       "flex flex-1 justify-between leading-none",
@@ -240,11 +266,11 @@ function ChartTooltipContent({
                         {itemConfig?.label || item.name}
                       </span>
                     </div>
-                    {item.value && (
+                    {item.value ? (
                       <span className="text-foreground font-mono font-medium tabular-nums">
                         {item.value.toLocaleString()}
                       </span>
-                    )}
+                    ) : null}
                   </div>
                 </>
               )}

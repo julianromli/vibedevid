@@ -44,8 +44,10 @@ export function BlogTab({ posts }: BlogTabProps) {
                   <img
                     alt={post.title}
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    height={360}
                     loading="lazy"
                     src={post.cover_image}
+                    width={640}
                   />
                 ) : (
                   <div className="bg-muted flex h-full w-full items-center justify-center">
@@ -79,19 +81,19 @@ export function BlogTab({ posts }: BlogTabProps) {
 
                 <div className="mt-auto flex items-center justify-between border-t pt-4">
                   <div className="text-muted-foreground flex items-center gap-3 text-xs">
-                    {post.published_at && (
+                    {post.published_at ? (
                       <span className="flex items-center gap-1">
                         <Calendar className="h-3.5 w-3.5" />
                         {format(new Date(post.published_at), "MMM d, yyyy")}
                       </span>
-                    )}
+                    ) : null}
                   </div>
-                  {post.read_time_minutes && (
+                  {post.read_time_minutes ? (
                     <span className="text-muted-foreground flex items-center gap-1 text-xs">
                       <Clock className="h-3.5 w-3.5" />
                       {post.read_time_minutes} min
                     </span>
-                  )}
+                  ) : null}
                 </div>
               </div>
             </Link>

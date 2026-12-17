@@ -294,6 +294,16 @@ function ProfileHeaderSkeleton() {
   );
 }
 
+function getGridColsClass(columns: number) {
+  if (columns === 2) {
+    return "md:grid-cols-2";
+  }
+  if (columns === 3) {
+    return "md:grid-cols-3";
+  }
+  return `md:grid-cols-${columns}`;
+}
+
 function ProjectGridSkeleton({
   count = 6,
   columns = 3,
@@ -303,12 +313,7 @@ function ProjectGridSkeleton({
   columns?: number;
   className?: string;
 }) {
-  const gridCols =
-    columns === 2
-      ? "md:grid-cols-2"
-      : columns === 3
-        ? "md:grid-cols-3"
-        : `md:grid-cols-${columns}`;
+  const gridCols = getGridColsClass(columns);
 
   return (
     <div className={className ?? `grid ${gridCols} gap-6`}>

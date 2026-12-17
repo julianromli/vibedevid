@@ -40,7 +40,7 @@ export function ProminentLikeButton({
     "(prefers-reduced-motion: reduce)"
   );
   const hasClickedRef = React.useRef(false);
-  const toggleInFlightRef = React.useRef(false);
+  const toggleInFlightRef = React.useRef<boolean>(false);
   const animationTimeoutRef = React.useRef<ReturnType<
     typeof setTimeout
   > | null>(null);
@@ -133,20 +133,16 @@ export function ProminentLikeButton({
     }
   };
 
+  const likeActionLabel = isLiked ? "Unlike this project" : "Like this project";
+
   return (
     <>
       <Button
-        aria-label={isLiked ? "Unlike this project" : "Like this project"}
+        aria-label={likeActionLabel}
         aria-pressed={isLiked}
         className="py-0 pe-0 transition-transform duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
         onClick={handleClick}
-        title={
-          isLoggedIn
-            ? isLiked
-              ? "Unlike this project"
-              : "Like this project"
-            : "Sign in to like projects"
-        }
+        title={isLoggedIn ? likeActionLabel : "Sign in to like projects"}
         variant="default"
       >
         <Heart

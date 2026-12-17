@@ -33,6 +33,7 @@ export const TestimonialsColumns = (props: {
             {props.testimonials.map(({ text, image, name, role }, index) => (
               <div
                 className="shadow-primary/5 bg-background w-full max-w-xs rounded-2xl border p-8 shadow-lg"
+                // biome-ignore lint/suspicious/noArrayIndexKey: id is optional and names can repeat; the index disambiguates entries in this static, duplicated marquee list
                 key={`${loopKey}-${props.testimonials[index]?.id ?? name}-${index}`}
               >
                 <div className="text-muted-foreground mb-4 text-sm leading-relaxed">

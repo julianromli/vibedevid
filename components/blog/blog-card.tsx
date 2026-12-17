@@ -26,7 +26,7 @@ export function BlogCard({ post, isOwner = false }: BlogCardProps) {
   return (
     <div className="group bg-card hover:shadow-primary/5 relative block overflow-hidden rounded-xl border transition-all duration-300 hover:shadow-lg">
       {/* Edit button for post owner - positioned top-right */}
-      {isOwner && (
+      {isOwner ? (
         <Link
           className="absolute top-3 right-3 z-10"
           onClick={(e) => e.stopPropagation()}
@@ -42,7 +42,7 @@ export function BlogCard({ post, isOwner = false }: BlogCardProps) {
             Edit
           </Button>
         </Link>
-      )}
+      ) : null}
 
       <Link params={{ slug: post.slug }} to="/blog/$slug">
         <div className="relative aspect-[16/9] overflow-hidden">
@@ -83,29 +83,29 @@ export function BlogCard({ post, isOwner = false }: BlogCardProps) {
             </h3>
 
             <div className="flex items-center gap-4 text-sm text-white/80">
-              {post.read_time_minutes && (
+              {post.read_time_minutes ? (
                 <span className="flex items-center gap-1">
                   <Clock className="h-3.5 w-3.5" />
                   {post.read_time_minutes} min read
                 </span>
-              )}
-              {post.published_at && (
+              ) : null}
+              {post.published_at ? (
                 <span className="flex items-center gap-1">
                   <Calendar className="h-3.5 w-3.5" />
                   {format(new Date(post.published_at), "MMM d, yyyy")}
                 </span>
-              )}
+              ) : null}
             </div>
           </div>
         </div>
 
-        {post.excerpt && (
+        {post.excerpt ? (
           <div className="border-t p-4">
             <p className="text-muted-foreground line-clamp-2 text-sm">
               {post.excerpt}
             </p>
           </div>
-        )}
+        ) : null}
       </Link>
     </div>
   );

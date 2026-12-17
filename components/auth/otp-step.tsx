@@ -26,6 +26,7 @@ import {
 import { FieldMessage } from "./field-message";
 
 const MESSAGE_ID = "code-message";
+const NON_DIGITS = /\D/gu;
 const MINUTES = OTP_CONFIG.expiresInSeconds / 60;
 const SHAKE_KEYFRAMES: Keyframe[] = [
   { transform: "translateX(0)" },
@@ -35,36 +36,65 @@ const SHAKE_KEYFRAMES: Keyframe[] = [
   { transform: "translateX(0)" },
 ];
 
-export function OtpStep({
-  email,
-  code,
-  status,
-  message,
-  secondsLeft,
+type AuthT = ReturnType<typeof useTranslation<"auth">>["t"];
+
+function getMessageText(t: AuthT, message: CodeMessage | null): string | null {
+  if (!message) {
+    return null;
+  }
+  if (message.kind === "info") {
+    return t(`code.${message.key}`);
+  }
+  if (message.key === "codeWrong") {
+    return t("errors.codeWrong", { count: message.count });
+  }
+  return t(`errors.${message.key}`);
+}
+
+function getPrimaryLabel(
+  t: AuthT,
+  blocked: boolean,
+  secondsLeft: number,
+  networkError: boolean
+): string {
+  if (blocked) {
+    return secondsLeft > 0
+      ? t("code.resendIn", { time: formatCountdown(secondsLeft) })
+      : t("code.newCode");
+  }
+  return networkError ? t("common.retry") : t("code.submit");
+}
+
+function ResendLabel({
+  t,
   resending,
-  sendLimited,
-  onChange,
-  onVerify,
-  onResend,
+  coolingDown,
+  secondsLeft,
 }: {
-  email: string;
-  code: string;
-  status: CodeStatus;
-  message: CodeMessage | null;
-  secondsLeft: number;
+  t: AuthT;
   resending: boolean;
-  sendLimited: boolean;
-  onChange: (value: string) => void;
-  onVerify: (value?: string) => Promise<"ok" | "incomplete" | "failed">;
-  onResend: () => Promise<boolean>;
+  coolingDown: boolean;
+  secondsLeft: number;
 }) {
-  const { t } = useTranslation("auth");
+  if (resending) {
+    return <LoadingLabel label={t("code.resending")} />;
+  }
+  return coolingDown
+    ? t("code.resendIn", { time: formatCountdown(secondsLeft) })
+    : t("code.resend");
+}
+
+function useOtpFocus({
+  wrong,
+  blocked,
+  message,
+}: {
+  wrong: boolean;
+  blocked: boolean;
+  message: CodeMessage | null;
+}) {
   const inputRef = useRef<HTMLInputElement>(null);
   const primaryRef = useRef<HTMLButtonElement>(null);
-  const blocked = status === "locked" || status === "expired";
-  const verifying = status === "verifying";
-  const wrong = status === "wrong";
-  const waiting = blocked && secondsLeft > 0;
   const shakeRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -102,10 +132,15 @@ export function OtpStep({
     }
   }, [message]);
 
-  // Live region speaks only at the start and end of the cooldown, not every second.
+  return { inputRef, primaryRef, shakeRef };
+}
+
+// Live region speaks only at the start and end of the cooldown, not every second.
+function useCooldownAnnouncement(t: AuthT, secondsLeft: number): string {
   const [cooldownAnnouncement, setCooldownAnnouncement] = useState("");
   const coolingDown = secondsLeft > 0;
   const wasCooling = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs only on the cooldown start/end edge; secondsLeft changes every second and must not re-trigger the announcement
   useEffect(() => {
     if (coolingDown && !wasCooling.current) {
       setCooldownAnnouncement(
@@ -115,8 +150,129 @@ export function OtpStep({
       setCooldownAnnouncement(t("code.cooldownEnd"));
     }
     wasCooling.current = coolingDown;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on the edge
   }, [coolingDown]);
+  return cooldownAnnouncement;
+}
+
+function BlockedAlert({ t, status }: { t: AuthT; status: CodeStatus }) {
+  return (
+    <Alert
+      className="border-destructive/40 bg-destructive/10 rounded-xl"
+      variant="destructive"
+    >
+      <AlertTitle className="text-sm font-medium">
+        {t(
+          status === "locked"
+            ? "errors.codeLockedTitle"
+            : "errors.codeExpiredTitle"
+        )}
+      </AlertTitle>
+      <AlertDescription className="text-muted-foreground text-sm">
+        {status === "locked"
+          ? t("errors.codeLockedBody")
+          : t("errors.codeExpiredBody", { minutes: MINUTES })}
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+function deriveOtpState(
+  status: CodeStatus,
+  secondsLeft: number,
+  resending: boolean,
+  message: CodeMessage | null
+) {
+  const blocked = status === "locked" || status === "expired";
+  const verifying = status === "verifying";
+  return {
+    blocked,
+    verifying,
+    wrong: status === "wrong",
+    waiting: blocked && secondsLeft > 0,
+    networkError: message?.kind === "error" && message.key === "network",
+    primaryLoading: verifying || (blocked && resending),
+  };
+}
+
+function LoadingLabel({ label }: { label: string }) {
+  return (
+    <>
+      <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+      {label}
+    </>
+  );
+}
+
+function ResendRow({
+  t,
+  resending,
+  coolingDown,
+  secondsLeft,
+  onResend,
+}: {
+  t: AuthT;
+  resending: boolean;
+  coolingDown: boolean;
+  secondsLeft: number;
+  onResend: () => Promise<boolean>;
+}) {
+  return (
+    <div className="text-muted-foreground mt-4 text-center text-sm">
+      {t("code.noCode")}{" "}
+      <Button
+        aria-busy={resending || undefined}
+        className="text-foreground min-h-11 px-1 font-medium tabular-nums"
+        disabled={coolingDown || resending}
+        onClick={() => void onResend()}
+        type="button"
+        variant="link"
+      >
+        <ResendLabel
+          coolingDown={coolingDown}
+          resending={resending}
+          secondsLeft={secondsLeft}
+          t={t}
+        />
+      </Button>
+    </div>
+  );
+}
+
+export function OtpStep({
+  email,
+  code,
+  status,
+  message,
+  secondsLeft,
+  resending,
+  sendLimited,
+  onChange,
+  onVerify,
+  onResend,
+}: {
+  email: string;
+  code: string;
+  status: CodeStatus;
+  message: CodeMessage | null;
+  secondsLeft: number;
+  resending: boolean;
+  sendLimited: boolean;
+  onChange: (value: string) => void;
+  onVerify: (value?: string) => Promise<"ok" | "incomplete" | "failed">;
+  onResend: () => Promise<boolean>;
+}) {
+  const { t } = useTranslation("auth");
+  const { blocked, verifying, wrong, waiting, networkError, primaryLoading } =
+    deriveOtpState(status, secondsLeft, resending, message);
+
+  const { inputRef, primaryRef, shakeRef } = useOtpFocus({
+    blocked,
+    message,
+    wrong,
+  });
+
+  const coolingDown = secondsLeft > 0;
+  const cooldownAnnouncement = useCooldownAnnouncement(t, secondsLeft);
 
   const submit = async (value?: string) => {
     if (blocked) {
@@ -131,23 +287,9 @@ export function OtpStep({
     }
   };
 
-  const networkError = message?.kind === "error" && message.key === "network";
-  const messageText = message
-    ? message.kind === "info"
-      ? t(`code.${message.key}`)
-      : message.key === "codeWrong"
-        ? t("errors.codeWrong", { count: message.count })
-        : t(`errors.${message.key}`)
-    : null;
+  const messageText = getMessageText(t, message);
 
-  const primaryLabel = blocked
-    ? secondsLeft > 0
-      ? t("code.resendIn", { time: formatCountdown(secondsLeft) })
-      : t("code.newCode")
-    : networkError
-      ? t("common.retry")
-      : t("code.submit");
-  const primaryLoading = verifying || (blocked && resending);
+  const primaryLabel = getPrimaryLabel(t, blocked, secondsLeft, networkError);
 
   return (
     <div className="animate-auth-step-in">
@@ -171,25 +313,7 @@ export function OtpStep({
           void submit();
         }}
       >
-        {blocked ? (
-          <Alert
-            className="border-destructive/40 bg-destructive/10 rounded-xl"
-            variant="destructive"
-          >
-            <AlertTitle className="text-sm font-medium">
-              {t(
-                status === "locked"
-                  ? "errors.codeLockedTitle"
-                  : "errors.codeExpiredTitle"
-              )}
-            </AlertTitle>
-            <AlertDescription className="text-muted-foreground text-sm">
-              {status === "locked"
-                ? t("errors.codeLockedBody")
-                : t("errors.codeExpiredBody", { minutes: MINUTES })}
-            </AlertDescription>
-          </Alert>
-        ) : null}
+        {blocked ? <BlockedAlert status={status} t={t} /> : null}
 
         <div>
           <Label className="sr-only" htmlFor="code">
@@ -213,7 +337,7 @@ export function OtpStep({
               name="code"
               onChange={onChange}
               onComplete={(value: string) => void submit(value)}
-              pasteTransformer={(pasted) => pasted.replace(/\D/g, "")}
+              pasteTransformer={(pasted) => pasted.replace(NON_DIGITS, "")}
               pattern={REGEXP_ONLY_DIGITS}
               ref={inputRef}
               value={code}
@@ -253,10 +377,9 @@ export function OtpStep({
           type="submit"
         >
           {primaryLoading ? (
-            <>
-              <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-              {verifying ? t("code.verifying") : t("code.resending")}
-            </>
+            <LoadingLabel
+              label={verifying ? t("code.verifying") : t("code.resending")}
+            />
           ) : (
             primaryLabel
           )}
@@ -264,28 +387,13 @@ export function OtpStep({
       </form>
 
       {blocked || sendLimited ? null : (
-        <div className="text-muted-foreground mt-4 text-center text-sm">
-          {t("code.noCode")}{" "}
-          <Button
-            aria-busy={resending || undefined}
-            className="text-foreground min-h-11 px-1 font-medium tabular-nums"
-            disabled={coolingDown || resending}
-            onClick={() => void onResend()}
-            type="button"
-            variant="link"
-          >
-            {resending ? (
-              <>
-                <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-                {t("code.resending")}
-              </>
-            ) : coolingDown ? (
-              t("code.resendIn", { time: formatCountdown(secondsLeft) })
-            ) : (
-              t("code.resend")
-            )}
-          </Button>
-        </div>
+        <ResendRow
+          coolingDown={coolingDown}
+          onResend={onResend}
+          resending={resending}
+          secondsLeft={secondsLeft}
+          t={t}
+        />
       )}
 
       <p aria-live="polite" className="sr-only">

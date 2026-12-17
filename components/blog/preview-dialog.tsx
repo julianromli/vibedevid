@@ -1,6 +1,7 @@
 "use client";
 
 import { Eye } from "lucide-react";
+import type { ComponentProps } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,7 +15,7 @@ import { PostContent } from "./post-content";
 interface PreviewDialogProps {
   post: {
     title: string;
-    content: any;
+    content: ComponentProps<typeof PostContent>["post"]["content"];
     excerpt?: string;
     cover_image?: string;
     author?: {

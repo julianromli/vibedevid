@@ -109,7 +109,9 @@ function firstErrorField(
 }
 
 function focusField(field: ProjectFormFieldName) {
-  const element = document.getElementById(FIELD_FOCUS_ID[field] ?? field);
+  const element = document.querySelector<HTMLElement>(
+    `#${FIELD_FOCUS_ID[field] ?? field}`
+  );
   if (!element) {
     return;
   }
@@ -123,7 +125,7 @@ function focusField(field: ProjectFormFieldName) {
 
 function formatImportedTagLabel(value: string): string {
   return value.replace(
-    /(^|\s|[-_])(\w)/g,
+    /(?<prefix>^|\s|[-_])(?<letter>\w)/gu,
     (_match, prefix: string, letter: string) =>
       (prefix || "") + letter.toUpperCase()
   );
@@ -229,10 +231,10 @@ export function SubmitProjectForm({
   const [githubRepoUrl, setGithubRepoUrl] = useState("");
   const [category, setCategory] = useState("");
   // A ref, not state: two clicks in one frame both see the old `isLoading`.
-  const submitLockRef = useRef(false);
+  const submitLockRef = useRef<boolean>(false);
   // Where focus goes after the next step change. Null means the default.
   const pendingFocusRef = useRef<string | null>(null);
-  const isFirstRenderRef = useRef(true);
+  const isFirstRenderRef = useRef<boolean>(true);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const uploads = useScreenshotUploads({ announce: setAnnouncement });
@@ -321,7 +323,7 @@ export function SubmitProjectForm({
       typeof window !== "undefined" &&
       window.matchMedia?.("(pointer: fine)").matches;
     if (firstField && finePointer) {
-      document.getElementById(firstField)?.focus();
+      document.querySelector<HTMLElement>(`#${firstField}`)?.focus();
     } else {
       headingRef.current?.focus();
     }
@@ -619,14 +621,14 @@ export function SubmitProjectForm({
           </CardHeader>
 
           <CardContent className="pt-8 pb-8">
-            {formError && (
+            {formError ? (
               <div
                 className="border-destructive/40 bg-destructive/10 text-destructive mb-6 rounded-xl border p-3 text-sm"
                 role="alert"
               >
                 {formError}
               </div>
-            )}
+            ) : null}
 
             <section
               aria-labelledby="step-heading"
@@ -752,9 +754,9 @@ export function SubmitProjectForm({
                 <span className={cn(isLoading && isLastStep && "opacity-0")}>
                   {isLastStep ? t("form.submit") : t("form.next")}
                 </span>
-                {isLoading && isLastStep && (
+                {isLoading && isLastStep ? (
                   <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-                )}
+                ) : null}
               </span>
             </Button>
           </CardFooter>

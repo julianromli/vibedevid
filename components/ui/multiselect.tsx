@@ -83,13 +83,13 @@ function transToGroupOption(options: Option[], groupBy?: string) {
   }
 
   const groupOption: GroupOption = {};
-  options.forEach((option) => {
+  for (const option of options) {
     const key = (option[groupBy] as string) || "";
     if (!groupOption[key]) {
       groupOption[key] = [];
     }
     groupOption[key].push(option);
-  });
+  }
   return groupOption;
 }
 
@@ -98,7 +98,7 @@ function removePickedOption(groupOption: GroupOption, picked: Option[]) {
 
   for (const [key, value] of Object.entries(cloneOption)) {
     cloneOption[key] = value.filter(
-      (val) => !picked.find((p) => p.value === val.value)
+      (val) => !picked.some((p) => p.value === val.value)
     );
   }
   return cloneOption;
@@ -123,6 +123,7 @@ function CommandEmpty({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn("px-2 py-4 text-center text-sm", className)}
+      // biome-ignore lint/suspicious/noUnknownAttribute: cmdk-empty is required by cmdk's [cmdk-empty] CSS selectors
       cmdk-empty=""
       role="presentation"
       {...props}
@@ -173,7 +174,7 @@ function MultipleSelector({
     () => ({
       selectedValue: [...selected],
       input: inputRef.current as HTMLInputElement,
-      focus: () => inputRef?.current?.focus(),
+      focus: () => inputRef.current?.focus(),
       reset: () => setSelected([]),
     }),
     [selected]
@@ -197,7 +198,7 @@ function MultipleSelector({
           input.value === "" &&
           selected.length > 0
         ) {
-          const lastSelectOption = selected[selected.length - 1];
+          const lastSelectOption = selected.at(-1);
           if (lastSelectOption && !lastSelectOption.fixed) {
             handleUnselect(lastSelectOption);
           }
@@ -224,7 +225,7 @@ function MultipleSelector({
     if (JSON.stringify(newOption) !== JSON.stringify(options)) {
       setOptions(newOption);
     }
-  }, [arrayDefaultOptions, arrayOptions, groupBy, onSearch, options]);
+  }, [arrayOptions, groupBy, onSearch, options]);
 
   React.useEffect(() => {
     const doSearchSync = () => {
@@ -232,7 +233,7 @@ function MultipleSelector({
       setOptions(transToGroupOption(res || [], groupBy));
     };
 
-    const exec = async () => {
+    const exec = () => {
       if (!(onSearchSync && open)) {
         return;
       }
@@ -244,7 +245,7 @@ function MultipleSelector({
       }
     };
 
-    void exec();
+    exec();
   }, [debouncedSearchTerm, groupBy, open, triggerSearchOnFocus, onSearchSync]);
 
   React.useEffect(() => {
@@ -272,17 +273,17 @@ function MultipleSelector({
 
   let commandFilter = commandProps?.filter;
   if (!commandFilter && creatable) {
-    commandFilter = (value: string, search: string) =>
-      value.toLowerCase().includes(search.toLowerCase()) ? 1 : -1;
+    commandFilter = (itemValue: string, search: string) =>
+      itemValue.toLowerCase().includes(search.toLowerCase()) ? 1 : -1;
   }
 
-  const CreatableItem = () => {
+  const renderCreatableItem = () => {
     if (!creatable) {
       return;
     }
     if (
       isOptionsExist(options, [{ value: inputValue, label: inputValue }]) ||
-      selected.find((s) => s.value === inputValue)
+      selected.some((s) => s.value === inputValue)
     ) {
       return;
     }
@@ -297,13 +298,16 @@ function MultipleSelector({
           e.preventDefault();
           e.stopPropagation();
         }}
-        onSelect={(value: string) => {
+        onSelect={(itemValue: string) => {
           if (selected.length >= maxSelected) {
             onMaxSelected?.(selected.length);
             return;
           }
           setInputValue("");
-          const newOptions = [...selected, { value, label: value }];
+          const newOptions = [
+            ...selected,
+            { value: itemValue, label: itemValue },
+          ];
           setSelected(newOptions);
           onChange?.(newOptions);
         }}
@@ -345,6 +349,9 @@ function MultipleSelector({
           : commandProps.shouldFilter
       }
     >
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: pointer-only convenience that forwards clicks on the field chrome to the inner input, which is itself keyboard-focusable */}
+      {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: same click-to-focus wrapper; the real control is the inner input */}
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: keyboard users tab straight to the inner input, so no key handler is needed */}
       <div
         className={cn(
           "border-input focus-within:border-ring focus-within:ring-ring/20 relative min-h-[38px] rounded-lg border text-sm transition-shadow focus-within:ring-[3px] focus-within:outline-none has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50",
@@ -359,7 +366,7 @@ function MultipleSelector({
           if (disabled) {
             return;
           }
-          inputRef?.current?.focus();
+          inputRef.current?.focus();
         }}
       >
         <div className="flex flex-wrap gap-1">
@@ -387,6 +394,7 @@ function MultipleSelector({
                   e.preventDefault();
                   e.stopPropagation();
                 }}
+                type="button"
               >
                 <Cross2Icon
                   aria-hidden="true"
@@ -422,9 +430,9 @@ function MultipleSelector({
               }
               inputProps?.onFocus?.(event);
             }}
-            onValueChange={(value) => {
-              setInputValue(value);
-              inputProps?.onValueChange?.(value);
+            onValueChange={(nextValue) => {
+              setInputValue(nextValue);
+              inputProps?.onValueChange?.(nextValue);
             }}
             placeholder={
               hidePlaceholderWhenSelected && selected.length !== 0
@@ -468,19 +476,19 @@ function MultipleSelector({
           )}
           data-state={open ? "open" : "closed"}
         >
-          {open && (
+          {open ? (
             <CommandList
               className="bg-popover text-popover-foreground shadow-lg shadow-black/5 outline-none"
               onMouseEnter={() => setOpen(true)}
               onMouseLeave={() => setOpen(false)}
-              onMouseUp={() => inputRef?.current?.focus()}
+              onMouseUp={() => inputRef.current?.focus()}
             >
               {isLoading ? (
                 loadingIndicator
               ) : (
                 <>
                   {EmptyItem()}
-                  {CreatableItem()}
+                  {renderCreatableItem()}
                   {!selectFirstItem && (
                     <CommandItem className="hidden" value="-" />
                   )}
@@ -512,7 +520,7 @@ function MultipleSelector({
                             setSelected(newOptions);
                             onChange?.(newOptions);
                             setOpen(false);
-                            inputRef?.current?.blur();
+                            inputRef.current?.blur();
                           }}
                           value={option.value}
                         >
@@ -524,7 +532,7 @@ function MultipleSelector({
                 </>
               )}
             </CommandList>
-          )}
+          ) : null}
         </div>
       </div>
     </Command>

@@ -174,7 +174,13 @@ export function TestimonialForm() {
         <div className="flex items-center gap-4">
           <div className="bg-muted size-16 overflow-hidden rounded-full outline -outline-offset-1 outline-black/8 dark:outline-white/8">
             {previewUrl ? (
-              <img alt="" className="size-full object-cover" src={previewUrl} />
+              <img
+                alt=""
+                className="size-full object-cover"
+                height={64}
+                src={previewUrl}
+                width={64}
+              />
             ) : null}
           </div>
           <Button

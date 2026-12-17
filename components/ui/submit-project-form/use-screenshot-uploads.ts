@@ -70,7 +70,7 @@ export function useScreenshotUploads(
   const queue = useRef<string[]>([]);
   const nextId = useRef(0);
   // Set once the uploads are discarded or handed to a project: start nothing new.
-  const stopped = useRef(false);
+  const stopped = useRef<boolean>(false);
   const announceRef = useRef(options.announce);
   announceRef.current = options.announce;
 

@@ -68,7 +68,7 @@ export function ProfileHeader({ user, isOwner, onEdit }: ProfileHeaderProps) {
             size="xl"
             user={avatarUser}
           />
-          {isOwner && (
+          {isOwner ? (
             <Button
               className="w-full md:w-auto"
               onClick={onEdit}
@@ -78,7 +78,7 @@ export function ProfileHeader({ user, isOwner, onEdit }: ProfileHeaderProps) {
               <Edit className="mr-2 h-4 w-4" />
               Edit Profile
             </Button>
-          )}
+          ) : null}
         </div>
 
         <div className="flex-1 text-center md:text-left">

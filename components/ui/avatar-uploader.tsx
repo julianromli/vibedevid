@@ -48,7 +48,7 @@ export function AvatarUploader({
       return;
     }
 
-    const img_ext = file.name.substring(file.name.lastIndexOf(".") + 1);
+    const img_ext = file.name.slice(file.name.lastIndexOf(".") + 1);
     const validExt = acceptedTypes.includes(img_ext);
 
     if (validExt) {
@@ -61,17 +61,17 @@ export function AvatarUploader({
     }
   };
 
-  const handleCropComplete = (_: Area, croppedAreaPixels: Area) => {
-    setCroppedAreaPixels(croppedAreaPixels);
+  const handleCropComplete = (_: Area, areaPixels: Area) => {
+    setCroppedAreaPixels(areaPixels);
   };
 
   const [open, onOpenChange] = React.useState<boolean>(false);
 
   const handleUpdate = async () => {
-    if (photo?.file && croppedAreaPixels) {
+    if (photo.file && croppedAreaPixels) {
       setIsPending(true);
       try {
-        const croppedImg = await getCroppedImg(photo?.url, croppedAreaPixels);
+        const croppedImg = await getCroppedImg(photo.url, croppedAreaPixels);
         if (!croppedImg?.file) {
           throw new Error("Failed to crop image");
         }
@@ -101,7 +101,7 @@ export function AvatarUploader({
 
   return (
     <Modal
-      drawerDismissible={!photo?.file}
+      drawerDismissible={!photo.file}
       onOpenChange={onOpenChange}
       open={open}
     >
@@ -117,7 +117,7 @@ export function AvatarUploader({
             onChange={handleFileChange}
             type="file"
           />
-          {photo?.file && (
+          {photo.file ? (
             <div className="bg-accent relative aspect-square w-full overflow-hidden rounded-lg">
               <Cropper
                 aspect={aspect}
@@ -134,7 +134,7 @@ export function AvatarUploader({
                 zoom={zoom}
               />
             </div>
-          )}
+          ) : null}
         </ModalBody>
 
         <ModalFooter className="grid w-full grid-cols-2">

@@ -20,6 +20,14 @@ interface CoverImageUploaderProps {
 
 type ImageInputMode = "upload" | "url";
 
+function isParsableUrl(candidate: string): boolean {
+  try {
+    return new URL(candidate) instanceof URL;
+  } catch {
+    return false;
+  }
+}
+
 export function CoverImageUploader({
   value,
   onChange,
@@ -40,11 +48,10 @@ export function CoverImageUploader({
     }
 
     // Basic URL validation
-    try {
-      new URL(imageUrl);
+    if (isParsableUrl(imageUrl)) {
       onChange(imageUrl);
       onError(""); // Clear error
-    } catch {
+    } else {
       onError("URL gambar tidak valid");
     }
   };
@@ -57,6 +64,7 @@ export function CoverImageUploader({
 
   return (
     <div className="space-y-4">
+      {/* biome-ignore lint/a11y/noLabelWithoutControl: section heading for a composite upload/URL tabs control with no single input to bind */}
       <Label className="form-label-enhanced">Cover Image *</Label>
 
       {value ? (
@@ -140,11 +148,15 @@ export function CoverImageUploader({
                           }
                           return "Getting ready...";
                         },
-                        allowedContent({ ready, fileTypes, isUploading }) {
+                        allowedContent({
+                          ready,
+                          fileTypes,
+                          isUploading: uploadInProgress,
+                        }) {
                           if (!ready) {
                             return "Checking what you allow";
                           }
-                          if (isUploading) {
+                          if (uploadInProgress) {
                             return "Uploading...";
                           }
                           return `Image (${fileTypes.join(", ")})`;
@@ -168,15 +180,15 @@ export function CoverImageUploader({
 
                         // Check if we have a valid response
                         if (res && Array.isArray(res) && res.length > 0) {
-                          const uploadResult = res[0];
-                          const imageUrl = uploadResult.url;
+                          const [uploadResult] = res;
+                          const uploadedUrl = uploadResult.url;
 
-                          if (imageUrl) {
+                          if (uploadedUrl) {
                             console.log(
                               "[CoverImageUploader] Setting image URL:",
-                              imageUrl
+                              uploadedUrl
                             );
-                            onChange(imageUrl);
+                            onChange(uploadedUrl);
                           } else {
                             onError(
                               "Upload completed but no URL received. Please try again."

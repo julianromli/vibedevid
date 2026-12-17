@@ -71,6 +71,8 @@ function BreadcrumbPage({
   ref?: React.Ref<HTMLSpanElement>;
 }) {
   return (
+    // biome-ignore lint/a11y/useSemanticElements: shadcn breadcrumb marks the current page as a non-navigable link-role span, not an anchor
+    // biome-ignore lint/a11y/useFocusableInteractive: the current-page crumb is aria-disabled and intentionally not focusable
     <span
       aria-current="page"
       aria-disabled="true"

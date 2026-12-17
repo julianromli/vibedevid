@@ -55,11 +55,11 @@ function InputOTPSlot({
       {...props}
     >
       {char}
-      {hasFakeCaret && (
+      {hasFakeCaret ? (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div className="bg-foreground motion-safe:animate-caret-blink h-6 w-px" />
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

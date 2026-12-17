@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/command";
 import { useRouter } from "@/lib/navigation";
 import { sidebarData } from "./admin-panel/data/sidebar-data";
-import { useSearch } from "./search-provider";
+import { useSearch } from "./search-context";
 import { ScrollArea } from "./ui/scroll-area";
 
 export function CommandMenu() {
@@ -43,11 +43,11 @@ export function CommandMenu() {
           <CommandEmpty>No results found.</CommandEmpty>
           {sidebarData.navGroups.map((group) => (
             <CommandGroup heading={group.title} key={group.title}>
-              {group.items.map((navItem, i) => {
+              {group.items.map((navItem) => {
                 if (navItem.url) {
                   return (
                     <CommandItem
-                      key={`${navItem.url}-${i}`}
+                      key={navItem.url}
                       onSelect={() => {
                         runCommand(() => router.navigate({ to: navItem.url }));
                       }}
@@ -61,9 +61,9 @@ export function CommandMenu() {
                   );
                 }
 
-                return navItem.items?.map((subItem, i) => (
+                return navItem.items?.map((subItem) => (
                   <CommandItem
-                    key={`${subItem.url}-${i}`}
+                    key={`${navItem.title}-${subItem.url}`}
                     onSelect={() => {
                       runCommand(() => router.navigate({ to: subItem.url }));
                     }}

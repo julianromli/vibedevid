@@ -55,7 +55,7 @@ export function ShareButton({ projectTitle }: ShareButtonProps) {
       </Button>
 
       <AnimatePresence>
-        {showShareMenu && (
+        {showShareMenu ? (
           <motion.div
             animate={{ opacity: 1, y: 0, scale: 1 }}
             className="bg-background border-border absolute top-full right-0 left-0 z-10 mt-2 origin-top rounded-lg border shadow-lg"
@@ -98,7 +98,7 @@ export function ShareButton({ projectTitle }: ShareButtonProps) {
               </button>
             </div>
           </motion.div>
-        )}
+        ) : null}
       </AnimatePresence>
     </div>
   );

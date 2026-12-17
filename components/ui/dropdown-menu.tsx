@@ -216,6 +216,7 @@ function DropdownMenuLabel({
   inset?: boolean;
 }) {
   return (
+    // biome-ignore lint/a11y/noLabelWithoutControl: Radix DropdownMenu.Label renders a menu heading div, not a form <label>
     <DropdownMenuPrimitive.Label
       className={cn(
         "px-2 py-1.5 text-sm font-medium data-[inset]:pl-8",

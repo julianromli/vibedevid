@@ -64,7 +64,7 @@ function MobileMenuPortal({
 
   const content = (
     <AnimatePresence>
-      {open && (
+      {open ? (
         <motion.div
           animate={{ opacity: 1 }}
           className={cn(
@@ -85,7 +85,7 @@ function MobileMenuPortal({
             {children}
           </motion.div>
         </motion.div>
-      )}
+      ) : null}
     </AnimatePresence>
   );
 
@@ -410,7 +410,7 @@ export function Navbar({
           </motion.div>
 
           {/* Desktop Navigation */}
-          {showNavigation && (
+          {showNavigation ? (
             <motion.div
               className="absolute left-1/2 hidden -translate-x-1/2 items-center justify-center gap-1 md:flex lg:gap-2"
               layout="position"
@@ -423,7 +423,7 @@ export function Navbar({
                 />
               ))}
             </motion.div>
-          )}
+          ) : null}
 
           {/* Desktop Actions */}
           <motion.div
@@ -478,7 +478,7 @@ export function Navbar({
       </motion.div>
 
       {/* Mobile Menu */}
-      {showNavigation && (
+      {showNavigation ? (
         <MobileMenuPortal open={open}>
           <div className="flex h-full flex-col justify-between p-6 pt-24 pb-10">
             <div className="flex flex-col gap-2">
@@ -575,7 +575,7 @@ export function Navbar({
             </div>
           </div>
         </MobileMenuPortal>
-      )}
+      ) : null}
     </header>
   );
 }

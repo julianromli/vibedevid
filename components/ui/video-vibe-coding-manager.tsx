@@ -13,7 +13,7 @@ import {
   Youtube,
 } from "lucide-react";
 import type React from "react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -62,6 +62,155 @@ interface VibeVideoData {
   updatedAt: string;
   videoId: string;
   viewCount: string;
+}
+
+function CurrentVideosSkeleton() {
+  return (
+    <div className="space-y-4">
+      {Array.from({ length: 3 }).map((_, index) => (
+        <div
+          className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:gap-4 sm:p-4"
+          // biome-ignore lint/suspicious/noArrayIndexKey: fixed-length static skeleton placeholders have no identity
+          key={index}
+        >
+          <Skeleton className="mx-auto h-20 w-full max-w-[160px] rounded sm:mx-0 sm:h-16 sm:w-24 sm:max-w-none" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-3 w-1/2" />
+            <Skeleton className="h-3 w-1/4" />
+          </div>
+          <div className="flex justify-end gap-2 sm:flex-col sm:justify-start">
+            <Skeleton className="h-8 w-8" />
+            <Skeleton className="h-8 w-8" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function CurrentVideosEmpty() {
+  return (
+    <div className="text-muted-foreground py-8 text-center">
+      <Youtube className="mx-auto mb-4 h-12 w-12 opacity-50" />
+      <p>Belum ada video yang ditambahkan.</p>
+      <p className="text-sm">
+        Tambahkan video pertama menggunakan form di atas!
+      </p>
+    </div>
+  );
+}
+
+interface VideoEditFieldsProps {
+  editFetchError: string | null;
+  editFetching: boolean;
+  editFormData: Partial<VibeVideoData>;
+  editYoutubeUrl: string;
+  onEditYoutubeUrlChange: (value: string) => void;
+  onFetchYoutube: () => void;
+  setEditFormData: React.Dispatch<React.SetStateAction<Partial<VibeVideoData>>>;
+}
+
+function VideoEditFields({
+  editFetchError,
+  editFetching,
+  editFormData,
+  editYoutubeUrl,
+  onEditYoutubeUrlChange,
+  onFetchYoutube,
+  setEditFormData,
+}: VideoEditFieldsProps) {
+  return (
+    <div className="space-y-2">
+      {/* YouTube URL Fetch Section */}
+      <div className="border-border bg-muted space-y-2 rounded-lg border p-3">
+        <div className="text-foreground flex items-center gap-2 text-sm font-medium">
+          <Youtube className="h-4 w-4" />
+          Replace with YouTube URL
+        </div>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Input
+            className="h-8 min-w-0 flex-1"
+            onChange={(e) => onEditYoutubeUrlChange(e.target.value)}
+            placeholder="https://www.youtube.com/watch?v=example"
+            value={editYoutubeUrl}
+          />
+          <Button
+            className="h-8 w-full shrink-0 px-3 sm:w-auto"
+            disabled={editFetching}
+            onClick={onFetchYoutube}
+            size="sm"
+          >
+            {editFetching ? (
+              <>
+                <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                Fetching...
+              </>
+            ) : (
+              <>
+                <Youtube className="mr-1 h-3 w-3" />
+                Fetch
+              </>
+            )}
+          </Button>
+        </div>
+        {editFetchError ? (
+          <p className="text-destructive text-xs">{editFetchError}</p>
+        ) : null}
+      </div>
+
+      {/* Manual Edit Fields */}
+      <Input
+        aria-label="Video title"
+        className="font-medium"
+        onChange={(e) =>
+          setEditFormData((prev) => ({
+            ...prev,
+            title: e.target.value,
+          }))
+        }
+        placeholder="Video title"
+        value={editFormData.title || ""}
+      />
+      <Textarea
+        aria-label="Video description"
+        className="h-16 resize-none"
+        onChange={(e) =>
+          setEditFormData((prev) => ({
+            ...prev,
+            description: e.target.value,
+          }))
+        }
+        placeholder="Video description"
+        value={editFormData.description || ""}
+      />
+      <div className="text-muted-foreground flex flex-col gap-2 text-xs sm:flex-row">
+        <Input
+          aria-label="Views"
+          className="h-8 w-full sm:w-24"
+          onChange={(e) =>
+            setEditFormData((prev) => ({
+              ...prev,
+              viewCount: e.target.value,
+            }))
+          }
+          placeholder="Views"
+          value={editFormData.viewCount || ""}
+        />
+        <Input
+          className="h-8 w-full sm:w-36"
+          onChange={(e) =>
+            setEditFormData((prev) => ({
+              ...prev,
+              publishedAt: e.target.value,
+            }))
+          }
+          type="date"
+          value={editFormData.publishedAt || ""}
+        />
+      </div>
+    </div>
+  );
 }
 
 export function VideoVibeCodingManager() {
@@ -128,7 +277,7 @@ export function VideoVibeCodingManager() {
   };
 
   // Fetch current videos dari database
-  const fetchCurrentVideos = async () => {
+  const fetchCurrentVideos = useCallback(async () => {
     try {
       setVideosLoading(true);
       const response = await fetch("/api/vibe-videos");
@@ -147,12 +296,12 @@ export function VideoVibeCodingManager() {
     } finally {
       setVideosLoading(false);
     }
-  };
+  }, []);
 
   // Load videos on component mount
   useEffect(() => {
     fetchCurrentVideos();
-  }, []);
+  }, [fetchCurrentVideos]);
 
   // Handle add video ke database
   const handleAddToDatabase = async () => {
@@ -389,7 +538,7 @@ export function VideoVibeCodingManager() {
                 )}
               </Button>
 
-              {videoData && (
+              {videoData ? (
                 <Button
                   className="w-full sm:w-auto"
                   onClick={resetForm}
@@ -398,21 +547,21 @@ export function VideoVibeCodingManager() {
                 >
                   Reset
                 </Button>
-              )}
+              ) : null}
             </div>
           </form>
 
-          {error && (
+          {error ? (
             <Alert className="mt-4" variant="destructive">
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>{error}</AlertDescription>
             </Alert>
-          )}
+          ) : null}
         </CardContent>
       </Card>
 
       {/* Loading Skeleton */}
-      {loading && (
+      {loading ? (
         <Card>
           <CardHeader>
             <Skeleton className="h-6 w-48" />
@@ -428,10 +577,10 @@ export function VideoVibeCodingManager() {
             </div>
           </CardContent>
         </Card>
-      )}
+      ) : null}
 
       {/* Video Data Preview */}
-      {videoData && !loading && (
+      {videoData && !loading ? (
         <Card>
           <CardHeader>
             <CardTitle className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -472,27 +621,27 @@ export function VideoVibeCodingManager() {
             {/* Video Details */}
             <div className="space-y-4">
               <div>
-                <Label className="text-muted-foreground text-sm font-medium">
+                <p className="text-muted-foreground flex items-center gap-2 text-sm leading-none font-medium select-none">
                   Title
-                </Label>
+                </p>
                 <h3 className="mt-1 text-lg font-semibold">
                   {videoData.title}
                 </h3>
               </div>
 
               <div>
-                <Label className="text-muted-foreground text-sm font-medium">
+                <p className="text-muted-foreground flex items-center gap-2 text-sm leading-none font-medium select-none">
                   Description
-                </Label>
+                </p>
                 <p className="text-muted-foreground mt-1 line-clamp-3 text-sm">
                   {videoData.description}
                 </p>
               </div>
 
               <div>
-                <Label className="text-muted-foreground text-sm font-medium">
+                <p className="text-muted-foreground flex items-center gap-2 text-sm leading-none font-medium select-none">
                   Channel
-                </Label>
+                </p>
                 <p className="mt-1 font-medium">{videoData.channelTitle}</p>
               </div>
 
@@ -519,9 +668,9 @@ export function VideoVibeCodingManager() {
               </div>
 
               <div className="bg-muted/50 rounded-lg p-4">
-                <Label className="text-muted-foreground text-sm font-medium">
+                <p className="text-muted-foreground flex items-center gap-2 text-sm leading-none font-medium select-none">
                   Video ID
-                </Label>
+                </p>
                 <code className="mt-1 block font-mono text-sm">
                   {videoData.videoId}
                 </code>
@@ -547,7 +696,7 @@ export function VideoVibeCodingManager() {
             </div>
           </CardContent>
         </Card>
-      )}
+      ) : null}
 
       {/* Current Videos Management Section */}
       <Card>
@@ -578,34 +727,18 @@ export function VideoVibeCodingManager() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {videosError && (
+          {videosError ? (
             <Alert className="mb-4" variant="destructive">
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>{videosError}</AlertDescription>
             </Alert>
-          )}
+          ) : null}
 
-          {videosLoading ? (
-            <div className="space-y-4">
-              {Array.from({ length: 3 }).map((_, index) => (
-                <div
-                  className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:gap-4 sm:p-4"
-                  key={index}
-                >
-                  <Skeleton className="mx-auto h-20 w-full max-w-[160px] rounded sm:mx-0 sm:h-16 sm:w-24 sm:max-w-none" />
-                  <div className="flex-1 space-y-2">
-                    <Skeleton className="h-4 w-3/4" />
-                    <Skeleton className="h-3 w-1/2" />
-                    <Skeleton className="h-3 w-1/4" />
-                  </div>
-                  <div className="flex justify-end gap-2 sm:flex-col sm:justify-start">
-                    <Skeleton className="h-8 w-8" />
-                    <Skeleton className="h-8 w-8" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : currentVideos.length > 0 ? (
+          {videosLoading ? <CurrentVideosSkeleton /> : null}
+          {!videosLoading && currentVideos.length === 0 ? (
+            <CurrentVideosEmpty />
+          ) : null}
+          {!videosLoading && currentVideos.length > 0 ? (
             <div className="space-y-4">
               {currentVideos.map((video) => (
                 <div
@@ -627,99 +760,15 @@ export function VideoVibeCodingManager() {
                   <div className="min-w-0 flex-1 sm:min-w-0">
                     {editingVideo?.id === video.id ? (
                       // Edit Mode
-                      <div className="space-y-2">
-                        {/* YouTube URL Fetch Section */}
-                        <div className="border-border bg-muted space-y-2 rounded-lg border p-3">
-                          <div className="text-foreground flex items-center gap-2 text-sm font-medium">
-                            <Youtube className="h-4 w-4" />
-                            Replace with YouTube URL
-                          </div>
-                          <div className="flex flex-col gap-2 sm:flex-row">
-                            <Input
-                              className="h-8 min-w-0 flex-1"
-                              onChange={(e) =>
-                                setEditYoutubeUrl(e.target.value)
-                              }
-                              placeholder="https://www.youtube.com/watch?v=example"
-                              value={editYoutubeUrl}
-                            />
-                            <Button
-                              className="h-8 w-full shrink-0 px-3 sm:w-auto"
-                              disabled={editFetching}
-                              onClick={handleEditFetchYoutube}
-                              size="sm"
-                            >
-                              {editFetching ? (
-                                <>
-                                  <Loader2 className="mr-1 h-3 w-3 animate-spin" />
-                                  Fetching...
-                                </>
-                              ) : (
-                                <>
-                                  <Youtube className="mr-1 h-3 w-3" />
-                                  Fetch
-                                </>
-                              )}
-                            </Button>
-                          </div>
-                          {editFetchError && (
-                            <p className="text-destructive text-xs">
-                              {editFetchError}
-                            </p>
-                          )}
-                        </div>
-
-                        {/* Manual Edit Fields */}
-                        <Input
-                          aria-label="Video title"
-                          className="font-medium"
-                          onChange={(e) =>
-                            setEditFormData((prev) => ({
-                              ...prev,
-                              title: e.target.value,
-                            }))
-                          }
-                          placeholder="Video title"
-                          value={editFormData.title || ""}
-                        />
-                        <Textarea
-                          aria-label="Video description"
-                          className="h-16 resize-none"
-                          onChange={(e) =>
-                            setEditFormData((prev) => ({
-                              ...prev,
-                              description: e.target.value,
-                            }))
-                          }
-                          placeholder="Video description"
-                          value={editFormData.description || ""}
-                        />
-                        <div className="text-muted-foreground flex flex-col gap-2 text-xs sm:flex-row">
-                          <Input
-                            aria-label="Views"
-                            className="h-8 w-full sm:w-24"
-                            onChange={(e) =>
-                              setEditFormData((prev) => ({
-                                ...prev,
-                                viewCount: e.target.value,
-                              }))
-                            }
-                            placeholder="Views"
-                            value={editFormData.viewCount || ""}
-                          />
-                          <Input
-                            className="h-8 w-full sm:w-36"
-                            onChange={(e) =>
-                              setEditFormData((prev) => ({
-                                ...prev,
-                                publishedAt: e.target.value,
-                              }))
-                            }
-                            type="date"
-                            value={editFormData.publishedAt || ""}
-                          />
-                        </div>
-                      </div>
+                      <VideoEditFields
+                        editFetchError={editFetchError}
+                        editFetching={editFetching}
+                        editFormData={editFormData}
+                        editYoutubeUrl={editYoutubeUrl}
+                        onEditYoutubeUrlChange={setEditYoutubeUrl}
+                        onFetchYoutube={handleEditFetchYoutube}
+                        setEditFormData={setEditFormData}
+                      />
                     ) : (
                       // View Mode
                       <div className="space-y-1">
@@ -836,15 +885,7 @@ export function VideoVibeCodingManager() {
                 </div>
               ))}
             </div>
-          ) : (
-            <div className="text-muted-foreground py-8 text-center">
-              <Youtube className="mx-auto mb-4 h-12 w-12 opacity-50" />
-              <p>Belum ada video yang ditambahkan.</p>
-              <p className="text-sm">
-                Tambahkan video pertama menggunakan form di atas!
-              </p>
-            </div>
-          )}
+          ) : null}
         </CardContent>
       </Card>
     </div>

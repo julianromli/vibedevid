@@ -1,11 +1,7 @@
 import { cx } from "class-variance-authority";
 import {
-  Command,
-  createSuggestionItems,
   HorizontalRule,
-  handleCommandNavigation,
   Placeholder,
-  renderItems,
   StarterKit,
   TaskItem,
   TaskList,
@@ -128,4 +124,9 @@ export const defaultExtensions = [
 ];
 
 // Re-export command-related utilities for slash commands
-export { Command, createSuggestionItems, handleCommandNavigation, renderItems };
+export {
+  Command,
+  createSuggestionItems,
+  handleCommandNavigation,
+  renderItems,
+} from "novel";

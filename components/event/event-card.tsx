@@ -50,7 +50,7 @@ function formatDateCompact(dateString: string): { day: string; month: string } {
 
 function formatTime(timeString: string): string {
   // Extract only time portion if it contains date (e.g., "09:00 - 1 Mar 2025" -> "09:00")
-  const timePart = timeString.split(" - ")[0];
+  const [timePart] = timeString.split(" - ");
   return timePart.trim();
 }
 
@@ -251,7 +251,7 @@ export function EventCard({ event, variant = "grid" }: EventCardProps) {
             <Clock className="size-4 shrink-0 opacity-60" />
             <span>
               {formatTime(event.time)}
-              {event.endTime && ` - ${formatTime(event.endTime)}`}
+              {event.endTime ? ` - ${formatTime(event.endTime)}` : null}
             </span>
           </div>
 

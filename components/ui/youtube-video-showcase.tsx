@@ -110,24 +110,24 @@ function DesktopVideoInfoOverlay({
               }}
             >
               <span>{formatDate(video.publishedAt)}</span>
-              {video.viewCount && (
+              {video.viewCount ? (
                 <>
                   <span>•</span>
                   <span>
                     {video.viewCount} {viewsLabel}
                   </span>
                 </>
-              )}
+              ) : null}
             </div>
           </div>
         </div>
 
-        {isActive && (
+        {isActive ? (
           <div
             className="transition-all duration-700 ease-in-out"
             style={{
-              opacity: isActive ? 1 : 0,
-              transform: isActive ? "translateY(0)" : "translateY(15px)",
+              opacity: 1,
+              transform: "translateY(0)",
             }}
           >
             <button
@@ -140,7 +140,7 @@ function DesktopVideoInfoOverlay({
               {videoLabel}
             </button>
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );
@@ -300,14 +300,14 @@ export function YouTubeVideoShowcase({
                 <div className="text-muted-foreground mt-2 flex items-center gap-2 text-xs">
                   <Calendar className="h-3.5 w-3.5" />
                   <span>{formatDate(video.publishedAt)}</span>
-                  {video.viewCount && (
+                  {video.viewCount ? (
                     <>
                       <span>•</span>
                       <span>
                         {video.viewCount} {t("views")}
                       </span>
                     </>
-                  )}
+                  ) : null}
                 </div>
                 <button
                   className="mt-3 inline-flex min-h-[40px] touch-manipulation items-center gap-2 rounded-full bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors duration-200 hover:bg-red-700"

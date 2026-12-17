@@ -150,7 +150,7 @@ function FilterDropdown<T extends string>({
         />
       </Button>
 
-      {isOpen && (
+      {isOpen ? (
         <div className="border-border bg-background absolute top-full left-0 z-10 mt-2 w-48 rounded-lg border shadow-lg">
           <div className="p-2">
             {options.map((option) => (
@@ -172,7 +172,7 @@ function FilterDropdown<T extends string>({
             ))}
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

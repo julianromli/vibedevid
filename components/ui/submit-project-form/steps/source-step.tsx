@@ -76,12 +76,12 @@ export function SourceStep({
               <span className={cn(isImporting && "invisible")}>
                 {t("form.import")}
               </span>
-              {isImporting && (
+              {isImporting ? (
                 <span className="flex items-center gap-2">
                   <Loader2 aria-hidden="true" className="size-4 animate-spin" />
                   <span className="sr-only">{t("form.importing")}</span>
                 </span>
-              )}
+              ) : null}
             </span>
           </Button>
         </div>

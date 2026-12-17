@@ -47,12 +47,12 @@ export function FieldLabel({
   return (
     <Label className="text-sm font-medium" htmlFor={htmlFor}>
       {children}
-      {optional && (
+      {optional ? (
         <span className="text-muted-foreground font-normal">
           {" "}
           {t("form.optional")}
         </span>
-      )}
+      ) : null}
     </Label>
   );
 }
@@ -71,17 +71,17 @@ export function FieldFooter({
 }) {
   return (
     <div>
-      {(hint || counter) && (
+      {hint || counter ? (
         <div className="text-muted-foreground mt-2 flex items-start justify-between gap-4 text-sm">
           {hint ? <p id={hintId(field)}>{hint}</p> : <span />}
           {counter}
         </div>
-      )}
-      {error && (
+      ) : null}
+      {error ? (
         <FieldMessage id={errorId(field)} tone="error">
           {error}
         </FieldMessage>
-      )}
+      ) : null}
     </div>
   );
 }

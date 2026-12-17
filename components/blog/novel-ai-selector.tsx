@@ -128,12 +128,12 @@ export function NovelAISelector() {
   const { completion, isLoading, complete, setCompletion } = useCompletion({
     api: "/api/ai/completion",
     streamProtocol: "text",
-    onFinish: (prompt, completion) => {
+    onFinish: (prompt, finishedCompletion) => {
       console.log(
         "[AI Selector] onFinish - prompt:",
-        prompt?.substring(0, 50),
+        prompt?.slice(0, 50),
         "completion:",
-        completion?.substring(0, 100)
+        finishedCompletion?.slice(0, 100)
       );
       setShowResponse(true);
     },
@@ -151,7 +151,7 @@ export function NovelAISelector() {
     "isLoading:",
     isLoading,
     "completion length:",
-    completion?.length
+    completion.length
   );
 
   const handleCommand = useCallback(
@@ -258,7 +258,7 @@ export function NovelAISelector() {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      {showResponse && (
+      {showResponse ? (
         <AIResponsePanel
           isLoading={isLoading}
           onAccept={handleAccept}
@@ -266,7 +266,7 @@ export function NovelAISelector() {
           onRetry={handleRetry}
           response={completion}
         />
-      )}
+      ) : null}
     </div>
   );
 }

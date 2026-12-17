@@ -85,6 +85,61 @@ interface ProjectEditClientProps {
   projectSlug: string;
 }
 
+type EditableProject = ProjectEditClientProps["project"];
+
+const LABEL_TEXT_CLASS =
+  "flex items-center gap-2 text-sm leading-none font-medium select-none";
+
+// The project arrives from the route loader, so every field is read defensively.
+function getEditInitialState(
+  project: Partial<EditableProject> | null | undefined
+) {
+  return {
+    formData: {
+      title: project?.title || "",
+      description: project?.description || "",
+      tagline: project?.tagline || "",
+      category: project?.categoryRaw || "",
+      website_url: project?.url || "",
+    },
+    imageUrls: project?.imageUrls || (project?.image ? [project.image] : []),
+    imageKeys: project?.imageKeys || [],
+    tags: project?.tags
+      ? project.tags.map((tag: string) => ({ value: tag, label: tag }))
+      : [],
+    websiteUrl: project?.url || "",
+    faviconUrl: project?.faviconUrl || "",
+  };
+}
+
+function getDescriptionCountClass(length: number): string {
+  if (length > MAX_DESCRIPTION_LENGTH) {
+    return "text-destructive";
+  }
+  if (length > 1500) {
+    return "text-yellow-500";
+  }
+  return "text-muted-foreground";
+}
+
+function WebsiteUrlHint({ url }: { url: string }) {
+  if (!url.trim()) {
+    return "Optional. You can paste a full URL or just type google.com and we'll save it as https://google.com.";
+  }
+  const normalized = normalizeProjectWebsiteUrl(url);
+  if (normalized && normalized !== url.trim()) {
+    return `Will be saved as ${normalized}`;
+  }
+  if (isValidProjectWebsiteUrl(url)) {
+    return "Looking good! ✨";
+  }
+  return (
+    <span className="text-destructive">
+      Enter a valid website URL or leave it empty
+    </span>
+  );
+}
+
 export function ProjectEditClient({
   project,
   categories,
@@ -113,28 +168,17 @@ export function ProjectEditClient({
   }
 
   const handleEditProject = () => {
-    const projectImageUrls =
-      project?.imageUrls || (project?.image ? [project.image] : []);
-    const projectImageKeys = project?.imageKeys || [];
+    const initial = getEditInitialState(project);
 
-    setEditFormData({
-      title: project?.title || "",
-      description: project?.description || "",
-      tagline: project?.tagline || "",
-      category: project?.categoryRaw || "",
-      website_url: project?.url || "",
-    });
+    setEditFormData(initial.formData);
 
-    setEditImageUrls(projectImageUrls);
-    setEditImageKeys(projectImageKeys);
+    setEditImageUrls(initial.imageUrls);
+    setEditImageKeys(initial.imageKeys);
 
-    const existingTags = project?.tags
-      ? project.tags.map((tag: string) => ({ value: tag, label: tag }))
-      : [];
-    setSelectedEditTags(existingTags);
+    setSelectedEditTags(initial.tags);
 
-    setEditWebsiteUrl(project?.url || "");
-    setEditFaviconUrl(project?.faviconUrl || "");
+    setEditWebsiteUrl(initial.websiteUrl);
+    setEditFaviconUrl(initial.faviconUrl);
 
     setIsEditing(true);
   };
@@ -277,7 +321,7 @@ export function ProjectEditClient({
 
   return (
     <>
-      {!isEditing && (
+      {isEditing ? null : (
         <div className="mb-4 flex justify-center md:justify-start">
           <Button onClick={handleEditProject} size="sm" variant="outline">
             <Edit className="mr-2 h-4 w-4" />
@@ -286,7 +330,7 @@ export function ProjectEditClient({
         </div>
       )}
 
-      {isEditing && (
+      {isEditing ? (
         <Card>
           <CardContent className="p-6">
             <h3 className="mb-6 text-xl font-semibold">Edit Project</h3>
@@ -356,13 +400,9 @@ export function ProjectEditClient({
                     Max {MAX_DESCRIPTION_LENGTH} characters
                   </p>
                   <span
-                    className={`font-medium ${
-                      editFormData.description.length > MAX_DESCRIPTION_LENGTH
-                        ? "text-destructive"
-                        : editFormData.description.length > 1500
-                          ? "text-yellow-500"
-                          : "text-muted-foreground"
-                    }`}
+                    className={`font-medium ${getDescriptionCountClass(
+                      editFormData.description.length
+                    )}`}
                   >
                     {editFormData.description.length}/{MAX_DESCRIPTION_LENGTH}
                   </span>
@@ -419,26 +459,12 @@ export function ProjectEditClient({
                   value={editWebsiteUrl}
                 />
                 <p className="form-helper-text text-muted-foreground mt-1 text-xs">
-                  {editWebsiteUrl.trim() ? (
-                    normalizeProjectWebsiteUrl(editWebsiteUrl) &&
-                    normalizeProjectWebsiteUrl(editWebsiteUrl) !==
-                      editWebsiteUrl.trim() ? (
-                      `Will be saved as ${normalizeProjectWebsiteUrl(editWebsiteUrl)}`
-                    ) : isValidProjectWebsiteUrl(editWebsiteUrl) ? (
-                      "Looking good! ✨"
-                    ) : (
-                      <span className="text-destructive">
-                        Enter a valid website URL or leave it empty
-                      </span>
-                    )
-                  ) : (
-                    "Optional. You can paste a full URL or just type google.com and we'll save it as https://google.com."
-                  )}
+                  <WebsiteUrlHint url={editWebsiteUrl} />
                 </p>
               </div>
 
               <div className="space-y-2">
-                <Label>Favicon</Label>
+                <p className={LABEL_TEXT_CLASS}>Favicon</p>
                 <div className="flex items-center gap-2">
                   <Image
                     alt="Website favicon"
@@ -455,7 +481,7 @@ export function ProjectEditClient({
               </div>
 
               <div className="space-y-2">
-                <Label>Tech Stack / Tags</Label>
+                <p className={LABEL_TEXT_CLASS}>Tech Stack / Tags</p>
                 <MultipleSelector
                   commandProps={{
                     label: "Select tech stack",
@@ -476,7 +502,9 @@ export function ProjectEditClient({
               </div>
 
               <div className="space-y-2">
-                <Label>Project Screenshots (up to 10)</Label>
+                <p className={LABEL_TEXT_CLASS}>
+                  Project Screenshots (up to 10)
+                </p>
                 <div className="border-border rounded-lg border p-4">
                   {editImageUrls.length > 0 && (
                     <div className="mb-4">
@@ -538,11 +566,15 @@ export function ProjectEditClient({
                           }
                           return "Getting ready...";
                         },
-                        allowedContent({ ready, fileTypes, isUploading }) {
+                        allowedContent({
+                          ready,
+                          fileTypes,
+                          isUploading: uploading,
+                        }) {
                           if (!ready) {
                             return "Checking what you allow";
                           }
-                          if (isUploading) {
+                          if (uploading) {
                             return "Uploading...";
                           }
                           return `${fileTypes.join(", ")} (max 10 total)`;
@@ -553,7 +585,9 @@ export function ProjectEditClient({
                       onClientUploadComplete={handleUploadComplete}
                       onUploadBegin={handleUploadBegin}
                       onUploadError={handleUploadError}
-                      onUploadProgress={() => {}}
+                      onUploadProgress={() => {
+                        // Progress is not shown; the button's own state covers it.
+                      }}
                     />
                   )}
                 </div>
@@ -593,7 +627,7 @@ export function ProjectEditClient({
             </div>
           </CardContent>
         </Card>
-      )}
+      ) : null}
     </>
   );
 }

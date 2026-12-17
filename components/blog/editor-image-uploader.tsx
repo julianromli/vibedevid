@@ -48,7 +48,7 @@ function UrlInputSection({
           placeholder="https://example.com/image.jpg"
           value={value}
         />
-        {value && (
+        {value ? (
           <Button
             className="hover:bg-muted absolute top-1/2 right-1 h-7 w-7 -translate-y-1/2 rounded-full before:hidden"
             disabled={disabled || isUploading}
@@ -59,9 +59,9 @@ function UrlInputSection({
           >
             <X className="h-4 w-4" />
           </Button>
-        )}
+        ) : null}
       </div>
-      {showInsert && onInsert && (
+      {showInsert && onInsert ? (
         <Button
           className="mt-2"
           disabled={!value.trim() || disabled || isUploading}
@@ -71,7 +71,7 @@ function UrlInputSection({
         >
           Insert
         </Button>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -188,8 +188,10 @@ export function EditorImageUploader({
               <img
                 alt="Preview"
                 className="h-full w-full object-cover"
+                height={900}
                 loading="lazy"
                 src={value}
+                width={1600}
               />
             </div>
 
@@ -208,7 +210,7 @@ export function EditorImageUploader({
             </div>
           </div>
 
-          {onInsert && (
+          {onInsert ? (
             <Button
               className="w-full"
               disabled={disabled || isUploading}
@@ -217,7 +219,7 @@ export function EditorImageUploader({
             >
               Insert Image
             </Button>
-          )}
+          ) : null}
         </div>
       ) : (
         <>

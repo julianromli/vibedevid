@@ -46,6 +46,7 @@ function CommandInput({
   ref?: React.Ref<React.ElementRef<typeof CommandPrimitive.Input>>;
 }) {
   return (
+    // biome-ignore lint/suspicious/noUnknownAttribute: cmdk-input-wrapper is targeted by cmdk CSS selectors
     <div className="flex items-center border-b px-3" cmdk-input-wrapper="">
       <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
       <CommandPrimitive.Input

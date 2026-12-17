@@ -31,11 +31,11 @@ export function EmptyState({
         {description}
       </p>
 
-      {isOwner && actionLabel && actionLink && (
+      {isOwner && actionLabel && actionLink ? (
         <Button asChild>
           <Link to={actionLink}>{actionLabel}</Link>
         </Button>
-      )}
+      ) : null}
     </div>
   );
 }

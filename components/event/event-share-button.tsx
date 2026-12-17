@@ -9,10 +9,7 @@ interface EventShareButtonProps {
   eventTitle: string;
 }
 
-export function EventShareButton({
-  eventTitle,
-  eventSlug,
-}: EventShareButtonProps) {
+export function EventShareButton({ eventSlug }: EventShareButtonProps) {
   const handleShare = async () => {
     const url = `${window.location.origin}/event/${eventSlug}`;
 

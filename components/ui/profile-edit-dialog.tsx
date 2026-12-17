@@ -127,7 +127,7 @@ export default function ProfileEditDialog({
   const handleGenerateAvatar = () => {
     setLoadingAvatar(true);
     setTimeout(() => {
-      const newAvatar = `https://api.dicebear.com/7.x/identicon/svg?seed=${Math.random().toString(36).substring(7)}`;
+      const newAvatar = `https://api.dicebear.com/7.x/identicon/svg?seed=${Math.random().toString(36).slice(7)}`;
       setFormData((prev) => ({ ...prev, avatar: newAvatar }));
       setLoadingAvatar(false);
     }, 1200);
@@ -338,7 +338,9 @@ export default function ProfileEditDialog({
           </div>
 
           <div className="grid gap-4">
-            <Label className="text-foreground text-sm">Social Links</Label>
+            <p className="text-foreground flex items-center gap-2 text-sm leading-none font-medium select-none">
+              Social Links
+            </p>
             <div className="grid gap-3">
               <Input
                 aria-label="Website"

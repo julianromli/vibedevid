@@ -1,4 +1,5 @@
 "use client";
+import type { MotionValue } from "motion/react";
 import { animate, motion, useMotionValue } from "motion/react";
 import { useEffect, useState } from "react";
 import useMeasure from "react-use-measure";
@@ -13,6 +14,17 @@ export interface InfiniteSliderProps {
   reverse?: boolean;
   speed?: number;
   speedOnHover?: number;
+}
+
+function getTranslationStyle(
+  prefersReducedMotion: boolean,
+  direction: "horizontal" | "vertical",
+  translation: MotionValue<number>
+) {
+  if (prefersReducedMotion) {
+    return {};
+  }
+  return direction === "horizontal" ? { x: translation } : { y: translation };
 }
 
 export function InfiniteSlider({
@@ -53,11 +65,11 @@ export function InfiniteSlider({
     const from = reverse ? -contentSize / 2 : 0;
     const to = reverse ? 0 : -contentSize / 2;
 
-    const startAnimation = (start: number) => {
-      const distanceToTravel = Math.abs(to - start);
+    const startAnimation = (startAt: number) => {
+      const distanceToTravel = Math.abs(to - startAt);
       const duration = distanceToTravel / Math.max(currentSpeed, 1);
 
-      controls = animate(translation, [start, to], {
+      controls = animate(translation, [startAt, to], {
         ease: "linear",
         duration,
         onComplete: () => {
@@ -106,11 +118,7 @@ export function InfiniteSlider({
         )}
         ref={ref}
         style={{
-          ...(prefersReducedMotion
-            ? {}
-            : direction === "horizontal"
-              ? { x: translation }
-              : { y: translation }),
+          ...getTranslationStyle(prefersReducedMotion, direction, translation),
           gap: `${gap}px`,
           flexDirection: direction === "horizontal" ? "row" : "column",
         }}

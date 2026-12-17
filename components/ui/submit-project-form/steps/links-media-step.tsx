@@ -144,7 +144,7 @@ function ShotTile({
           shot.status === "error" && "border-destructive"
         )}
       >
-        {shot.previewUrl && (
+        {shot.previewUrl ? (
           <Image
             alt={t("form.upload.alt", { n })}
             className={cn("h-full w-full object-cover", isBusy && "opacity-60")}
@@ -152,7 +152,7 @@ function ShotTile({
             src={shot.url ?? shot.previewUrl}
             width={320}
           />
-        )}
+        ) : null}
         <div className="absolute top-2 left-2 flex flex-wrap gap-1">
           {isCover && (
             <Badge variant="secondary">{t("form.upload.cover")}</Badge>
@@ -163,22 +163,22 @@ function ShotTile({
             </Badge>
           )}
         </div>
-        {isBusy && (
+        {isBusy ? (
           <Progress
             aria-label={t("form.upload.alt", { n })}
             className="absolute inset-x-0 bottom-0 h-1 rounded-none [&>*]:transition-transform [&>*]:duration-200 [&>*]:ease-out"
             value={shot.progress}
           />
-        )}
+        ) : null}
       </div>
-      {isBusy && (
+      {isBusy ? (
         <p className="text-muted-foreground flex items-center gap-1.5 text-xs tabular-nums">
           <Loader2 aria-hidden="true" className="size-3 animate-spin" />
           {shot.status === "queued"
             ? t("form.upload.queued")
             : t("form.upload.progress", { progress: shot.progress })}
         </p>
-      )}
+      ) : null}
       {shot.status === "error" && shot.error && (
         <FieldMessage id={`screenshot-${shot.id}-error`} tone="error">
           {shot.error}
@@ -252,6 +252,49 @@ function ShotTile({
   );
 }
 
+/** The normalized website URL (when it differs from what was typed) and the favicon to preview. */
+function deriveUrlPreviews(websiteUrl: string, faviconUrl: string) {
+  const trimmedWebsiteUrl = websiteUrl.trim();
+  const normalizedWebsiteUrl = normalizeProjectWebsiteUrl(websiteUrl);
+  const savedAs =
+    normalizedWebsiteUrl && normalizedWebsiteUrl !== trimmedWebsiteUrl
+      ? normalizedWebsiteUrl
+      : null;
+  const faviconPreview =
+    faviconUrl.trim() ||
+    (normalizedWebsiteUrl ? getFaviconUrl(normalizedWebsiteUrl) : "");
+  return { savedAs, faviconPreview };
+}
+
+function FaviconPreviewIcon({
+  src,
+  isBroken,
+  onError,
+}: {
+  src: string;
+  isBroken: boolean;
+  onError: () => void;
+}) {
+  if (isBroken) {
+    return (
+      <Globe
+        aria-hidden="true"
+        className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2"
+      />
+    );
+  }
+  return (
+    <Image
+      alt=""
+      className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2"
+      height={16}
+      onError={onError}
+      src={src}
+      width={16}
+    />
+  );
+}
+
 export function LinksMediaStep({
   websiteUrl,
   setWebsiteUrl,
@@ -279,15 +322,7 @@ export function LinksMediaStep({
   // Counted, so dragging over a child does not flicker the state.
   const dragDepth = useRef(0);
 
-  const trimmedWebsiteUrl = websiteUrl.trim();
-  const normalizedWebsiteUrl = normalizeProjectWebsiteUrl(websiteUrl);
-  const savedAs =
-    normalizedWebsiteUrl && normalizedWebsiteUrl !== trimmedWebsiteUrl
-      ? normalizedWebsiteUrl
-      : null;
-  const faviconPreview =
-    faviconUrl.trim() ||
-    (normalizedWebsiteUrl ? getFaviconUrl(normalizedWebsiteUrl) : "");
+  const { savedAs, faviconPreview } = deriveUrlPreviews(websiteUrl, faviconUrl);
   const isFull = shots.length >= MAX_SCREENSHOTS;
 
   const pickFiles = (files: FileList | null) => {
@@ -306,7 +341,10 @@ export function LinksMediaStep({
           "[data-remove-shot]"
         );
       const target = buttons?.[Math.min(index, (buttons?.length ?? 1) - 1)];
-      (target ?? document.getElementById(SCREENSHOTS_DROPZONE_ID))?.focus();
+      (
+        target ??
+        document.querySelector<HTMLElement>(`#${SCREENSHOTS_DROPZONE_ID}`)
+      )?.focus();
     }, 0);
   };
 
@@ -350,22 +388,13 @@ export function LinksMediaStep({
           {t("form.faviconUrl")}
         </FieldLabel>
         <div className="relative mt-2">
-          {faviconPreview &&
-            (faviconPreview === brokenFavicon ? (
-              <Globe
-                aria-hidden="true"
-                className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2"
-              />
-            ) : (
-              <Image
-                alt=""
-                className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2"
-                height={16}
-                onError={() => setBrokenFavicon(faviconPreview)}
-                src={faviconPreview}
-                width={16}
-              />
-            ))}
+          {faviconPreview ? (
+            <FaviconPreviewIcon
+              isBroken={faviconPreview === brokenFavicon}
+              onError={() => setBrokenFavicon(faviconPreview)}
+              src={faviconPreview}
+            />
+          ) : null}
           <Input
             autoCapitalize="none"
             autoCorrect="off"
@@ -392,6 +421,7 @@ export function LinksMediaStep({
       </div>
 
       {/* biome-ignore lint/a11y/noStaticElementInteractions: only stops Enter in the tag input from submitting the form. */}
+      {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: same wrapper; it only cancels the form submit that Enter would trigger inside the tag input. */}
       <div
         onKeyDown={(e) => {
           // Enter adds a tag here. It must not also submit the form.
@@ -545,16 +575,16 @@ export function LinksMediaStep({
           </>
         )}
 
-        {uploadNotice && (
+        {uploadNotice ? (
           <FieldMessage id="screenshots-notice" tone="info">
             {uploadNotice}
           </FieldMessage>
-        )}
-        {uploadsBusyMessage && (
+        ) : null}
+        {uploadsBusyMessage ? (
           <FieldMessage id="screenshots-busy" tone="error">
             {uploadsBusyMessage}
           </FieldMessage>
-        )}
+        ) : null}
         <FieldFooter error={errors.image_urls} field="image_urls" />
       </fieldset>
     </div>

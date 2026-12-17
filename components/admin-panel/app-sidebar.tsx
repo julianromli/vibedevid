@@ -41,8 +41,8 @@ export function AppSidebar({ user, ...props }: AppSidebarProps) {
           <TeamSwitcher teams={teams} />
         </SidebarHeader>
         <SidebarContent>
-          {sidebarData.navGroups.map((props) => (
-            <NavGroup key={props.title} {...props} />
+          {sidebarData.navGroups.map((group) => (
+            <NavGroup key={group.title} {...group} />
           ))}
         </SidebarContent>
         <SidebarFooter>

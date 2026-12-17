@@ -52,7 +52,7 @@ export function FilterControls({
         />
       </Button>
 
-      {isOpen && (
+      {isOpen ? (
         <div className="bg-background border-border absolute top-full left-0 z-10 mt-2 w-48 rounded-lg border shadow-lg">
           <div className="p-2">
             {filterOptions.map((option) => (
@@ -74,7 +74,7 @@ export function FilterControls({
             ))}
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

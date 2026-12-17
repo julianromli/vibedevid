@@ -26,6 +26,7 @@ export class ErrorBoundary extends Component<
     return { hasError: true };
   }
 
+  // biome-ignore lint/style/useThisInClassMethods: React requires componentDidCatch as an instance lifecycle method on error boundaries
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo): void {
     console.error("ErrorBoundary caught an error:", error, errorInfo);
   }

@@ -32,6 +32,16 @@ const ERROR_KEY: Record<UsernameError, string> = {
   reserved: "errors.usernameReserved",
 };
 
+function UsernameStatusIcon({ kind }: { kind: UsernameState["kind"] }) {
+  if (kind === "checking") {
+    return <Loader2 className="text-muted-foreground size-4 animate-spin" />;
+  }
+  if (kind === "available") {
+    return <Check className="text-foreground dark:text-primary size-4" />;
+  }
+  return null;
+}
+
 function useMessage(
   state: UsernameState,
   saveError: "generic" | null
@@ -66,6 +76,10 @@ function useMessage(
       };
     case "checkFailed":
       return { tone: "error", text: t("errors.usernameCheckFailed") };
+    default: {
+      const unhandled: never = state;
+      throw new Error(`Unhandled username state: ${JSON.stringify(unhandled)}`);
+    }
   }
 }
 
@@ -150,11 +164,7 @@ export function UsernameClaim({
               aria-hidden="true"
               className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2"
             >
-              {claim.state.kind === "checking" ? (
-                <Loader2 className="text-muted-foreground size-4 animate-spin" />
-              ) : claim.state.kind === "available" ? (
-                <Check className="text-foreground dark:text-primary size-4" />
-              ) : null}
+              <UsernameStatusIcon kind={claim.state.kind} />
             </span>
           </div>
           <FieldMessage
@@ -175,10 +185,9 @@ export function UsernameClaim({
             <p className="text-muted-foreground text-sm" id={SUGGESTIONS_ID}>
               {t("username.suggestions")}
             </p>
-            <div
+            <fieldset
               aria-labelledby={SUGGESTIONS_ID}
-              className="flex flex-wrap gap-2"
-              role="group"
+              className="flex min-w-0 flex-wrap gap-2"
             >
               {suggestions.map((suggestion) => (
                 <Button
@@ -195,7 +204,7 @@ export function UsernameClaim({
                   @{suggestion}
                 </Button>
               ))}
-            </div>
+            </fieldset>
           </div>
         ) : null}
 

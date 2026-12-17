@@ -94,7 +94,7 @@ function TrendingDropdown({
         />
       </Button>
 
-      {isOpen && (
+      {isOpen ? (
         <div className={classes.menu}>
           <div className="p-2">
             {options.map((option) => (
@@ -116,7 +116,7 @@ function TrendingDropdown({
             ))}
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

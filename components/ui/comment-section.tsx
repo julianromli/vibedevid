@@ -136,6 +136,13 @@ export function CommentSection({
     return date.toLocaleDateString();
   };
 
+  let commentPlaceholder = "Sign in to leave a comment";
+  if (isLoggedIn) {
+    commentPlaceholder = `Share your thoughts${currentUser?.name ? `, ${currentUser.name}` : ""}...`;
+  } else if (allowGuest) {
+    commentPlaceholder = "Share your thoughts...";
+  }
+
   return (
     <section className="space-y-6">
       {/* Header with count */}
@@ -181,13 +188,7 @@ export function CommentSection({
                   e.currentTarget.form?.requestSubmit();
                 }
               }}
-              placeholder={
-                isLoggedIn
-                  ? `Share your thoughts${currentUser?.name ? `, ${currentUser.name}` : ""}...`
-                  : allowGuest
-                    ? "Share your thoughts..."
-                    : "Sign in to leave a comment"
-              }
+              placeholder={commentPlaceholder}
               value={newComment}
             />
 
@@ -255,18 +256,18 @@ export function CommentSection({
                           name={comment.author?.displayName ?? "Anonymous"}
                           role={comment.author?.role ?? null}
                         />
-                        {comment.isGuest && (
+                        {comment.isGuest ? (
                           <span className="text-muted-foreground bg-muted rounded px-2 py-0.5 text-xs">
                             Guest
                           </span>
-                        )}
+                        ) : null}
                         <span className="text-muted-foreground text-xs">
                           {formatTimestamp(comment.createdAt)}
                         </span>
                       </div>
 
                       {/* Report button (only for logged in users) */}
-                      {isLoggedIn && (
+                      {isLoggedIn ? (
                         <Button
                           aria-label="Report comment"
                           className="h-8 w-8"
@@ -281,7 +282,7 @@ export function CommentSection({
                             <Flag className="text-muted-foreground h-4 w-4" />
                           )}
                         </Button>
-                      )}
+                      ) : null}
                     </div>
 
                     <p className="text-foreground break-words whitespace-pre-wrap">

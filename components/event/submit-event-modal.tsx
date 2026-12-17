@@ -33,6 +33,10 @@ interface SubmitEventModalProps {
   userId: string;
 }
 
+function FieldError({ message }: { message?: string }) {
+  return message ? <p className="text-destructive text-sm">{message}</p> : null;
+}
+
 export function SubmitEventModal({
   open,
   onOpenChange,
@@ -102,9 +106,7 @@ export function SubmitEventModal({
               placeholder="Contoh: AI Workshop Jakarta 2024"
               value={formData.name || ""}
             />
-            {errors.name && (
-              <p className="text-destructive text-sm">{errors.name}</p>
-            )}
+            <FieldError message={errors.name} />
           </div>
 
           {/* Date and Time */}
@@ -121,9 +123,7 @@ export function SubmitEventModal({
                 type="date"
                 value={formData.date || ""}
               />
-              {errors.date && (
-                <p className="text-destructive text-sm">{errors.date}</p>
-              )}
+              <FieldError message={errors.date} />
             </div>
 
             <div className="space-y-2">
@@ -138,9 +138,7 @@ export function SubmitEventModal({
                 type="time"
                 value={formData.time || ""}
               />
-              {errors.time && (
-                <p className="text-destructive text-sm">{errors.time}</p>
-              )}
+              <FieldError message={errors.time} />
             </div>
           </div>
 
@@ -163,9 +161,7 @@ export function SubmitEventModal({
                 <SelectItem value="hybrid">Hybrid</SelectItem>
               </SelectContent>
             </Select>
-            {errors.locationType && (
-              <p className="text-destructive text-sm">{errors.locationType}</p>
-            )}
+            <FieldError message={errors.locationType} />
           </div>
 
           {/* Location Detail */}
@@ -181,11 +177,7 @@ export function SubmitEventModal({
               placeholder="Contoh: Zoom Meeting atau Jakarta Convention Center"
               value={formData.locationDetail || ""}
             />
-            {errors.locationDetail && (
-              <p className="text-destructive text-sm">
-                {errors.locationDetail}
-              </p>
-            )}
+            <FieldError message={errors.locationDetail} />
           </div>
 
           {/* Category */}
@@ -208,9 +200,7 @@ export function SubmitEventModal({
                 <SelectItem value="hackathon">Hackathon</SelectItem>
               </SelectContent>
             </Select>
-            {errors.category && (
-              <p className="text-destructive text-sm">{errors.category}</p>
-            )}
+            <FieldError message={errors.category} />
           </div>
 
           {/* Organizer */}
@@ -226,9 +216,7 @@ export function SubmitEventModal({
               placeholder="Contoh: AI Indonesia Community"
               value={formData.organizer || ""}
             />
-            {errors.organizer && (
-              <p className="text-destructive text-sm">{errors.organizer}</p>
-            )}
+            <FieldError message={errors.organizer} />
           </div>
 
           {/* Description */}
@@ -245,9 +233,7 @@ export function SubmitEventModal({
               rows={4}
               value={formData.description || ""}
             />
-            {errors.description && (
-              <p className="text-destructive text-sm">{errors.description}</p>
-            )}
+            <FieldError message={errors.description} />
           </div>
 
           {/* Registration URL */}
@@ -264,11 +250,7 @@ export function SubmitEventModal({
               type="url"
               value={formData.registrationUrl || ""}
             />
-            {errors.registrationUrl && (
-              <p className="text-destructive text-sm">
-                {errors.registrationUrl}
-              </p>
-            )}
+            <FieldError message={errors.registrationUrl} />
           </div>
 
           {/* Cover Image */}
@@ -282,9 +264,7 @@ export function SubmitEventModal({
             }}
             value={formData.coverImage || ""}
           />
-          {errors.coverImage && (
-            <p className="text-destructive text-sm">{errors.coverImage}</p>
-          )}
+          <FieldError message={errors.coverImage} />
 
           {/* Submit Button */}
           <div className="flex justify-end gap-4">

@@ -36,6 +36,8 @@ export function StepTransition({
     return () => window.clearTimeout(id);
   }, [leaving, stepKey]);
 
+  const content: ReactNode = leaving ? lastShown.current : children;
+
   return (
     <div
       className={
@@ -45,7 +47,7 @@ export function StepTransition({
       data-step={shownKey}
       inert={leaving || undefined}
     >
-      {leaving ? lastShown.current : children}
+      {content}
     </div>
   );
 }

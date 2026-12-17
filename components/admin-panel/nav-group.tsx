@@ -25,9 +25,9 @@ import {
 } from "@/lib/admin/dashboard-tabs";
 import { usePathname, useSearchParams } from "@/lib/navigation";
 import { Badge } from "../ui/badge";
-import type { NavGroup, NavItem } from "./types";
+import type { NavGroup as NavGroupProps, NavItem } from "./types";
 
-export function NavGroup({ title, items }: NavGroup) {
+export function NavGroup({ title, items }: NavGroupProps) {
   const { setOpenMobile } = useSidebar();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -47,9 +47,9 @@ export function NavGroup({ title, items }: NavGroup) {
                   tooltip={item.title}
                 >
                   <Link onClick={() => setOpenMobile(false)} to={item.url}>
-                    {item.icon && <item.icon />}
+                    {item.icon ? <item.icon /> : null}
                     <span>{item.title}</span>
-                    {item.badge && <NavBadge>{item.badge}</NavBadge>}
+                    {item.badge ? <NavBadge>{item.badge}</NavBadge> : null}
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -64,9 +64,9 @@ export function NavGroup({ title, items }: NavGroup) {
               <SidebarMenuItem>
                 <CollapsibleTrigger asChild>
                   <SidebarMenuButton tooltip={item.title}>
-                    {item.icon && <item.icon />}
+                    {item.icon ? <item.icon /> : null}
                     <span>{item.title}</span>
-                    {item.badge && <NavBadge>{item.badge}</NavBadge>}
+                    {item.badge ? <NavBadge>{item.badge}</NavBadge> : null}
                     <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                   </SidebarMenuButton>
                 </CollapsibleTrigger>
@@ -86,11 +86,11 @@ export function NavGroup({ title, items }: NavGroup) {
                             onClick={() => setOpenMobile(false)}
                             to={subItem.url}
                           >
-                            {subItem.icon && <subItem.icon />}
+                            {subItem.icon ? <subItem.icon /> : null}
                             <span>{subItem.title}</span>
-                            {subItem.badge && (
+                            {subItem.badge ? (
                               <NavBadge>{subItem.badge}</NavBadge>
-                            )}
+                            ) : null}
                           </Link>
                         </SidebarMenuSubButton>
                       </SidebarMenuSubItem>
@@ -133,12 +133,12 @@ function checkIsActive(
     }
   }
 
-  const itemPath = item.url.split("?")[0];
+  const [itemPath] = item.url.split("?");
+  const [, pathnameRoot] = pathname.split("/");
+  const [, itemRoot] = itemPath.split("/");
   return (
     pathname === itemPath ||
-    (mainNav &&
-      pathname.split("/")[1] !== "" &&
-      pathname.split("/")[1] === itemPath.split("/")[1])
+    (mainNav && pathnameRoot !== "" && pathnameRoot === itemRoot)
   );
 }
 

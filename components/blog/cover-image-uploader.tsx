@@ -71,7 +71,7 @@ function UrlInputSection({
           placeholder="https://example.com/image.jpg"
           value={value}
         />
-        {value && (
+        {value ? (
           <Button
             className="hover:bg-muted absolute top-1/2 right-1 h-7 w-7 -translate-y-1/2 rounded-full before:hidden"
             disabled={disabled || isUploading}
@@ -82,7 +82,7 @@ function UrlInputSection({
           >
             <X className="h-4 w-4" />
           </Button>
-        )}
+        ) : null}
       </div>
       <p className="text-muted-foreground text-xs">
         Paste a direct image link from any URL
@@ -187,13 +187,16 @@ function ImagePreview({
               </div>
             </div>
           ) : (
+            // biome-ignore lint/a11y/noNoninteractiveElementInteractions: onLoad/onError are image load events, not user interactions
             <img
               alt="Cover preview"
               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              height={900}
               loading="lazy"
               onError={() => setError(true)}
               onLoad={() => setIsLoaded(true)}
               src={src}
+              width={2100}
             />
           )}
         </div>
@@ -262,11 +265,14 @@ export function CoverImageUploader({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <Label className="flex items-center gap-2">
+        <Label
+          className="flex items-center gap-2"
+          htmlFor={hasImage ? undefined : "blog-cover-image"}
+        >
           <span>Cover Image</span>
           <span className="text-muted-foreground font-normal">(optional)</span>
         </Label>
-        {hasImage && !isUploading && (
+        {hasImage && !isUploading ? (
           <Button
             className="text-muted-foreground hover:text-foreground"
             onClick={() => onChange("")}
@@ -276,7 +282,7 @@ export function CoverImageUploader({
           >
             Clear
           </Button>
-        )}
+        ) : null}
       </div>
 
       {hasImage ? (

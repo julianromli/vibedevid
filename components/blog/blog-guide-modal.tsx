@@ -34,12 +34,15 @@ function setStoredGuidePreference(): void {
 
   try {
     window.localStorage.setItem(BLOG_GUIDE_STORAGE_KEY, "true");
-  } catch {}
+  } catch {
+    // localStorage can be unavailable (privacy mode, quota); the guide will just show again.
+  }
 }
 
 const TypingAnimation = () => (
   <div className="flex items-center justify-center py-6">
     <svg
+      aria-hidden="true"
       className="text-primary"
       fill="none"
       height="120"

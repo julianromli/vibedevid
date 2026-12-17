@@ -54,7 +54,7 @@ export function ProjectImageCarousel({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      const target = event.target;
+      const { target } = event;
       if (target instanceof HTMLElement) {
         const tag = target.tagName;
         if (
@@ -77,7 +77,7 @@ export function ProjectImageCarousel({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [goToNext, goToPrevious]);
 
-  if (!images || images.length === 0) {
+  if (images.length === 0) {
     return (
       <div
         className={`bg-muted relative overflow-hidden rounded-xl ${className || ""}`}

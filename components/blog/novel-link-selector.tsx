@@ -112,7 +112,7 @@ export function NovelLinkSelector({ className }: NovelLinkSelectorProps) {
         </Button>
       </EditorBubbleItem>
 
-      {isOpen && (
+      {isOpen ? (
         <div className="bg-background absolute top-full left-0 z-50 mt-1 flex items-center gap-1 rounded-md border p-1 shadow-md">
           <input
             className="bg-muted/50 focus:ring-primary h-7 w-48 rounded border-none px-2 text-sm outline-none focus:ring-1"
@@ -131,7 +131,7 @@ export function NovelLinkSelector({ className }: NovelLinkSelectorProps) {
           >
             <Check className="h-3.5 w-3.5" />
           </Button>
-          {isActive && (
+          {isActive ? (
             <Button
               className="text-destructive hover:text-destructive h-7 w-7"
               onClick={handleUnsetLink}
@@ -140,7 +140,7 @@ export function NovelLinkSelector({ className }: NovelLinkSelectorProps) {
             >
               <Trash className="h-3.5 w-3.5" />
             </Button>
-          )}
+          ) : null}
           <Button
             className="h-7 w-7"
             onClick={() => setIsOpen(false)}
@@ -150,7 +150,7 @@ export function NovelLinkSelector({ className }: NovelLinkSelectorProps) {
             <X className="h-3.5 w-3.5" />
           </Button>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

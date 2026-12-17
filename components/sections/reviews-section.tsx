@@ -78,6 +78,7 @@ export function ReviewsSection({
                   {Array.from({ length: 3 }).map((_, idx) => (
                     <div
                       className="bg-muted/20 w-80 animate-pulse rounded-lg p-4"
+                      // biome-ignore lint/suspicious/noArrayIndexKey: fixed-length loading skeleton with no data to key by
                       key={idx}
                     >
                       <div className="bg-muted/30 mb-3 h-20 rounded" />

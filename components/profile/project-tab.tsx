@@ -7,8 +7,20 @@ import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Badge } from "@/components/ui/badge";
 import { StaggerContainer, StaggerItem } from "@/components/ui/motion-wrapper";
 
+interface ProjectTabItem {
+  category: string | null;
+  comments_count: number;
+  created_at: string;
+  description: string | null;
+  id: string;
+  likes: number;
+  slug: string;
+  thumbnail_url: string | null;
+  title: string;
+}
+
 interface ProjectTabProps {
-  projects: any[];
+  projects: ProjectTabItem[];
 }
 
 export function ProjectTab({ projects }: ProjectTabProps) {
@@ -33,14 +45,14 @@ export function ProjectTab({ projects }: ProjectTabProps) {
                   src={project.thumbnail_url || "/placeholder.svg"}
                 />
               </AspectRatio>
-              {project.category && (
+              {project.category ? (
                 <Badge
                   className="bg-background/80 absolute top-3 right-3 backdrop-blur-sm"
                   variant="secondary"
                 >
                   {project.category}
                 </Badge>
-              )}
+              ) : null}
             </div>
 
             <div className="flex flex-1 flex-col p-5">
