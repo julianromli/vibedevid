@@ -3,6 +3,7 @@
 import { Share2 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
 interface ShareButtonProps {
@@ -31,8 +32,12 @@ export function ShareButton({ projectTitle }: ShareButtonProps) {
         );
         break;
       case "copy":
-        navigator.clipboard.writeText(url);
-        alert("Link copied to clipboard!");
+        navigator.clipboard.writeText(url).then(
+          () => toast.success("Link copied to clipboard"),
+          () => toast.error("Could not copy the link")
+        );
+        break;
+      default:
         break;
     }
     setShowShareMenu(false);

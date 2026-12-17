@@ -9,6 +9,16 @@ import {
 } from "@tanstack/react-table";
 import { useState } from "react";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,6 +47,7 @@ interface PendingEventsTableProps {
 export function PendingEventsTable({ events }: PendingEventsTableProps) {
   const router = useRouter();
   const [processingIds, setProcessingIds] = useState<Set<string>>(new Set());
+  const [eventToReject, setEventToReject] = useState<AIEvent | null>(null);
 
   async function handleApprove(eventId: string) {
     setProcessingIds((prev) => new Set(prev).add(eventId));
@@ -62,10 +73,7 @@ export function PendingEventsTable({ events }: PendingEventsTableProps) {
   }
 
   async function handleReject(eventId: string) {
-    if (!confirm("Are you sure? This will permanently delete the event.")) {
-      return;
-    }
-
+    setEventToReject(null);
     setProcessingIds((prev) => new Set(prev).add(eventId));
     const result = await rejectEventFn({ data: { eventId } });
 
@@ -138,7 +146,7 @@ export function PendingEventsTable({ events }: PendingEventsTableProps) {
             </Button>
             <Button
               disabled={isProcessing}
-              onClick={() => handleReject(event.id)}
+              onClick={() => setEventToReject(event)}
               size="sm"
               variant="destructive"
             >
@@ -227,6 +235,29 @@ export function PendingEventsTable({ events }: PendingEventsTableProps) {
           </div>
         )}
       </CardContent>
+      <AlertDialog
+        onOpenChange={(open) => !open && setEventToReject(null)}
+        open={eventToReject !== null}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Reject this event?</AlertDialogTitle>
+            <AlertDialogDescription>
+              &quot;{eventToReject?.name}&quot; will be permanently deleted.
+              This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive hover:bg-destructive/90"
+              onClick={() => eventToReject && handleReject(eventToReject.id)}
+            >
+              Reject
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }

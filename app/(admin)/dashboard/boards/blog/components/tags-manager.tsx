@@ -3,6 +3,16 @@
 import { IconPlus, IconTrash } from "@tabler/icons-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,6 +35,7 @@ export function TagsManager({ tags: initialTags }: TagsManagerProps) {
   const [tags, setTags] = useState<Tag[]>(initialTags);
   const [newTagName, setNewTagName] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [tagToDelete, setTagToDelete] = useState<Tag | null>(null);
 
   const handleCreateTag = async () => {
     if (!newTagName.trim()) {
@@ -49,10 +60,6 @@ export function TagsManager({ tags: initialTags }: TagsManagerProps) {
   };
 
   const handleDeleteTag = async (tagId: string) => {
-    if (!confirm("Are you sure you want to delete this tag?")) {
-      return;
-    }
-
     setIsLoading(true);
     try {
       const result = await deleteTagFn({ data: { tagId } });
@@ -66,6 +73,7 @@ export function TagsManager({ tags: initialTags }: TagsManagerProps) {
       toast.error("An error occurred");
     } finally {
       setIsLoading(false);
+      setTagToDelete(null);
     }
   };
 
@@ -124,7 +132,7 @@ export function TagsManager({ tags: initialTags }: TagsManagerProps) {
                     <Button
                       className="text-destructive hover:text-destructive"
                       disabled={isLoading}
-                      onClick={() => handleDeleteTag(tag.id)}
+                      onClick={() => setTagToDelete(tag)}
                       size="sm"
                       variant="ghost"
                     >
@@ -137,6 +145,31 @@ export function TagsManager({ tags: initialTags }: TagsManagerProps) {
           </TableBody>
         </Table>
       </div>
+
+      <AlertDialog
+        onOpenChange={(open) => !open && setTagToDelete(null)}
+        open={tagToDelete !== null}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this tag?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The tag &quot;{tagToDelete?.name}&quot; will be removed from every
+              post. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isLoading}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive hover:bg-destructive/90"
+              disabled={isLoading}
+              onClick={() => tagToDelete && handleDeleteTag(tagToDelete.id)}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
