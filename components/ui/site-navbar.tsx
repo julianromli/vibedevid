@@ -1,5 +1,3 @@
-"use client";
-
 import type { NavbarProps } from "@/components/ui/navbar";
 import { Navbar } from "@/components/ui/navbar";
 import { useCurrentUser } from "@/hooks/use-current-user";

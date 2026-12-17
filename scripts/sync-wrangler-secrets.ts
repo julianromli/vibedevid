@@ -38,7 +38,7 @@ const env = parseEnvFile(".env.local");
 const secrets: Record<string, string> = {
   BETTER_AUTH_SECRET: env.BETTER_AUTH_SECRET ?? "",
   BETTER_AUTH_URL: siteUrl,
-  NEXT_PUBLIC_SITE_URL: siteUrl,
+  SITE_URL: siteUrl,
   UPLOADTHING_TOKEN: env.UPLOADTHING_TOKEN ?? "",
   OPENROUTER_API_KEY: env.OPENROUTER_API_KEY ?? "",
   RESEND_API_KEY: env.RESEND_API_KEY ?? "",
@@ -54,7 +54,7 @@ if (env.NEW_ACCOUNT_ALLOWED_EMAILS) {
 const requiredKeys = [
   "BETTER_AUTH_SECRET",
   "BETTER_AUTH_URL",
-  "NEXT_PUBLIC_SITE_URL",
+  "SITE_URL",
   "UPLOADTHING_TOKEN",
   "OPENROUTER_API_KEY",
   "RESEND_API_KEY",

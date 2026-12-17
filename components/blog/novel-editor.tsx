@@ -1,5 +1,3 @@
-"use client";
-
 import {
   CheckSquare,
   Code,
@@ -326,7 +324,7 @@ export function NovelEditor({
     <div className="bg-card flex max-h-[70vh] min-h-[320px] flex-col overflow-hidden rounded-lg border md:min-h-[420px]">
       {/* Hidden file input for image upload via slash command */}
       <input
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp"
         aria-hidden="true"
         className="hidden"
         onChange={handleFileInputChange}
@@ -376,6 +374,11 @@ export function NovelEditor({
           }
           immediatelyRender={false}
           initialContent={safeContent}
+          // Capture the instance up front: paste/drop uploads and setContent
+          // need it before the user's first edit triggers onUpdate.
+          onCreate={({ editor }) => {
+            editorInstanceRef.current = editor;
+          }}
           onUpdate={handleUpdate}
         >
           {/* Slash Command Menu */}

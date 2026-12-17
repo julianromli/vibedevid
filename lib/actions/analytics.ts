@@ -81,7 +81,9 @@ function buildDateRange(days: number) {
 
 function initDateMap(days: number, startDate: Date) {
   const dateMap = new Map<string, number>();
-  for (let i = 0; i < days; i += 1) {
+  // Inclusive: queries select rows `>= now - days`, which spans the start day
+  // through today. Stopping at `< days` dropped today's bucket.
+  for (let i = 0; i <= days; i += 1) {
     const date = new Date(startDate);
     date.setDate(date.getDate() + i);
     dateMap.set(date.toISOString().split("T")[0], 0);
@@ -263,18 +265,21 @@ export async function getMostViewedPosts(limit = 10): Promise<{
 
     const db = getDb();
 
+    const postViewCount = sql<number>`count(${views.id})::int`;
     const postRows = await db
       .select({
         id: posts.id,
         title: posts.title,
-        viewCount: posts.viewCount,
+        viewCount: postViewCount,
         createdAt: posts.createdAt,
         authorName: users.displayName,
       })
       .from(posts)
       .innerJoin(users, eq(posts.authorId, users.id))
+      .leftJoin(views, eq(views.postId, posts.id))
       .where(eq(posts.status, "published"))
-      .orderBy(desc(posts.viewCount))
+      .groupBy(posts.id, users.displayName)
+      .orderBy(desc(postViewCount), desc(posts.createdAt))
       .limit(limit);
 
     const postIds = postRows.map((p) => p.id);
@@ -297,7 +302,7 @@ export async function getMostViewedPosts(limit = 10): Promise<{
     const formattedPosts: TrendingItem[] = postRows.map((post) => ({
       id: post.id,
       title: post.title,
-      views: post.viewCount || 0,
+      views: Number(post.viewCount) || 0,
       likes: likesCount[post.id] || 0,
       author: post.authorName || "Unknown",
       created_at: post.createdAt?.toISOString() ?? "",
@@ -673,7 +678,8 @@ export async function getAnalyticsTimeSeries(days = 30): Promise<{
       { views: number; likes: number; comments: number }
     >();
 
-    for (let i = 0; i < days; i += 1) {
+    // Inclusive of today (see initDateMap), so the series length is stable.
+    for (let i = 0; i <= days; i += 1) {
       const date = new Date(startDate);
       date.setDate(date.getDate() + i);
       const [dateStr] = date.toISOString().split("T");

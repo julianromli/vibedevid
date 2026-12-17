@@ -1,5 +1,4 @@
-"use client";
-
+import { useRouter } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -24,7 +23,6 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useEventForm } from "@/hooks/use-event-form";
 import { submitEventFn } from "@/lib/actions/events.functions";
-import { useRouter } from "@/lib/navigation";
 import type { EventFormData } from "@/types/events";
 
 interface SubmitEventModalProps {

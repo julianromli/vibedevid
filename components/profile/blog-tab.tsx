@@ -1,5 +1,3 @@
-"use client";
-
 import { Link } from "@tanstack/react-router";
 import { format } from "date-fns";
 import { Calendar, Clock } from "lucide-react";

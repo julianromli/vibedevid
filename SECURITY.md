@@ -9,7 +9,7 @@
    - Use `.env.example` for documentation with placeholder values
 
 2. **Use the current prefixes**
-   - `NEXT_PUBLIC_SITE_URL` — live server/SEO site URL (legacy name, still required)
+   - `SITE_URL` — live server/SEO site URL (the legacy name `NEXT_PUBLIC_SITE_URL` is still read as a fallback)
    - All other variables — server-only. Read them through `getServerRuntimeSecrets()` on Workers.
 
 3. **Sensitive variables (keep secret)**
@@ -20,7 +20,7 @@
    - `NEW_ACCOUNT_ALLOWED_EMAILS` — personal addresses; a Worker secret, never in `wrangler.jsonc`
 
 4. **Public variables (safe to expose)**
-   - `NEXT_PUBLIC_SITE_URL` / `BETTER_AUTH_URL` — website URL
+   - `SITE_URL` / `BETTER_AUTH_URL` — website URL
 
 ### Setting Up Environment Variables
 
@@ -35,7 +35,7 @@
 1. Set runtime secrets with Wrangler (never commit them):
    `bunx wrangler secret put <NAME>` or `bun run scripts/sync-wrangler-secrets.ts`
 2. Required runtime keys: `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`,
-   `NEXT_PUBLIC_SITE_URL`, `RESEND_API_KEY`, `EMAIL_FROM`, plus upload and AI keys
+   `SITE_URL`, `RESEND_API_KEY`, `EMAIL_FROM`, plus upload and AI keys
    when those features are enabled
 3. The Worker reaches the database through the `HYPERDRIVE` binding. Do not
    put `DATABASE_URL` or `DATABASE_URL_UNPOOLED` on the Worker. Keep them in

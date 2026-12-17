@@ -25,12 +25,9 @@ const OUT_DIR = join(PUBLIC_DIR, "optimized");
  * Keep widths <= the source intrinsic width to avoid upscaling.
  */
 const TARGETS = [
-  { file: "hero-vibedevid-showcase.png", widths: [640, 960, 1200, 1600, 2400] },
-  { file: "modern-tech-workspace.png", widths: [640, 1024] },
   { file: "professional-woman-dark-hair.png", widths: [128, 256, 512] },
   { file: "blonde-woman-glasses.png", widths: [128, 256, 512] },
   { file: "asian-man-short-hair.png", widths: [128, 256, 512] },
-  { file: "hispanic-man-beard.png", widths: [128, 256, 512] },
 ];
 
 const FORMATS = [

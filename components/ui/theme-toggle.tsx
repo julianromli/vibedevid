@@ -1,5 +1,3 @@
-"use client";
-
 import { useHydrated } from "@tanstack/react-router";
 import { Moon, SunDim } from "lucide-react";
 import { useTheme } from "next-themes";

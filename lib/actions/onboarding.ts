@@ -3,6 +3,7 @@ import { getDb } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { getServerSession } from "@/lib/server/auth";
 import { clientIpFromHeaders, consumeRateLimit } from "@/lib/server/rate-limit";
+import { isPgUniqueViolation } from "@/lib/slug";
 import type { UsernameAvailabilityReason, UsernameError } from "@/lib/username";
 import {
   availabilityReason,
@@ -35,15 +36,6 @@ export type ClaimUsernameResult =
 
 const AVAILABILITY_LIMIT = { limit: 60, windowMs: 60_000 };
 const CLAIM_LIMIT = { limit: 10, windowMs: 10 * 60_000 };
-
-function isUniqueViolation(error: unknown): boolean {
-  if (typeof error !== "object" || error === null) {
-    return false;
-  }
-  const { code } = error as { code?: string; cause?: { code?: string } };
-  const causeCode = (error as { cause?: { code?: string } }).cause?.code;
-  return code === "23505" || causeCode === "23505";
-}
 
 async function isTakenByOther(
   username: string,
@@ -169,7 +161,7 @@ export async function claimUsername(input: {
     }
     return { ok: true, username };
   } catch (error) {
-    if (isUniqueViolation(error)) {
+    if (isPgUniqueViolation(error)) {
       return { ok: false, error: "taken" };
     }
     console.error("[onboarding] claim username failed:", error);

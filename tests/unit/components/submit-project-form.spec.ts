@@ -47,8 +47,8 @@ vi.mock("@/lib/actions/projects.functions", () => ({
 
 vi.mock("@/lib/uploadthing-client", () => ({ uploadFiles: h.uploadFiles }));
 
-vi.mock("@/lib/navigation", () => ({
-  useRouter: () => ({ navigate: h.navigate, back: vi.fn() }),
+vi.mock("@tanstack/react-router", () => ({
+  useRouter: () => ({ navigate: h.navigate, history: { back: vi.fn() } }),
 }));
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));

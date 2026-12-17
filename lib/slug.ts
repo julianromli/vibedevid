@@ -19,13 +19,23 @@ export function slugifyTitle(input: string, maxLen = 80): string {
   return base || "project";
 }
 
-/** True when a postgres error is a unique-constraint violation (code 23505). */
+/**
+ * True when a postgres error is a unique-constraint violation (code 23505).
+ * drizzle-orm wraps driver errors in `DrizzleQueryError`, with the postgres
+ * error on `.cause`, so check both.
+ */
 export function isPgUniqueViolation(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) {
+    return false;
+  }
+  const { code, cause } = error as { code?: unknown; cause?: unknown };
+  if (code === "23505") {
+    return true;
+  }
   return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    error.code === "23505"
+    typeof cause === "object" &&
+    cause !== null &&
+    (cause as { code?: unknown }).code === "23505"
   );
 }
 

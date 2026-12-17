@@ -1,5 +1,3 @@
-"use client";
-
 import { Link, useRouter } from "@tanstack/react-router";
 import {
   FilePenLine,

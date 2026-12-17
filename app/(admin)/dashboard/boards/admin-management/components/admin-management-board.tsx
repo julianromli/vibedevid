@@ -1,12 +1,10 @@
-"use client";
-
 import {
   IconSearch,
   IconShield,
   IconShieldOff,
   IconUserPlus,
 } from "@tabler/icons-react";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -46,7 +44,6 @@ import {
   searchUsersForAdminGrantFn,
 } from "@/lib/actions/admin/admins.functions";
 import { ROLES } from "@/lib/actions/admin/schemas";
-import { useRouter } from "@/lib/navigation";
 
 interface SearchUser {
   avatar_url: string | null;
@@ -80,7 +77,7 @@ export function AdminManagementBoard({
   } | null>(null);
 
   const refresh = useCallback(() => {
-    router.refresh();
+    router.invalidate();
   }, [router]);
 
   const handleSearch = async () => {

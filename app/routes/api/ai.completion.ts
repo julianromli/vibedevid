@@ -1,17 +1,56 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { streamText } from "ai";
 import { getAIModel } from "@/lib/ai/openrouter";
+import { mutationBlockReason } from "@/lib/server/account-status";
+import { getServerSession } from "@/lib/server/auth";
+import { consumeRateLimit } from "@/lib/server/rate-limit";
+
+const MAX_PROMPT_CHARS = 8000;
+const AI_REQUESTS_PER_HOUR = 30;
 
 export const Route = createFileRoute("/api/ai/completion")({
   server: {
     handlers: {
       POST: async ({ request }) => {
         try {
-          const body = await request.json();
-          const { prompt } = body;
+          const session = await getServerSession();
+          if (!session?.user) {
+            return Response.json(
+              { error: "You must be logged in" },
+              { status: 401 }
+            );
+          }
 
-          if (!prompt || typeof prompt !== "string") {
+          const blocked = await mutationBlockReason(session.user.id);
+          if (blocked) {
+            return Response.json({ error: blocked }, { status: 403 });
+          }
+
+          let prompt: unknown;
+          try {
+            ({ prompt } = await request.json());
+          } catch {
+            return Response.json({ error: "Invalid JSON" }, { status: 400 });
+          }
+
+          if (
+            !prompt ||
+            typeof prompt !== "string" ||
+            prompt.length > MAX_PROMPT_CHARS
+          ) {
             return Response.json({ error: "Invalid prompt" }, { status: 400 });
+          }
+
+          const allowed = await consumeRateLimit(
+            `ai-completion:${session.user.id}`,
+            AI_REQUESTS_PER_HOUR,
+            60 * 60 * 1000
+          );
+          if (!allowed) {
+            return Response.json(
+              { error: "Too many AI requests. Try again later." },
+              { status: 429 }
+            );
           }
 
           const result = streamText({

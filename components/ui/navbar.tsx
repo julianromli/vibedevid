@@ -1,6 +1,4 @@
-"use client";
-
-import { Link } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { ArrowLeft, FileText, LogIn, LogOut, Upload, User } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
@@ -23,7 +21,6 @@ import { UserAvatar } from "@/components/ui/user-avatar";
 import { UserDisplayName } from "@/components/ui/user-display-name";
 import { useScroll } from "@/hooks/use-scroll";
 import { signOut } from "@/lib/auth/client";
-import { useRouter } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 // Critically damped: the bar settles without overshoot. Duration matches the
@@ -342,7 +339,7 @@ export function Navbar({
           return;
         }
         toast.success(t("toast.signOutSuccess"));
-        await router.refresh();
+        await router.invalidate();
         router.navigate({ to: "/" });
       } catch {
         toast.error(t("toast.generalError"));
@@ -464,15 +461,19 @@ export function Navbar({
               user={safeUser}
               userIsLoggedIn={userIsLoggedIn}
             />
-            <Button
-              aria-label={open ? "Close menu" : "Open menu"}
-              className="relative z-50 h-11 w-11"
-              onClick={() => setOpen(!open)}
-              size="icon"
-              variant="ghost"
-            >
-              <MenuToggleIcon className="size-6" duration={300} open={open} />
-            </Button>
+            {/* The mobile menu only exists with showNavigation; without it
+                the toggle would just lock body scroll. */}
+            {showNavigation ? (
+              <Button
+                aria-label={open ? "Close menu" : "Open menu"}
+                className="relative z-50 h-11 w-11"
+                onClick={() => setOpen(!open)}
+                size="icon"
+                variant="ghost"
+              >
+                <MenuToggleIcon className="size-6" duration={300} open={open} />
+              </Button>
+            ) : null}
           </div>
         </motion.nav>
       </motion.div>

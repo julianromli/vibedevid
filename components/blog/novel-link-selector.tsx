@@ -1,5 +1,3 @@
-"use client";
-
 import { Check, Link, Trash, X } from "lucide-react";
 import { EditorBubbleItem, useEditor } from "novel";
 import { useCallback, useEffect, useState } from "react";

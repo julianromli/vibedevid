@@ -1,5 +1,3 @@
-"use client";
-
 import { Share2 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";

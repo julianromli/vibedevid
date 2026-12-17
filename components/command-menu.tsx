@@ -1,11 +1,10 @@
-"use client";
-
 import {
   IconArrowRightDashed,
   IconDeviceLaptop,
   IconMoon,
   IconSun,
 } from "@tabler/icons-react";
+import { useRouter } from "@tanstack/react-router";
 import { useTheme } from "next-themes";
 import * as React from "react";
 import {
@@ -17,12 +16,11 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
-import { useRouter } from "@/lib/navigation";
-import { sidebarData } from "./admin-panel/data/sidebar-data";
+import { getSidebarNavGroups } from "./admin-panel/data/sidebar-data";
 import { useSearch } from "./search-context";
 import { ScrollArea } from "./ui/scroll-area";
 
-export function CommandMenu() {
+export function CommandMenu({ role }: { role?: number | null }) {
   const router = useRouter();
   const { setTheme } = useTheme();
   const { open, setOpen } = useSearch();
@@ -41,7 +39,7 @@ export function CommandMenu() {
       <CommandList>
         <ScrollArea className="h-72 pr-1" type="hover">
           <CommandEmpty>No results found.</CommandEmpty>
-          {sidebarData.navGroups.map((group) => (
+          {getSidebarNavGroups(role).map((group) => (
             <CommandGroup heading={group.title} key={group.title}>
               {group.items.map((navItem) => {
                 if (navItem.url) {

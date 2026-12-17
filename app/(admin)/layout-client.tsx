@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { AppSidebar } from "@/components/admin-panel/app-sidebar";
 import SearchProvider from "@/components/search-provider";
@@ -17,7 +15,7 @@ export default function DashboardLayoutClient({ children, user }: Props) {
 
   return (
     <div className="border-grid flex flex-1 flex-col" suppressHydrationWarning>
-      <SearchProvider value={{ open, setOpen }}>
+      <SearchProvider role={user.role} value={{ open, setOpen }}>
         <SidebarProvider>
           <AppSidebar user={user} />
           <div

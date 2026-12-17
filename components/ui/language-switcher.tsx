@@ -1,7 +1,5 @@
-"use client";
-
 import { Globe } from "lucide-react";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -9,36 +7,27 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useLocale } from "@/hooks/use-locale";
 import type { Locale } from "@/i18n";
 import { routing } from "@/i18n";
-import { usePathname, useRouter } from "@/lib/navigation";
+import {
+  LEGACY_LOCALE_COOKIE_NAME,
+  LOCALE_COOKIE_MAX_AGE,
+  LOCALE_COOKIE_NAME,
+} from "@/lib/locale";
 
 const localeLabels: Record<Locale, { label: string; flag: string }> = {
   id: { label: "Bahasa Indonesia", flag: "🇮🇩" },
   en: { label: "English", flag: "🇬🇧" },
 };
 
-function getLocaleFromPathname(pathname: string): Locale {
-  for (const loc of routing.locales) {
-    if (pathname.startsWith(`/${loc}/`) || pathname === `/${loc}`) {
-      return loc;
-    }
-  }
-  return routing.defaultLocale;
-}
-
 export function LanguageSwitcher() {
-  const _router = useRouter();
-  const pathname = usePathname();
-  const [isPending, _startTransition] = useTransition();
+  const locale = useLocale();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  // Derive current locale from pathname instead of using useLocale hook
-  const locale = getLocaleFromPathname(pathname);
 
   // Prevent hydration mismatch - render placeholder during SSR
   if (!mounted) {
@@ -55,35 +44,21 @@ export function LanguageSwitcher() {
       return;
     }
 
-    // Remove current locale prefix if present
-    let newPath = pathname;
-
-    // Check if path starts with a locale prefix
-    for (const loc of routing.locales) {
-      if (pathname.startsWith(`/${loc}/`) || pathname === `/${loc}`) {
-        newPath = pathname.slice(`/${loc}`.length) || "/";
-        break;
-      }
-    }
-
-    // Add new locale prefix (except for default locale which uses root)
-    const finalPath =
-      newLocale === routing.defaultLocale ? newPath : `/${newLocale}${newPath}`;
-
-    // Force hard navigation to ensure middleware runs and cookies are set correctly
-    // This resolves the issue where page content doesn't update immediately on language switch
-    window.location.href = finalPath;
+    // The locale lives in a cookie (URLs carry no locale prefix: `/en/...`
+    // redirects to the bare path). Set it and reload so SSR renders the new
+    // language.
+    // biome-ignore lint/suspicious/noDocumentCookie: plain locale preference cookie, read server-side on the next request
+    document.cookie = `${LOCALE_COOKIE_NAME}=${newLocale}; path=/; max-age=${LOCALE_COOKIE_MAX_AGE}; samesite=lax`;
+    // Drop the pre-rename cookie so it can't shadow the new choice.
+    // biome-ignore lint/suspicious/noDocumentCookie: expiring the legacy locale cookie
+    document.cookie = `${LEGACY_LOCALE_COOKIE_NAME}=; path=/; max-age=0; samesite=lax`;
+    window.location.reload();
   };
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          className="h-9 w-9"
-          disabled={isPending}
-          size="icon"
-          variant="ghost"
-        >
+        <Button className="h-9 w-9" size="icon" variant="ghost">
           <Globe className="h-4 w-4" />
           <span className="sr-only">Switch language</span>
         </Button>

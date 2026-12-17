@@ -16,7 +16,6 @@ _Indonesia's premier community for developers, vibe coders, and AI enthusiasts. 
 - 💬 **Join Community** - Tombol Join Community di homepage (hero dan CTA) membuka `https://wa.vibedeveloper.id`
 - 📰 **Blog System** - Rich text editor dengan Novel/TipTap untuk artikel teknis
 - 📊 **Views Tracking** - Session-based analytics untuk project insights
-- 🤖 **AI Leaderboard** - Ranking dan showcase AI tools favorit komunitas
 - 🗓️ **Community Calendar** - Event list at `/event/list`. `/calendar` redirects there.
 - 🎉 **Events System** - Submit dan browse community events dengan approval workflow
 - 💬 **Testimonials** - Unlisted `/testimonial` form, admin approve/reject/unpublish, lalu tampil di section review landing page
@@ -32,7 +31,7 @@ _Indonesia's premier community for developers, vibe coders, and AI enthusiasts. 
 - ❤️ **Like System** - Like project yang lo suka
 - 🔍 **Discovery** - Filter dan cari project berdasarkan kategori
 - 🖼️ **Progressive Image Loading** - Blur placeholders dengan lazy loading
-- 🌍 **Internationalization** - Full support English dan Indonesia (react-i18next). Locale comes from the `NEXT_LOCALE` cookie, not `navigator.language`. The resolved locale is also written into SSR HTML (`window.__VIBEDEV_LOCALE__`) so the client bundle matches the first paint without waiting for a client `beforeLoad`.
+- 🌍 **Internationalization** - Full support English dan Indonesia (react-i18next). Locale comes from the `vibedev_locale` cookie, not `navigator.language` (the pre-rename `NEXT_LOCALE` cookie is still read as a fallback; the request middleware rewrites it to `vibedev_locale` and expires it on the next page response). The resolved locale is also written into SSR HTML (`window.__VIBEDEV_LOCALE__`) so the client bundle matches the first paint without waiting for a client `beforeLoad`. The navbar language switcher writes the cookie and reloads. Without a cookie (or `/en` prefix) every page defaults to `id`; `Accept-Language` is ignored so the cookie always matches the language the first page rendered.
 - 📱 **In-app browsers** - Public pages load without the blank TanStack "Something went wrong!" screen. Route errors show a recovery page (reload / back to home). The leftover Next.js service worker is unregistered on purpose; `/sw.js` is an uninstall shim so already-installed clients drop it.
 - 🛡️ **Spam Protection** - Email domain whitelist dan bot protection
 - 📊 **Analytics Dashboard** - Charts dan data visualization (recharts)
@@ -49,17 +48,17 @@ _Indonesia's premier community for developers, vibe coders, and AI enthusiasts. 
 - **Authentication**: Better Auth (`/api/auth/*`) with email OTP only. New accounts claim a username at `/user/onboarding`
 - **Styling**: Tailwind CSS v4
 - **UI Components**: Radix UI + shadcn/ui (50+ components)
-- **Animations**: Motion (Framer Motion) — shared scroll-reveal primitives in `components/ui/motion-wrapper.tsx` (`ScrollReveal`, `StaggerContainer`/`StaggerItem`, `ScaleIn`) applied across the landing page and the `/project/list`, `/blog`, `/event/list`, and `/[username]` profile pages (header/stats entrance reveal, staggered project/blog card grids, scaled tab-content reveals); Radix dropdown menus (e.g. avatar menu) and the FAQ accordion animate open/close via Framer Motion, all with `prefers-reduced-motion` support
+- **Animations**: Motion (Framer Motion) — shared scroll-reveal primitives in `components/ui/motion-wrapper.tsx` (`ScrollReveal`, `StaggerContainer`/`StaggerItem`, `ScaleIn`) applied across the landing page and the `/project/list`, `/blog`, `/event/list`, and `/[username]` profile pages (header/stats entrance reveal, staggered project/blog card grids, scaled tab-content reveals); Radix dropdown menus (e.g. avatar menu) and the FAQ accordion animate open/close via Framer Motion, all with `prefers-reduced-motion` support. shadcn primitives (dialog, sheet, dropdown, select, tooltip) use `tw-animate-css` (`@import` in `app/globals.css`) for their `animate-in`/`animate-out` enter/exit classes
 - **Rich Text**: Novel + TipTap
 - **Icons**: Lucide React + Tabler Icons + LobeHub Icons
 - **Internationalization**: react-i18next
-- **Forms**: React Hook Form + Zod
+- **Validation**: Zod
 - **AI Integration**: AI SDK + OpenRouter Provider
-- **File Uploads**: UploadThing + Better Upload
+- **File Uploads**: UploadThing
 - **Command Palette**: cmdk
 - **Charts**: Recharts
 - **Dates**: date-fns
-- **Testing**: Playwright (E2E) + Vitest (unit)
+- **Testing**: Vitest (unit)
 - **Code Quality**: [Ultracite](https://docs.ultracite.ai) on Biome (lint + format), config in `biome.jsonc`
 - **Hosting**: Cloudflare Workers (Nitro `cloudflare_module` preset)
 - **Toast**: Sonner
@@ -70,8 +69,8 @@ _Indonesia's premier community for developers, vibe coders, and AI enthusiasts. 
 
 | Leftover                                               | Why it stays                                                                                |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| `NEXT_LOCALE` cookie                                   | Live locale source. Public pages and tests still read this name.                            |
-| `NEXT_PUBLIC_SITE_URL`                                 | Live server/SEO site URL. Also a Worker secret.                                             |
+| `NEXT_LOCALE` cookie (read-only fallback)              | Renamed to `vibedev_locale`. Read once and expired so visitors keep their language.         |
+| `NEXT_PUBLIC_SITE_URL` (read-only fallback)            | Renamed to `SITE_URL`. Read until the Worker secret is re-synced; then delete the old one.  |
 | `next-themes`                                          | Theme library. It is not the Next.js framework.                                             |
 | `public/sw.js` + root unregister script                | Uninstall shim for the old Next.js service worker. Already-installed clients still need it. |
 | Next-named folders under `app/` (except `app/routes/`) | Live view modules. Routes import them.                                                      |
@@ -121,10 +120,10 @@ cp .env.example .env.local
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres
 BETTER_AUTH_SECRET=replace-with-openssl-rand-base64-32
 BETTER_AUTH_URL=http://localhost:3000
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
+SITE_URL=http://localhost:3000
 ```
 
-Keep `NEXT_PUBLIC_SITE_URL` and `BETTER_AUTH_URL` on localhost. The seed script refuses `vibedeveloper.id` and `vibedevid.com`. It also refuses a database that already has a non-seed user. That guard stops demo rows from landing on production again.
+Keep `SITE_URL` and `BETTER_AUTH_URL` on localhost. The seed script refuses `vibedeveloper.id` and `vibedevid.com`. It also refuses a database that already has a non-seed user. That guard stops demo rows from landing on production again.
 
 5. Apply the schema and load demo data:
 
@@ -141,7 +140,7 @@ bun run db:seed
 bun run db:purge-seed         # delete demo rows only; real content stays
 ```
 
-`db:seed` is idempotent. It upserts seed rows only and does not wipe rows you create after that. If demo seed rows were loaded into production, the next request to `https://vibedeveloper.id` deletes only those rows (seed accounts, `seed-*` slugs, the "Community highlight" videos, and the Ayu Pratama / Bimo Santoso testimonials). You can run the same delete with `bun run db:purge-seed` against that database.
+`db:seed` is idempotent. It upserts seed rows only and does not wipe rows you create after that. If demo seed rows were loaded into a database, `bun run db:purge-seed` against that database deletes only those rows (seed accounts, `seed-*` slugs, the "Community highlight" videos, and the Ayu Pratama / Bimo Santoso testimonials). It is a one-off script (`scripts/seed/purge.ts`); the Worker no longer purges on startup.
 
 6. Start the app:
 
@@ -199,7 +198,7 @@ bun run optimize:images
 # add --apply to write). Needs DATABASE_URL + UPLOADTHING_TOKEN.
 bun run backfill:images
 
-# Start the production server
+# Preview the production build locally (vp preview)
 bun run start
 
 # Type checking
@@ -213,30 +212,22 @@ bun run lint:fix    # ultracite fix (safe fixes + formatting); alias: bun run fo
 bun run test
 bun run test:watch
 
-# E2E tests (Playwright)
-bun run test:e2e
-bun run test:e2e:headed   # see browser
-bun run test:e2e:debug    # step through
-
-# Run a single Playwright spec / test by name
-bunx playwright test tests/views-tracking.spec.ts
-bunx playwright test -g "should track views when visiting project page"
 ```
 
 ## Environment Variables
 
-| Variable                     | Description                                                               | Required for local |
-| ---------------------------- | ------------------------------------------------------------------------- | ------------------ |
-| `DATABASE_URL`               | Postgres URL for the app (local dev, scripts, tests)                      | Yes                |
-| `DATABASE_URL_UNPOOLED`      | Direct URL for schema tools, if your host has a separate one              | Optional           |
-| `BETTER_AUTH_SECRET`         | Random secret for Better Auth (min 32 chars)                              | Yes                |
-| `BETTER_AUTH_URL`            | Public app URL for auth callbacks                                         | Yes                |
-| `NEXT_PUBLIC_SITE_URL`       | Canonical site URL (server + SEO)                                         | Yes                |
-| `UPLOADTHING_TOKEN`          | UploadThing API token (uploads only)                                      | Optional           |
-| `OPENROUTER_API_KEY`         | AI blog features                                                          | Optional           |
-| `RESEND_API_KEY`             | Resend API key for sign-in codes (required in production)                 | Optional           |
-| `EMAIL_FROM`                 | Verified Resend sender (required in production)                           | Optional           |
-| `NEW_ACCOUNT_ALLOWED_EMAILS` | Exact emails (comma-separated) allowed to sign up outside the domain list | Optional           |
+| Variable                     | Description                                                                                  | Required for local |
+| ---------------------------- | -------------------------------------------------------------------------------------------- | ------------------ |
+| `DATABASE_URL`               | Postgres URL for the app (local dev, scripts, tests)                                         | Yes                |
+| `DATABASE_URL_UNPOOLED`      | Direct URL for schema tools, if your host has a separate one                                 | Optional           |
+| `BETTER_AUTH_SECRET`         | Random secret for Better Auth (min 32 chars)                                                 | Yes                |
+| `BETTER_AUTH_URL`            | Public app URL for auth callbacks                                                            | Yes                |
+| `SITE_URL`                   | Canonical site URL (server + SEO). Legacy `NEXT_PUBLIC_SITE_URL` is still read as a fallback | Yes                |
+| `UPLOADTHING_TOKEN`          | UploadThing API token (uploads only)                                                         | Optional           |
+| `OPENROUTER_API_KEY`         | AI blog features                                                                             | Optional           |
+| `RESEND_API_KEY`             | Resend API key for sign-in codes (required in production)                                    | Optional           |
+| `EMAIL_FROM`                 | Verified Resend sender (required in production)                                              | Optional           |
+| `NEW_ACCOUNT_ALLOWED_EMAILS` | Exact emails (comma-separated) allowed to sign up outside the domain list                    | Optional           |
 
 ## Deployment (Cloudflare Workers)
 
@@ -268,7 +259,7 @@ Deploys run in **Cloudflare Workers Builds**, connected to this repo:
 The build needs no environment variables. The browser bundle holds no site URL:
 the auth client calls `/api/auth` on the origin the page was loaded from, so
 production, preview URLs, and localhost each sign in on their own origin. The
-server reads the site URL at runtime from the `NEXT_PUBLIC_SITE_URL` Worker secret.
+server reads the site URL at runtime from the `SITE_URL` Worker secret (falling back to the legacy `NEXT_PUBLIC_SITE_URL`).
 
 `tests/unit/scripts/deploy-config.spec.ts` fails if `no_bundle` is turned off, or if
 `overrides.vite` / `overrides.vitest` stop matching their `devDependencies` specs
@@ -290,7 +281,7 @@ Notes:
 - Server-only secrets must be read via `getServerRuntimeSecrets()`
   (`lib/server/runtime-secrets.ts`), not `process.env` directly. On Workers,
   bindings are exposed on `globalThis.__env__` per request.
-- Worker secrets (runtime): `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `NEXT_PUBLIC_SITE_URL`, `UPLOADTHING_TOKEN`, `OPENROUTER_API_KEY`,
+- Worker secrets (runtime): `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `SITE_URL`, `UPLOADTHING_TOKEN`, `OPENROUTER_API_KEY`,
   `RESEND_API_KEY`, and `EMAIL_FROM` (sign-in fails with 503 without the last
   two; the `EMAIL_FROM` domain must be verified in Resend). Optional:
   `NEW_ACCOUNT_ALLOWED_EMAILS`, exact addresses (comma-separated) that may sign up
@@ -307,7 +298,7 @@ Notes:
   temporary `u_…` username, which the old signup form would not expect.
 - `scripts/cleanup-legacy-auth-accounts.ts` reports leftover password/OAuth
   `account` rows (dry run by default). See the script header before using `--apply`.
-- After deploy, set Worker secrets `NEXT_PUBLIC_SITE_URL` and `BETTER_AUTH_URL`
+- After deploy, set Worker secrets `SITE_URL` and `BETTER_AUTH_URL`
   to `https://vibedeveloper.id`. Point `vibedevid.com` DNS at this Worker (or a
   registrar 301) so the old host is not a separate Apache site.
 - In Cloudflare, allow verified Googlebot to fetch HTML, `/robots.txt`, and
@@ -347,6 +338,13 @@ reads and writes go through Drizzle `getDb()` plus Better Auth checks
   `01_schema.sql`. It is idempotent. It adds unique likes and post slugs, parent
   XOR checks, extra indexes, expired session/verification cleanup, and drops
   `supabase_auth_staging`.
+- **Migrations 11–12** (apply with `bun run migrate:schema`):
+  `11_drop_migration_checkpoints.sql` drops the unused `_migration_checkpoints`
+  table; `12_post_view_dedupe.sql` removes duplicate blog post views and adds the
+  one-view-per-session-per-day unique index for posts.
+- **Rate limits** (`lib/server/rate-limit.ts`) are one atomic
+  `INSERT … ON CONFLICT DO UPDATE … RETURNING`, so concurrent requests cannot both
+  slip past the limit.
 - **Homepage cache** (`lib/server/short-ttl-cache.ts`) stores active categories
   and home vibe videos for 5 minutes (Cloudflare Cache API on Workers, memory
   locally). Admin vibe-video mutations clear the video cache key.
@@ -396,16 +394,24 @@ Project list indexes: `scripts/migrations/08_project_list_indexes.sql` (`created
 
 **blog_reports** - Comment/report moderation system
 
-**vibe_videos** - Video content for tutorials and highlights
+**vibe_videos** - Video content for tutorials and highlights. The homepage video section only renders when this table has rows (no placeholder videos)
 
 ### Security
 
 - Authorization enforced in application code (Drizzle queries + `requireUser` /
   `requireAdminOrModeratorUser`) — no database row-level security
 - Authenticated insert/update untuk data milik user sendiri
-- Guest comments diizinkan dengan `author_name` field
+- Guest comments diizinkan dengan `author_name` field, hanya di project (blog post wajib login dan harus `published`; dicek di server, bukan hanya UI)
 - Admin/moderator role diperlukan untuk moderation
+- Akun yang di-suspend tidak bisa membuat/mengubah konten (project, blog post, event, komentar, report, profil, like) — semua lewat `mutationBlockReason`
+- `/api/ai/completion` wajib login, cek suspend, rate limit 30/jam per user, prompt maks 8.000 karakter
+- `/api/youtube` (metadata video untuk admin video manager) hanya untuk admin/moderator
+- `redirectTo` divalidasi `getSafeRedirectPath` (`lib/auth/redirect-path.ts`): hanya path same-origin, menolak `//`, backslash, dan karakter kontrol (tab/newline yang dibuang URL parser)
 - Email domain whitelist untuk registration
+- Upload (project, blog, avatar) hanya JPEG/PNG/WebP, isi file dicek (magic bytes), dan akun suspend ditolak (`lib/uploadthing.ts`)
+- Profil yang belum menyelesaikan onboarding (`username_claimed_at` kosong) atau di-suspend tampil 404 dan tidak masuk `sitemap.xml`
+- Input event submission dan admin post update divalidasi zod di server
+- Tag blog: satu aturan slug (`lib/tags.ts`, "Next.js" → `next-js`), dedupe, maks 10 tag × 1–40 karakter, disimpan dalam transaksi bersama post
 
 ## Project Structure
 
@@ -421,8 +427,7 @@ Project list indexes: `scripts/migrations/08_project_list_indexes.sql` (`created
 │   │   ├── event.list.tsx / event.$slug.tsx
 │   │   ├── _admin/         # Protected admin route group (role-gated layout)
 │   │   ├── admin.tsx       # Standalone admin page (role-gated via beforeLoad)
-│   │   ├── api/            # API route handlers (server.handlers blocks)
-│   │   └── auth.callback.ts
+│   │   └── api/            # API route handlers (server.handlers blocks)
 │   ├── routeTree.gen.ts    # Generated route tree (do not hand-edit)
 │   ├── router.tsx          # Router factory
 │   ├── start.ts            # TanStack Start instance + request middleware
@@ -459,14 +464,13 @@ Project list indexes: `scripts/migrations/08_project_list_indexes.sql` (`created
 │   ├── uploadthing-client.ts   # Client upload helpers
 │   ├── uploadthing-router.ts   # Client-safe router types
 │   └── ai/                 # AI integration (OpenRouter)
-├── i18n/                   # react-i18next config (index.ts, routing.ts)
+├── i18n/                   # react-i18next config (index.ts)
 ├── types/                  # TypeScript type definitions
 ├── scripts/                # migrate.ts + scripts/migrations/*.sql, seed, deploy helpers
-├── tests/                  # Vitest unit tests + Playwright E2E tests
+├── tests/                  # Vitest unit tests (tests/unit)
 ├── messages/               # i18n messages (en.json, id.json)
 ├── DESIGN.md               # Design system (tokens, themes, components)
-├── docs/                   # Documentation (security, database, deployment)
-├── plans/                  # Self-contained React improvement plans (improve-react)
+├── docs/                   # Documentation (current docs + docs/archive for historical plans/reports)
 ├── biome.jsonc             # Ultracite (Biome) lint + format config
 ├── vite.config.ts          # Vite + TanStack Start + Nitro configuration
 └── tsconfig.json           # TypeScript configuration
@@ -474,7 +478,7 @@ Project list indexes: `scripts/migrations/08_project_list_indexes.sql` (`created
 
 ## React improvement plans
 
-`plans/` holds one implementation plan per confirmed finding from the 2026-08-29 React audit (commit `c829824`). All 17 plans are **DONE**. See `plans/README.md` for status.
+The 17 plans from the 2026-08-29 React audit (commit `c829824`) are all **DONE** and archived in `docs/archive/react-improvement-plans/` (status in its `README.md`).
 
 ## Key Features Deep Dive
 
@@ -531,17 +535,21 @@ Untuk `top`/`trending`, likes dihitung terpisah dan tidak bisa di-`order` di
 SQL, jadi query mengambil candidate window yang lebih lebar dulu, lalu sort +
 truncate ke `limit` di JS agar project lama dengan banyak likes tidak terpotong.
 
-Pilihan filter & sort di UI **tidak** mengubah URL. Nilai awal tetap di-seed
-dari search params saat load pertama (deep link tetap jalan), tapi mengganti
-dropdown setelahnya hanya mengubah state lokal tanpa menyentuh query string.
+Filter & sort disimpan di URL (`?filter=` / `?sort=`). Route loader adalah satu-satunya
+sumber halaman pertama: mengganti dropdown hanya mengubah search params, lalu loader
+fetch ulang. Hanya "Load more" yang fetch di client, dan hasilnya di-reset saat loader
+mengembalikan data baru (ganti filter, back/forward).
 
 ### Event Submission
 
 Event submission via `submitEventFn` (`lib/actions/events.functions.ts`) →
 `submitEvent` (`lib/actions/events.ts`). Server read path canonical:
 `lib/server/events-public.ts` (detail + list). Slugs memakai slug dari form
-(fallback: diturunkan dari nama) lalu di-uniquify dengan retry saat `23505`
+(hanya jika sudah slug valid; selain itu diturunkan dari nama) lalu di-uniquify dengan retry saat `23505`
 (maksimal 100 percobaan) — dua event dengan slug sama tidak lagi bentrok.
+`isPgUniqueViolation` (`lib/slug.ts`) membaca kode `23505` dari error langsung
+maupun dari `.cause` (drizzle membungkus error postgres di `DrizzleQueryError`).
+Halaman detail `/event/$slug` hanya menampilkan event yang sudah di-approve.
 
 ### Testimonials
 
@@ -605,12 +613,12 @@ import { CommentSection } from "@/components/ui/comment-section";
 
 ### Views Tracking
 
-Session-based analytics dengan:
+Satu view per browser session per hari kalender, untuk project maupun blog post:
 
-- 30-minute session timeout
-- IP + User Agent fingerprinting
-- Bot protection (user agent filtering)
-- Unique visitor counting
+- Session id dari `getCurrentSessionId()` (`lib/client-analytics.ts`, localStorage, timeout 30 menit)
+- Unique index: `06_project_view_dedupe.sql` (project) dan `12_post_view_dedupe.sql` (blog post)
+- Crawler user agent di-skip
+- View count blog dihitung dari tabel `views`; kolom `posts.view_count` tidak dipakai lagi
 
 ### Progressive Image Loading
 
@@ -623,8 +631,7 @@ Session-based analytics dengan:
 
 Homepage performance is tuned for Core Web Vitals (LCP/TBT):
 
-- **Build-time responsive images** - `scripts/optimize-images.mjs` (sharp) pre-generates AVIF + WebP variants of large public images into `public/optimized/` at multiple widths. Runs automatically before `bun run build`. `sharp` is a required **build-time** `devDependency` so Cloudflare `bun install --frozen-lockfile` can resolve it. It is not imported from app or Worker code. The hero (the LCP element) drops from a ~660KB 2880×1800 PNG to ~90KB at its 1200px breakpoint.
-- **`OptimizedImage` component** (`components/ui/optimized-image.tsx`) - Renders a `<picture>` with AVIF/WebP `srcset` pointing at the generated variants. The hero uses `priority` (eager load + `fetchpriority="high"`) and is preloaded in the home route `head()`.
+- **Build-time responsive images** - `scripts/optimize-images.mjs` (sharp) pre-generates AVIF + WebP variants of large public images into `public/optimized/` at multiple widths. Runs automatically before `bun run build`. `sharp` is a required **build-time** `devDependency` so Cloudflare `bun install --frozen-lockfile` can resolve it. It is not imported from app or Worker code. Today it only covers the testimonial portraits (used by the reviews section and seed fixtures); the hero is a rendered React mockup, not an image, so there is no hero image to preload.
 - **Right-sized remote avatars** - GitHub avatars request `?s=64`; testimonial avatars use the 128px optimized variants instead of full-size source PNGs.
 - **Code-split below-the-fold sections** - The homepage lazy-loads non-critical sections (video showcase, community features, AI tools, reviews, CTA) with `React.lazy` + `Suspense`. The FAQ and footer render in the first HTML so the FAQ text and the legal links are available without waiting for a client chunk.
 - **No service worker cache** - The app does not register a service worker. The previous worker precached `/` and used cache-first for `.js`, which served stale HTML/chunks in in-app browsers after deploys. Visiting any page unregisters existing workers and clears Cache Storage.
@@ -643,26 +650,25 @@ Search-engine optimization is handled at the route level:
 - **Structured data** - Organization and WebSite JSON-LD are in the root route. The homepage FAQ section and its FAQPage schema both read the `faq` i18n strings, and the answers stay in the HTML when the accordion is closed. Blog posts, events, projects, and profiles keep their own schema. BreadcrumbList is rendered with the visible trail in `components/seo/page-breadcrumbs.tsx`. There is no site search box, so WebSite has no SearchAction. Project schema does not invent a price.
 - **Dynamic sitemap** - `app/routes/sitemap[.]xml.ts` queries Postgres (Drizzle) for published posts, approved events, and public profiles, plus static routes. The `projects` table has no draft, hidden, or published column, so every saved project is listed. `/terms` is not listed because it redirects to `/terms-of-service`. Reserved profile slugs are skipped with the same exact names robots blocks (`admin`, not `administrator`). `lastmod` is set only when the row has a real timestamp. A database error returns 503 with `Cache-Control: no-store`.
 - **robots.txt** - `app/routes/robots[.]txt.ts` allows `/` for `User-agent: *`. Private paths use an exact rule and a directory rule (`Disallow: /admin$` and `Disallow: /admin/`) so a profile such as `/administrator` stays allowed. The sitemap URL is `https://vibedeveloper.id/sitemap.xml`. `Host` is the canonical apex. If Cloudflare's managed robots.txt is enabled it will shadow this route — keep only one source of truth.
-- **Canonical URLs** - Self-referencing canonicals on content and list pages (`https://vibedeveloper.id/...`). The homepage and `/project/list` consolidate `?filter`/`?sort` variants onto their clean URLs. The root layout does not emit a homepage canonical, so child pages do not get two canonical tags. Site origin, host aliases, and WhatsApp links live in `lib/seo/site-url.ts` (`getSiteUrl` / `CANONICAL_SITE_ORIGIN`). `getSiteUrl` uses `typeof process` plus `process.env?.[name]`. A browser bundle without `process`, or an edge runtime that exposes `process` without `env`, can still fall through to Worker bindings, Vite, or the production default. Alias hosts, a trailing slash, `/terms`, and `/calendar` redirect in one response (301 for GET/HEAD, 308 for other methods so POST server functions keep their method and body). A request whose only change is stripping `/en` stays a 302 and sets `NEXT_LOCALE=en`. Any redirect that sets that cookie uses `Cache-Control: private, no-store`. DNS trailing-dot hosts (`vibedevid.com.`) are normalized before alias comparison.
+- **Canonical URLs** - Self-referencing canonicals on content and list pages (`https://vibedeveloper.id/...`). The homepage and `/project/list` consolidate `?filter`/`?sort` variants onto their clean URLs. The root layout does not emit a homepage canonical, so child pages do not get two canonical tags. Site origin, host aliases, and WhatsApp links live in `lib/seo/site-url.ts` (`getSiteUrl` / `CANONICAL_SITE_ORIGIN`). `getSiteUrl` uses `typeof process` plus `process.env?.[name]`. A browser bundle without `process`, or an edge runtime that exposes `process` without `env`, can still fall through to Worker bindings, Vite, or the production default. Alias hosts, a trailing slash, `/terms`, and `/calendar` redirect in one response (301 for GET/HEAD, 308 for other methods so POST server functions keep their method and body). A request whose only change is stripping `/en` stays a 302 and sets `vibedev_locale=en`. Any redirect that sets that cookie uses `Cache-Control: private, no-store`. DNS trailing-dot hosts (`vibedevid.com.`) are normalized before alias comparison.
 - **noindex** - Admin, dashboard, blog editor, project submit, `/testimonial`, and auth routes emit `robots: noindex, nofollow` via the shared `NOINDEX_META` helper in `lib/seo/site-url.ts`. Unknown profiles use the same tag. The not-found page and the route error page also emit `noindex`.
 - **Author byline** - A blog post shows the author name and, when `users.bio` is set, that bio. The Person node in BlogPosting uses the same fields. Empty bios are omitted.
 - **Dynamic OG image** - `app/routes/api/og.ts` renders a branded 1200×630 SVG from a `title` query param (dependency-free, Cloudflare Workers-safe).
-- **LCP-friendly images** - Below-the-fold images use `loading="lazy"`; preload is reserved for the hero/logo (above the fold).
+- **LCP-friendly images** - Below-the-fold images use `loading="lazy"`. Only preload an image that is actually rendered above the fold.
 
 ### Email Domain Whitelist
 
 Registration dibatasi ke domain terpercaya:
 
-- gmail.com, yahoo.com, outlook.com
-- dan 20+ domain edukasi/tech lain
+- gmail.com, googlemail.com, yahoo.com, yahoo.co.id, outlook.com, outlook.co.id, hotmail.com, live.com
+- Daftar ada di `lib/auth/email-domain.ts`; alamat tambahan lewat secret `NEW_ACCOUNT_ALLOWED_EMAILS`
+- Akun lama bisa sign in dari domain apa pun
 
 ### AI Integration
 
 Built-in AI features using OpenRouter:
 
-- AI-powered content suggestions
-- Leaderboard for AI tool rankings
-- Integration with Agentic workflow
+- AI writing assist di blog editor (`/api/ai/completion`): wajib login, rate limit 30/jam per user
 
 ### Events System
 
@@ -682,14 +688,8 @@ Comprehensive admin tools:
 - Content moderation (comments, reports)
 - Event approval workflow
 - Analytics dashboard
-
-### Skills System
-
-This project includes AI agent skills for enhanced development:
-
-- **motion-design** - Motion design principles for emotionally-driven, technically sound animations
-
-See `.agents/skills/` for workspace skills.
+- Moderator bisa membuka `/dashboard`, tapi hanya board Events, Testimonials, dan Comments (plus video manager di `/admin`). Sidebar dan command menu hanya menampilkan board yang boleh dibuka; board lain redirect di server. Sisanya admin-only.
+- Pagination board memakai router navigation (tanpa full reload) dengan total asli dari server
 
 ## Contributing
 
@@ -715,7 +715,7 @@ Kami welcome kontribusi dari semua developer! 🎉
 
 ### Code Style
 
-- Ultracite's Biome presets (`core`, `react`, `tanstack`, `drizzle`, `vitest`, `playwright`): 2-space indentation, 80 columns, double quotes, semicolons, ES5 trailing commas
+- Ultracite's Biome presets (`core`, `react`, `tanstack`, `drizzle`, `vitest`): 2-space indentation, 80 columns, double quotes, semicolons, ES5 trailing commas
 - Imports, JSX attributes, interface members, and Tailwind classes are sorted automatically
 - Every rule is an error. A rule is turned off only in `biome.jsonc` with a comment (today: `noJsxPropsBind`). A single site is suppressed only when the code is intentional, with `// biome-ignore lint/<group>/<rule>: <reason>`
 - `public/`, `components/brainless/` (vendored), and `.pawbytes/` are excluded
@@ -726,9 +726,8 @@ Kami welcome kontribusi dari semua developer! 🎉
 
 For detailed security documentation, see:
 
-- [Security Audit Summary](docs/security/SECURITY_AUDIT_SUMMARY.md)
-- [RLS Policies](docs/security/RLS_POLICIES.md)
-- [Auth Dashboard Settings](docs/security/AUTH_DASHBOARD_SETTINGS.md)
+- [Authorization](docs/security/authorization.md)
+- Historical (Supabase era): [docs/archive/security/](docs/archive/security/)
 
 ## License
 

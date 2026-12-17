@@ -87,7 +87,7 @@ vi.mock("@/lib/server/auth", () => ({
 }));
 
 vi.mock("@/lib/auth/permissions", () => ({
-  requireAdmin: vi.fn(async () => undefined),
+  requireAdminOrModerator: vi.fn(async () => undefined),
 }));
 
 vi.mock("@/lib/uploadthing", () => ({

@@ -1,7 +1,5 @@
-"use client";
-
 import { IconClock, IconEye } from "@tabler/icons-react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +13,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { AdminPost } from "@/lib/actions/admin/posts";
+import { DEFAULT_PAGE_SIZE } from "@/lib/actions/admin/schemas";
 import { PostActions } from "./post-actions";
 import { PostEditDialog } from "./post-edit-dialog";
 
@@ -29,6 +28,15 @@ export function PostsTable({
   totalCount,
   currentPage,
 }: PostsTableProps) {
+  const navigate = useNavigate();
+  const firstRow = (currentPage - 1) * DEFAULT_PAGE_SIZE + 1;
+  const lastRow = Math.min(firstRow + posts.length - 1, totalCount);
+  const goToPage = (page: number) => {
+    navigate({
+      to: "/dashboard",
+      search: (prev) => ({ ...prev, page: String(page) }),
+    });
+  };
   const [editingPost, setEditingPost] = useState<AdminPost | null>(null);
 
   if (posts.length === 0) {
@@ -163,28 +171,22 @@ export function PostsTable({
 
       <div className="flex items-center justify-between py-4">
         <div className="text-muted-foreground text-sm">
-          Showing {posts.length} of {totalCount} posts
+          {totalCount === 0
+            ? "No posts"
+            : `Showing ${firstRow}–${lastRow} of ${totalCount} posts`}
         </div>
         <div className="flex items-center gap-2">
           <Button
             disabled={currentPage <= 1}
-            onClick={() => {
-              const params = new URLSearchParams(window.location.search);
-              params.set("page", String(currentPage - 1));
-              window.location.search = params.toString();
-            }}
+            onClick={() => goToPage(currentPage - 1)}
             size="sm"
             variant="outline"
           >
             Previous
           </Button>
           <Button
-            disabled={posts.length < 20}
-            onClick={() => {
-              const params = new URLSearchParams(window.location.search);
-              params.set("page", String(currentPage + 1));
-              window.location.search = params.toString();
-            }}
+            disabled={currentPage * DEFAULT_PAGE_SIZE >= totalCount}
+            onClick={() => goToPage(currentPage + 1)}
             size="sm"
             variant="outline"
           >

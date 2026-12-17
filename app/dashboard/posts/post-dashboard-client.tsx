@@ -1,6 +1,4 @@
-"use client";
-
-import { Link } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { Image } from "@unpic/react";
 import {
   Calendar,
@@ -33,7 +31,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { deleteBlogPostFn } from "@/lib/actions/blog.functions";
-import { useRouter } from "@/lib/navigation";
 
 interface Post {
   cover_image?: string;
@@ -74,7 +71,7 @@ export function PostDashboardClient({
       const result = await deleteBlogPostFn({ data: { id: deleteId } });
       if (result.success) {
         toast.success("Post deleted");
-        router.refresh();
+        router.invalidate();
       } else {
         toast.error(result.error || "Failed to delete");
       }

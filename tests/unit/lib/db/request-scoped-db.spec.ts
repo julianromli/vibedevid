@@ -104,4 +104,27 @@ describe("database client", () => {
     );
     expect(postgres).toHaveBeenCalledTimes(2);
   });
+
+  it("shares one client across requests in local Node dev (no Hyperdrive)", () => {
+    setEnv(undefined);
+    requestState.current = new Request("https://vibedeveloper.id/a");
+    const first = getDb();
+    requestState.current = new Request("https://vibedeveloper.id/b");
+    const second = getDb();
+    expect(second).toBe(first);
+    expect(postgres).toHaveBeenCalledWith(FALLBACK_URL, expect.anything());
+  });
+
+  it("keeps per-request clients on Workers even without Hyperdrive", () => {
+    setEnv(undefined);
+    vi.stubGlobal("navigator", { userAgent: "Cloudflare-Workers" });
+    try {
+      requestState.current = new Request("https://vibedeveloper.id/a");
+      const first = getDb();
+      requestState.current = new Request("https://vibedeveloper.id/b");
+      expect(getDb()).not.toBe(first);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

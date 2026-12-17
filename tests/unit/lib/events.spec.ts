@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from "drizzle-orm/errors";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { submitEvent } from "@/lib/actions/events";
 import type { EventFormData } from "@/types/events";
@@ -47,14 +48,17 @@ const h = vi.hoisted(() => {
             return Promise.reject(new Error("connection lost"));
           }
           if (outcome === "conflict") {
+            // drizzle-orm wraps driver errors; the pg code lives on `.cause`.
             return Promise.reject(
-              Object.assign(
-                new Error(
-                  'duplicate key value violates unique constraint "events_slug_unique"'
-                ),
-                {
-                  code: "23505",
-                }
+              new DrizzleQueryError(
+                "insert into events ...",
+                [],
+                Object.assign(
+                  new Error(
+                    'duplicate key value violates unique constraint "events_slug_unique"'
+                  ),
+                  { code: "23505" }
+                )
               )
             );
           }
@@ -68,6 +72,10 @@ const h = vi.hoisted(() => {
 
 vi.mock("@/lib/db", () => ({
   getDb: () => h.createMockDb(),
+}));
+
+vi.mock("@/lib/server/account-status", () => ({
+  mutationBlockReason: vi.fn(async () => null),
 }));
 
 vi.mock("@/lib/server/auth", () => ({

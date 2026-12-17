@@ -1,5 +1,3 @@
-"use client";
-
 import { Check, Loader2 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";

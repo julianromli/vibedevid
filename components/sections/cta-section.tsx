@@ -3,8 +3,6 @@
  * Call-to-action section with floating project cards animation
  */
 
-"use client";
-
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";

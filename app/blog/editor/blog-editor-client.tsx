@@ -1,5 +1,4 @@
-"use client";
-
+import { useRouter } from "@tanstack/react-router";
 import {
   lazy,
   Suspense,
@@ -24,7 +23,6 @@ import {
   getTagsFn,
   updateBlogPostFn,
 } from "@/lib/actions/blog.functions";
-import { useRouter } from "@/lib/navigation";
 import type { User } from "@/types/homepage";
 
 const NovelEditor = lazy(() =>

@@ -3,8 +3,6 @@
  * Displays frequently asked questions with an animated accordion (Framer Motion)
  */
 
-"use client";
-
 import { Plus } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useId, useState } from "react";

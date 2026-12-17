@@ -1,5 +1,3 @@
-"use client";
-
 import { useRouter } from "@tanstack/react-router";
 import { Image } from "@unpic/react";
 import { UploadButton } from "@uploadthing/react";

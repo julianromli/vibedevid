@@ -1,6 +1,6 @@
 import { getRequest } from "@tanstack/react-start/server";
 import { and, count, desc, eq, gte } from "drizzle-orm";
-import { requireAdmin } from "@/lib/auth/permissions";
+import { requireAdminOrModerator } from "@/lib/auth/permissions";
 import { getDb } from "@/lib/db";
 import { testimonials } from "@/lib/db/schema";
 import { readFileBytes, sniffImageMime } from "@/lib/image-sniff";
@@ -100,9 +100,10 @@ export function getClientIp(): string {
   }
 }
 
-async function checkAdminAccess() {
+/** Testimonial moderation is open to admins and moderators. */
+async function checkModeratorAccess() {
   const user = await requireUser();
-  await requireAdmin(user.id);
+  await requireAdminOrModerator(user.id);
   return user;
 }
 
@@ -213,7 +214,7 @@ export async function listAdminTestimonials(
   error?: string;
 }> {
   try {
-    await checkAdminAccess();
+    await checkModeratorAccess();
     const db = getDb();
     const rows =
       status === "all"
@@ -246,7 +247,7 @@ async function setTestimonialStatus(
       return { success: false, error: "Invalid testimonial ID format" };
     }
 
-    await checkAdminAccess();
+    await checkModeratorAccess();
     const db = getDb();
     const now = new Date();
     const updatedRows = await db

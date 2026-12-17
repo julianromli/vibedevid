@@ -1,5 +1,3 @@
-"use client";
-
 import { ThemeProvider } from "next-themes";
 import { DEFAULT_THEME, THEME_STORAGE_KEY } from "@/lib/theme-script";
 

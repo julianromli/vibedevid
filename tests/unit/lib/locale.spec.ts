@@ -46,7 +46,7 @@ describe("locale registry — the single source both server and i18n use", () =>
   });
 
   it("owns the cookie contract constants", () => {
-    expect(LOCALE_COOKIE_NAME).toBe("NEXT_LOCALE");
+    expect(LOCALE_COOKIE_NAME).toBe("vibedev_locale");
     expect(LOCALE_COOKIE_MAX_AGE).toBe(60 * 60 * 24 * 365);
   });
 
@@ -95,15 +95,15 @@ describe("readLocaleCookie — cookie only, never navigator", () => {
   });
 
   it("returns en for an en cookie header", () => {
-    expect(readLocaleCookie("NEXT_LOCALE=en")).toBe("en");
+    expect(readLocaleCookie("vibedev_locale=en")).toBe("en");
   });
 
   it("returns id for an id cookie header", () => {
-    expect(readLocaleCookie("NEXT_LOCALE=id; other=1")).toBe("id");
+    expect(readLocaleCookie("vibedev_locale=id; other=1")).toBe("id");
   });
 
   it("falls back to id for garbage cookie values", () => {
-    expect(readLocaleCookie("NEXT_LOCALE=fr")).toBe("id");
+    expect(readLocaleCookie("vibedev_locale=fr")).toBe("id");
   });
 
   it("falls back to id when the header is missing", () => {
@@ -125,7 +125,7 @@ describe("readLocaleCookie — cookie only, never navigator", () => {
     Object.defineProperty(document, "cookie", {
       configurable: true,
       get() {
-        return "NEXT_LOCALE=en";
+        return "vibedev_locale=en";
       },
     });
     expect(readLocaleCookie()).toBe("en");
@@ -164,7 +164,7 @@ describe("SSR locale marker — hydration without client beforeLoad", () => {
     Object.defineProperty(document, "cookie", {
       configurable: true,
       get() {
-        return "NEXT_LOCALE=id";
+        return "vibedev_locale=id";
       },
     });
     window.__VIBEDEV_LOCALE__ = "en";
@@ -175,9 +175,19 @@ describe("SSR locale marker — hydration without client beforeLoad", () => {
     Object.defineProperty(document, "cookie", {
       configurable: true,
       get() {
-        return "NEXT_LOCALE=en";
+        return "vibedev_locale=en";
       },
     });
     expect(getBrowserInitialLocale()).toBe("en");
+  });
+});
+
+describe("legacy NEXT_LOCALE cookie", () => {
+  it("is read when the new cookie is missing", () => {
+    expect(readLocaleCookie("NEXT_LOCALE=en")).toBe("en");
+  });
+
+  it("loses to the new cookie", () => {
+    expect(readLocaleCookie("NEXT_LOCALE=en; vibedev_locale=id")).toBe("id");
   });
 });

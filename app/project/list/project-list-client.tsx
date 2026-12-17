@@ -1,5 +1,3 @@
-"use client";
-
 import { Link } from "@tanstack/react-router";
 import { Image } from "@unpic/react";
 import { Plus } from "lucide-react";
@@ -153,7 +151,6 @@ export function ProjectListClient({
     error,
     loadMore,
   } = useProjectFilters({
-    authReady: true,
     initialProjects,
     initialNextCursor,
     initialCategories: [

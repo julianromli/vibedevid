@@ -239,14 +239,6 @@ CREATE TABLE IF NOT EXISTS faqs (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE TABLE IF NOT EXISTS _migration_checkpoints (
-  phase TEXT PRIMARY KEY,
-  completed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  source_counts JSONB,
-  target_counts JSONB,
-  notes TEXT
-);
-
 CREATE OR REPLACE FUNCTION create_profile_for_auth_user()
 RETURNS TRIGGER AS $$
 DECLARE

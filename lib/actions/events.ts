@@ -3,8 +3,9 @@ import { getDb } from "@/lib/db";
 import { toEventDto } from "@/lib/db/mappers";
 import { events } from "@/lib/db/schema";
 import { validateEventForm } from "@/lib/event-form-utils";
+import { mutationBlockReason } from "@/lib/server/account-status";
 import { requireAdminOrModeratorUser, requireUser } from "@/lib/server/auth";
-import { insertWithUniqueSlug, slugifyTitle } from "@/lib/slug";
+import { insertWithUniqueSlug, isValidSlug, slugifyTitle } from "@/lib/slug";
 import type { EventFormData } from "@/types/events";
 
 const UUID_PATTERN =
@@ -28,10 +29,19 @@ export async function submitEvent(formData: EventFormData) {
     }
 
     const user = await requireUser();
+    const blocked = await mutationBlockReason(user.id);
+    if (blocked) {
+      return { success: false, error: blocked };
+    }
     const db = getDb();
 
+    // The slug comes from the client: use it only if it is already a valid
+    // slug (no spaces, "/", uppercase), otherwise derive it from the name.
     // biome-ignore lint/suspicious/noUnnecessaryConditions: formData comes from the client; slug may be missing despite the type
-    const baseSlug = formData.slug?.trim() || slugifyTitle(formData.name);
+    const clientSlug = formData.slug?.trim() ?? "";
+    const baseSlug = isValidSlug(clientSlug)
+      ? clientSlug
+      : slugifyTitle(formData.name);
 
     const { slug } = await insertWithUniqueSlug(baseSlug, (candidateSlug) =>
       db.insert(events).values({

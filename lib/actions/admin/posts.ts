@@ -9,7 +9,10 @@ import {
   inArray,
   lte,
   or,
+  sql,
 } from "drizzle-orm";
+import type { PostUpdateInput } from "@/lib/actions/admin/schemas";
+import { DEFAULT_PAGE_SIZE } from "@/lib/actions/admin/schemas";
 import { requireAdmin } from "@/lib/auth/permissions";
 import { getDb } from "@/lib/db";
 import { containsPattern } from "@/lib/db/like-pattern";
@@ -24,9 +27,11 @@ import {
   views,
 } from "@/lib/db/schema";
 import { requireUser } from "@/lib/server/auth";
+import { isPgUniqueViolation } from "@/lib/slug";
+import { syncTagsForPost, tagSlug } from "@/lib/tags";
 
-const DEFAULT_PAGE_SIZE = 20;
-const NON_TAG_SLUG_CHARS_PATTERN = /[^a-z0-9]+/gu;
+/** View count for a post, computed from its `views` rows. */
+const postViewCountSql = sql<number>`(select count(*)::int from ${views} where ${views.postId} = ${posts.id})`;
 
 export interface AdminPost {
   author: {
@@ -120,6 +125,7 @@ export async function getAllPosts(
       db
         .select({
           post: posts,
+          viewCount: postViewCountSql,
           authorUsername: users.username,
           authorDisplayName: users.displayName,
           authorAvatarUrl: users.avatarUrl,
@@ -163,7 +169,7 @@ export async function getAllPosts(
         cover_image: mapped.coverImage,
         status: mapped.status as AdminPost["status"],
         featured: mapped.featured || false,
-        view_count: mapped.viewCount || 0,
+        view_count: Number(row.viewCount) || 0,
         read_time_minutes: mapped.readTimeMinutes,
         published_at: mapped.publishedAt,
         created_at: mapped.createdAt ?? "",
@@ -194,7 +200,7 @@ export async function getAllPosts(
 
 export async function adminUpdatePost(
   postId: string,
-  updates: Partial<AdminPost>
+  updates: PostUpdateInput
 ): Promise<{ success: boolean; error?: string }> {
   try {
     await checkAdminAccess();
@@ -248,18 +254,25 @@ export async function adminUpdatePost(
       }
     }
 
-    const updatedRows = await db
-      .update(posts)
-      .set(updateData)
-      .where(eq(posts.id, postId))
-      .returning({ id: posts.id });
+    const updated = await db.transaction(async (tx) => {
+      const updatedRows = await tx
+        .update(posts)
+        .set(updateData)
+        .where(eq(posts.id, postId))
+        .returning({ id: posts.id });
 
-    if (!updatedRows.length) {
+      if (!updatedRows.length) {
+        return false;
+      }
+
+      if (updates.tags !== undefined) {
+        await syncTagsForPost(tx, postId, updates.tags);
+      }
+      return true;
+    });
+
+    if (!updated) {
       return { success: false, error: "Post not found or no changes applied" };
-    }
-
-    if (updates.tags !== undefined) {
-      await updatePostTags(postId, updates.tags);
     }
 
     return { success: true };
@@ -269,48 +282,6 @@ export async function adminUpdatePost(
       success: false,
       error: error instanceof Error ? error.message : "Failed to update post",
     };
-  }
-}
-
-async function updatePostTags(postId: string, tagNames: string[]) {
-  const db = getDb();
-
-  await db.delete(blogPostTags).where(eq(blogPostTags.postId, postId));
-
-  if (tagNames.length === 0) {
-    return;
-  }
-
-  const tagIds: string[] = [];
-
-  for (const tagName of tagNames) {
-    const slug = tagName.toLowerCase().replace(NON_TAG_SLUG_CHARS_PATTERN, "-");
-
-    // biome-ignore lint/performance/noAwaitInLoops: find-or-create per tag; serial so duplicate names in one request reuse the tag created earlier
-    const [existingTag] = await db
-      .select({ id: postTags.id })
-      .from(postTags)
-      .where(eq(postTags.slug, slug))
-      .limit(1);
-
-    if (existingTag) {
-      tagIds.push(existingTag.id);
-    } else {
-      const [newTag] = await db
-        .insert(postTags)
-        .values({ name: tagName, slug })
-        .returning({ id: postTags.id });
-
-      if (newTag) {
-        tagIds.push(newTag.id);
-      }
-    }
-  }
-
-  if (tagIds.length > 0) {
-    await db
-      .insert(blogPostTags)
-      .values(tagIds.map((tagId) => ({ postId, tagId })));
   }
 }
 
@@ -409,12 +380,19 @@ export async function createTag(
     await checkAdminAccess();
 
     const db = getDb();
-    const slug = name.toLowerCase().replace(NON_TAG_SLUG_CHARS_PATTERN, "-");
+    const trimmedName = name.trim();
+    const slug = tagSlug(trimmedName);
+    if (!slug) {
+      return {
+        success: false,
+        error: "Tag name needs at least one Latin letter or digit",
+      };
+    }
 
     try {
       const [tag] = await db
         .insert(postTags)
-        .values({ name, slug })
+        .values({ name: trimmedName, slug })
         .returning();
 
       if (!tag) {
@@ -431,14 +409,11 @@ export async function createTag(
         },
       };
     } catch (error) {
-      const pgError = error as { code?: string; message?: string };
-      if (pgError.code === "23505") {
+      if (isPgUniqueViolation(error)) {
         return { success: false, error: "Tag already exists" };
       }
-      return {
-        success: false,
-        error: pgError.message || "Failed to create tag",
-      };
+      console.error("Create tag error:", error);
+      return { success: false, error: "Failed to create tag" };
     }
   } catch (error) {
     return {

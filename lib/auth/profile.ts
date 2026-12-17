@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { isReservedUsername } from "@/lib/reserved-profile-slugs";
+import { isPgUniqueViolation } from "@/lib/slug";
 
 interface CreateProfileInput {
   email: string;
@@ -20,15 +21,6 @@ function sanitizeUsername(value: string): string {
     return cleaned;
   }
   return `user_${crypto.randomUUID().slice(0, 8)}`;
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    (error as { code?: string }).code === "23505"
-  );
 }
 
 /** Repair helper for migrated users or deployments where the DB trigger was not yet installed. */
@@ -81,7 +73,7 @@ export async function createUserProfile(
         });
       return;
     } catch (error) {
-      if (!isUniqueViolation(error)) {
+      if (!isPgUniqueViolation(error)) {
         throw error;
       }
     }

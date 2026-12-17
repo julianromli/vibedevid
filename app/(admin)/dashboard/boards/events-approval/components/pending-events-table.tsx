@@ -1,6 +1,5 @@
-"use client";
-
 import { IconCalendarEvent } from "@tabler/icons-react";
+import { useRouter } from "@tanstack/react-router";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
   flexRender,
@@ -37,7 +36,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { approveEventFn, rejectEventFn } from "@/lib/actions/events.functions";
-import { useRouter } from "@/lib/navigation";
 import type { AIEvent } from "@/types/events";
 
 interface PendingEventsTableProps {
@@ -49,50 +47,46 @@ export function PendingEventsTable({ events }: PendingEventsTableProps) {
   const [processingIds, setProcessingIds] = useState<Set<string>>(new Set());
   const [eventToReject, setEventToReject] = useState<AIEvent | null>(null);
 
+  function clearProcessing(eventId: string) {
+    setProcessingIds((prev) => {
+      const next = new Set(prev);
+      next.delete(eventId);
+      return next;
+    });
+  }
+
   async function handleApprove(eventId: string) {
     setProcessingIds((prev) => new Set(prev).add(eventId));
-    const result = await approveEventFn({ data: { eventId } });
-
-    if (result.success) {
-      toast.success("Event approved successfully");
-      // Clear processing state before refresh
-      setProcessingIds((prev) => {
-        const next = new Set(prev);
-        next.delete(eventId);
-        return next;
-      });
-      router.refresh();
-    } else {
-      toast.error(result.error || "Failed to approve event");
-      setProcessingIds((prev) => {
-        const next = new Set(prev);
-        next.delete(eventId);
-        return next;
-      });
+    try {
+      const result = await approveEventFn({ data: { eventId } });
+      if (result.success) {
+        toast.success("Event approved successfully");
+        router.invalidate();
+      } else {
+        toast.error(result.error || "Failed to approve event");
+      }
+    } catch {
+      toast.error("Failed to approve event");
+    } finally {
+      clearProcessing(eventId);
     }
   }
 
   async function handleReject(eventId: string) {
     setEventToReject(null);
     setProcessingIds((prev) => new Set(prev).add(eventId));
-    const result = await rejectEventFn({ data: { eventId } });
-
-    if (result.success) {
-      toast.success("Event rejected and deleted");
-      // Clear processing state before refresh
-      setProcessingIds((prev) => {
-        const next = new Set(prev);
-        next.delete(eventId);
-        return next;
-      });
-      router.refresh();
-    } else {
-      toast.error(result.error || "Failed to reject event");
-      setProcessingIds((prev) => {
-        const next = new Set(prev);
-        next.delete(eventId);
-        return next;
-      });
+    try {
+      const result = await rejectEventFn({ data: { eventId } });
+      if (result.success) {
+        toast.success("Event rejected and deleted");
+        router.invalidate();
+      } else {
+        toast.error(result.error || "Failed to reject event");
+      }
+    } catch {
+      toast.error("Failed to reject event");
+    } finally {
+      clearProcessing(eventId);
     }
   }
 

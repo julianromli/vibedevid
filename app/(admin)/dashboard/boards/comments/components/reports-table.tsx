@@ -1,6 +1,5 @@
-"use client";
-
 import { IconFileText, IconMessageCircle } from "@tabler/icons-react";
+import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +13,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { ReportedComment } from "@/lib/actions/admin/comments";
+import { DEFAULT_PAGE_SIZE } from "@/lib/actions/admin/schemas";
 import { CommentPreview } from "./comment-preview";
 import { ReportActions } from "./report-actions";
 
@@ -28,6 +28,15 @@ export function ReportsTable({
   totalCount,
   currentPage,
 }: ReportsTableProps) {
+  const navigate = useNavigate();
+  const firstRow = (currentPage - 1) * DEFAULT_PAGE_SIZE + 1;
+  const lastRow = Math.min(firstRow + reports.length - 1, totalCount);
+  const goToPage = (page: number) => {
+    navigate({
+      to: "/dashboard",
+      search: (prev) => ({ ...prev, page: String(page) }),
+    });
+  };
   const [viewingReport, setViewingReport] = useState<ReportedComment | null>(
     null
   );
@@ -145,28 +154,22 @@ export function ReportsTable({
 
       <div className="flex items-center justify-between py-4">
         <div className="text-muted-foreground text-sm">
-          Showing {reports.length} of {totalCount} reports
+          {totalCount === 0
+            ? "No reports"
+            : `Showing ${firstRow}–${lastRow} of ${totalCount} reports`}
         </div>
         <div className="flex items-center gap-2">
           <Button
             disabled={currentPage <= 1}
-            onClick={() => {
-              const params = new URLSearchParams(window.location.search);
-              params.set("page", String(currentPage - 1));
-              window.location.search = params.toString();
-            }}
+            onClick={() => goToPage(currentPage - 1)}
             size="sm"
             variant="outline"
           >
             Previous
           </Button>
           <Button
-            disabled={reports.length < 20}
-            onClick={() => {
-              const params = new URLSearchParams(window.location.search);
-              params.set("page", String(currentPage + 1));
-              window.location.search = params.toString();
-            }}
+            disabled={currentPage * DEFAULT_PAGE_SIZE >= totalCount}
+            onClick={() => goToPage(currentPage + 1)}
             size="sm"
             variant="outline"
           >

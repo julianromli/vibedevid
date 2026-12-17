@@ -42,6 +42,23 @@ const WHITESPACE_RUN = /\s+/gu;
 const BOILERPLATE_SECTION = /^license\b|^changelog\b|^installation\b/iu;
 const SEPARATOR_RUN = /[-_]+/gu;
 
+// GitHub's own naming rules; anything else (e.g. "..") could steer the
+// token-authenticated API call to a different endpoint.
+const GITHUB_OWNER = /^[A-Za-z0-9-]{1,39}$/u;
+const GITHUB_REPO = /^[A-Za-z0-9._-]{1,100}$/u;
+
+function toRepoRef(parts: string[]): { owner: string; repo: string } | null {
+  const [owner, repo] = parts;
+  if (
+    !(owner && repo && GITHUB_OWNER.test(owner) && GITHUB_REPO.test(repo)) ||
+    repo === "." ||
+    repo === ".."
+  ) {
+    return null;
+  }
+  return { owner, repo };
+}
+
 function parseRepoUrl(input: string): { owner: string; repo: string } | null {
   if (!input) {
     return null;
@@ -50,32 +67,28 @@ function parseRepoUrl(input: string): { owner: string; repo: string } | null {
   if (s.startsWith("git@github.com:")) {
     s = s.replace("git@github.com:", "");
   }
-  try {
-    if (s.startsWith("http")) {
-      const u = new URL(s);
-      if (!u.hostname.endsWith("github.com")) {
-        return null;
-      }
-      const parts = u.pathname
+  if (s.startsWith("http")) {
+    let u: URL;
+    try {
+      u = new URL(s);
+    } catch {
+      return null;
+    }
+    if (u.hostname !== "github.com" && u.hostname !== "www.github.com") {
+      return null;
+    }
+    return toRepoRef(
+      u.pathname
         .replace(LEADING_SLASHES_OR_GIT_SUFFIX, "")
         .split("/")
-        .filter(Boolean);
-      if (parts.length < 2) {
-        return null;
-      }
-      return { owner: parts[0], repo: parts[1] };
-    }
-  } catch {
-    // fallthrough to owner/repo parse
+        .filter(Boolean)
+    );
   }
   const parts = s
     .replace(LEADING_SLASHES_OR_GIT_SUFFIX, "")
     .split("/")
     .filter(Boolean);
-  if (parts.length === 2) {
-    return { owner: parts[0], repo: parts[1] };
-  }
-  return null;
+  return parts.length === 2 ? toRepoRef(parts) : null;
 }
 
 function normalizeText(value: string | null | undefined): string {
@@ -193,7 +206,15 @@ export const Route = createFileRoute("/api/github-import")({
             );
           }
 
-          const { repoUrl } = await request.json();
+          let repoUrl: unknown;
+          try {
+            ({ repoUrl } = await request.json());
+          } catch {
+            return Response.json(
+              { error: "Invalid request body" },
+              { status: 400 }
+            );
+          }
           const parsed = parseRepoUrl(String(repoUrl || ""));
           if (!parsed) {
             return importError("invalidUrl", "Invalid GitHub repository URL");
@@ -223,12 +244,15 @@ export const Route = createFileRoute("/api/github-import")({
             return importError("notFound", "Repository not found");
           }
 
-          const topicsRes = await fetch(
-            `https://api.github.com/repos/${owner}/${repo}/topics`,
-            {
+          const [topicsRes, langsRes, readmeSummary] = await Promise.all([
+            fetch(`https://api.github.com/repos/${owner}/${repo}/topics`, {
               headers: { ...headers, Accept: "application/vnd.github+json" },
-            }
-          );
+            }),
+            fetch(`https://api.github.com/repos/${owner}/${repo}/languages`, {
+              headers,
+            }),
+            fetchReadmeSummary(owner, repo, headers),
+          ]);
           const topicsJson = topicsRes.ok
             ? await topicsRes.json()
             : { names: [] as string[] };
@@ -236,12 +260,6 @@ export const Route = createFileRoute("/api/github-import")({
             ? topicsJson.names
             : [];
 
-          const langsRes = await fetch(
-            `https://api.github.com/repos/${owner}/${repo}/languages`,
-            {
-              headers,
-            }
-          );
           const langsJson = langsRes.ok
             ? await langsRes.json()
             : ({} as Record<string, number>);
@@ -249,7 +267,6 @@ export const Route = createFileRoute("/api/github-import")({
 
           const title =
             normalizeText(repoData.name).replace(SEPARATOR_RUN, " ") || repo;
-          const readmeSummary = await fetchReadmeSummary(owner, repo, headers);
           const repoDescription = normalizeText(repoData.description);
           const description = (
             normalizeText(readmeSummary.description) ||
@@ -320,11 +337,9 @@ export const Route = createFileRoute("/api/github-import")({
             tags: normalized,
             repo: repoMetadata,
           });
-        } catch {
-          return Response.json(
-            { error: "Invalid request body" },
-            { status: 400 }
-          );
+        } catch (error) {
+          console.error("GitHub import error:", error);
+          return importError("failed", "Failed to fetch repository");
         }
       },
     },

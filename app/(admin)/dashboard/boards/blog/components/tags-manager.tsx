@@ -1,5 +1,3 @@
-"use client";
-
 import { IconPlus, IconTrash } from "@tabler/icons-react";
 import { useState } from "react";
 import { toast } from "sonner";

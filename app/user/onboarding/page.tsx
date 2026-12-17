@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback } from "react";
 import { AuthCard } from "@/components/auth/auth-card";
 import { UsernameClaim } from "@/components/auth/username-claim";

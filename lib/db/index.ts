@@ -63,14 +63,46 @@ const currentRequest = createServerOnlyFn((): Request | undefined => {
 const requestDbs = new WeakMap<Request, Db>();
 
 /**
+ * Local Node dev (`vp dev`) reaches Postgres through DATABASE_URL. A client
+ * per request there never closes its sockets (postgres.js has no idle
+ * timeout by default), so a few dozen page loads exhausted max_connections.
+ * Outside the Workers runtime, without Hyperdrive, share one pooled client.
+ */
+const sharedNodeDbs = new Map<string, Db>();
+
+function isWorkersRuntime(): boolean {
+  return (
+    typeof navigator !== "undefined" &&
+    navigator.userAgent === "Cloudflare-Workers"
+  );
+}
+
+function hasHyperdrive(): boolean {
+  const env = (globalThis as { __env__?: { HYPERDRIVE?: HyperdriveBinding } })
+    .__env__;
+  return Boolean(env?.HYPERDRIVE?.connectionString);
+}
+
+/**
  * Server-only Drizzle client for the current request.
- * Inside a request: the same client for every call in that request.
+ * Inside a request: the same client for every call in that request (one
+ * shared client for the whole process in local Node dev, see above).
  * Outside a request (cron, scripts): a new client per call. Keep it for the job.
  */
 export function getDb(): Db {
   const request = currentRequest();
   if (!request) {
     return createDb();
+  }
+
+  if (!(isWorkersRuntime() || hasHyperdrive())) {
+    const url = resolveDatabaseUrl();
+    let shared = sharedNodeDbs.get(url);
+    if (!shared) {
+      shared = createDb(url);
+      sharedNodeDbs.set(url, shared);
+    }
+    return shared;
   }
 
   let db = requestDbs.get(request);

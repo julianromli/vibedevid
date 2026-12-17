@@ -4,22 +4,22 @@ import { buildOtpEmail, resolveEmailLocale } from "@/lib/auth/otp-email";
 const IMG_TAG_RE = /<img\b/iu;
 
 describe("resolveEmailLocale", () => {
-  it("uses the NEXT_LOCALE cookie", () => {
+  it("uses the vibedev_locale cookie", () => {
     expect(
-      resolveEmailLocale(new Headers({ cookie: "a=1; NEXT_LOCALE=en" }))
+      resolveEmailLocale(new Headers({ cookie: "a=1; vibedev_locale=en" }))
     ).toBe("en");
-    expect(resolveEmailLocale(new Headers({ cookie: "NEXT_LOCALE=id" }))).toBe(
-      "id"
-    );
+    expect(
+      resolveEmailLocale(new Headers({ cookie: "vibedev_locale=id" }))
+    ).toBe("id");
   });
 
   it("falls back to Accept-Language, then Indonesian", () => {
     expect(
       resolveEmailLocale(new Headers({ "accept-language": "en-US,en;q=0.9" }))
     ).toBe("en");
-    expect(resolveEmailLocale(new Headers({ cookie: "NEXT_LOCALE=fr" }))).toBe(
-      "id"
-    );
+    expect(
+      resolveEmailLocale(new Headers({ cookie: "vibedev_locale=fr" }))
+    ).toBe("id");
     expect(resolveEmailLocale(undefined)).toBe("id");
   });
 });

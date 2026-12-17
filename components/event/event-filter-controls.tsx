@@ -3,8 +3,6 @@
  * Provides filter dropdowns for event filtering by category, location, and sort
  */
 
-"use client";
-
 import { ChevronDown, LayoutGrid, List } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";

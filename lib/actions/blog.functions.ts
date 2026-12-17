@@ -1,24 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { PostTagsSchema } from "@/lib/actions/admin/schemas";
 import {
   createBlogPost,
   deleteBlogPost,
-  getAuthorPosts,
   getTags,
   incrementBlogPostViews as incrementBlogPostViewsAction,
   updateBlogPost,
 } from "@/lib/actions/blog";
-
-const postStatusSchema = z.enum(["published", "draft", "archived", "all"]);
-
-const getAuthorPostsSchema = z.object({
-  page: z.number().int().min(1).optional().default(1),
-  status: postStatusSchema.optional().default("all"),
-});
-
-export const getAuthorPostsFn = createServerFn({ method: "GET" })
-  .validator(getAuthorPostsSchema)
-  .handler(async ({ data: { page, status } }) => getAuthorPosts(page, status));
 
 export const deleteBlogPostFn = createServerFn({ method: "POST" })
   .validator(z.object({ id: z.string().min(1) }))
@@ -30,7 +19,7 @@ const blogPostPayloadSchema = z.object({
   excerpt: z.string().optional(),
   cover_image: z.string().optional(),
   status: z.enum(["published", "draft"]).optional(),
-  tags: z.array(z.string()).optional(),
+  tags: PostTagsSchema.optional(),
 });
 
 export const createBlogPostFn = createServerFn({ method: "POST" })
@@ -56,7 +45,10 @@ export const getTagsFn = createServerFn({ method: "GET" })
 
 export const incrementBlogPostViewsFn = createServerFn({ method: "POST" })
   .validator(
-    z.object({ postId: z.string().min(1), sessionId: z.string().optional() })
+    z.object({
+      postId: z.string().uuid(),
+      sessionId: z.string().regex(/^[A-Za-z0-9-]{8,80}$/u),
+    })
   )
   .handler(async ({ data }) =>
     incrementBlogPostViewsAction(data.postId, data.sessionId)

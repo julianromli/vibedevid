@@ -1,5 +1,3 @@
-"use client";
-
 import { IconX } from "@tabler/icons-react";
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";

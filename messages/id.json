@@ -90,17 +90,7 @@
     "watch": "Tonton",
     "videoLabel": "Video",
     "views": "ditonton",
-    "error": "Gagal memuat video. Coba refresh halaman ya!",
-    "fallbackVideos": {
-      "0": {
-        "title": "Tutorial Next.js: Full Stack App Development",
-        "description": "Belajar membuat full stack web app dengan Next.js, Prisma, dan PostgreSQL dari nol sampai deployment."
-      },
-      "1": {
-        "title": "Live Coding: Bikin Dashboard Modern",
-        "description": "Session live coding bikin dashboard admin yang modern dengan React dan Tailwind CSS."
-      }
-    }
+    "error": "Gagal memuat video. Coba refresh halaman ya!"
   },
   "features": {
     "title": "Kenapa Gabung VibeDev ID?",

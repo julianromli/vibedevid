@@ -26,7 +26,8 @@ export async function fetchEventBySlug(slug: string): Promise<EventDto | null> {
   const [row] = await db
     .select()
     .from(events)
-    .where(eq(events.slug, sanitizedSlug))
+    // Pending/rejected submissions must not be publicly viewable or indexable.
+    .where(and(eq(events.slug, sanitizedSlug), eq(events.approved, true)))
     .limit(1);
 
   return row ? toEventDto(row) : null;

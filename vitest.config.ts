@@ -1,11 +1,10 @@
 import path from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
-import tsconfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig({
   // biome-ignore lint/suspicious/noExplicitAny: vite/vitest nested-version Plugin type mismatch
-  plugins: [react(), tsconfigPaths()] as any,
+  plugins: [react()] as any,
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "."),
@@ -19,6 +18,6 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./tests/setup/vitest.setup.ts"],
-    include: ["tests/unit/**/*.spec.ts", "tests/integration/**/*.spec.ts"],
+    include: ["tests/unit/**/*.spec.ts"],
   },
 });

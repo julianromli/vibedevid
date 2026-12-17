@@ -35,7 +35,6 @@ import { Route as ApiVibeVideosRouteImport } from './routes/api/vibe-videos'
 import { Route as ApiUploadthingRouteImport } from './routes/api/uploadthing'
 import { Route as ApiOgRouteImport } from './routes/api/og'
 import { Route as ApiGithubImportRouteImport } from './routes/api/github-import'
-import { Route as ApiAuthCheckRouteImport } from './routes/api/auth-check'
 import { Route as AdminDashboardRouteImport } from './routes/_admin/dashboard'
 import { Route as BlogEditorIndexRouteImport } from './routes/blog.editor.index'
 import { Route as UserAuthResetPasswordRouteImport } from './routes/user.auth.reset-password'
@@ -44,7 +43,6 @@ import { Route as BlogEditorSlugRouteImport } from './routes/blog.editor.$slug'
 import { Route as ApiVibeVideosIdRouteImport } from './routes/api/vibe-videos.$id'
 import { Route as ApiProjectUploadsCleanupRouteImport } from './routes/api/project-uploads.cleanup'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth.$'
-import { Route as ApiAiEnhanceDescriptionRouteImport } from './routes/api/ai.enhance-description'
 import { Route as ApiAiCompletionRouteImport } from './routes/api/ai.completion'
 
 const TestimonialRoute = TestimonialRouteImport.update({
@@ -176,11 +174,6 @@ const ApiGithubImportRoute = ApiGithubImportRouteImport.update({
   path: '/api/github-import',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiAuthCheckRoute = ApiAuthCheckRouteImport.update({
-  id: '/api/auth-check',
-  path: '/api/auth-check',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AdminDashboardRoute = AdminDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -222,11 +215,6 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiAiEnhanceDescriptionRoute = ApiAiEnhanceDescriptionRouteImport.update({
-  id: '/api/ai/enhance-description',
-  path: '/api/ai/enhance-description',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiAiCompletionRoute = ApiAiCompletionRouteImport.update({
   id: '/api/ai/completion',
   path: '/api/ai/completion',
@@ -244,7 +232,6 @@ export interface FileRoutesByFullPath {
   '/terms-of-service': typeof TermsOfServiceRoute
   '/testimonial': typeof TestimonialRoute
   '/dashboard': typeof AdminDashboardRoute
-  '/api/auth-check': typeof ApiAuthCheckRoute
   '/api/github-import': typeof ApiGithubImportRoute
   '/api/og': typeof ApiOgRoute
   '/api/uploadthing': typeof ApiUploadthingRoute
@@ -262,7 +249,6 @@ export interface FileRoutesByFullPath {
   '/user/onboarding': typeof UserOnboardingRoute
   '/blog/': typeof BlogIndexRoute
   '/api/ai/completion': typeof ApiAiCompletionRoute
-  '/api/ai/enhance-description': typeof ApiAiEnhanceDescriptionRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/project-uploads/cleanup': typeof ApiProjectUploadsCleanupRoute
   '/api/vibe-videos/$id': typeof ApiVibeVideosIdRoute
@@ -281,7 +267,6 @@ export interface FileRoutesByTo {
   '/terms-of-service': typeof TermsOfServiceRoute
   '/testimonial': typeof TestimonialRoute
   '/dashboard': typeof AdminDashboardRoute
-  '/api/auth-check': typeof ApiAuthCheckRoute
   '/api/github-import': typeof ApiGithubImportRoute
   '/api/og': typeof ApiOgRoute
   '/api/uploadthing': typeof ApiUploadthingRoute
@@ -298,7 +283,6 @@ export interface FileRoutesByTo {
   '/user/onboarding': typeof UserOnboardingRoute
   '/blog': typeof BlogIndexRoute
   '/api/ai/completion': typeof ApiAiCompletionRoute
-  '/api/ai/enhance-description': typeof ApiAiEnhanceDescriptionRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/project-uploads/cleanup': typeof ApiProjectUploadsCleanupRoute
   '/api/vibe-videos/$id': typeof ApiVibeVideosIdRoute
@@ -320,7 +304,6 @@ export interface FileRoutesById {
   '/terms-of-service': typeof TermsOfServiceRoute
   '/testimonial': typeof TestimonialRoute
   '/_admin/dashboard': typeof AdminDashboardRoute
-  '/api/auth-check': typeof ApiAuthCheckRoute
   '/api/github-import': typeof ApiGithubImportRoute
   '/api/og': typeof ApiOgRoute
   '/api/uploadthing': typeof ApiUploadthingRoute
@@ -338,7 +321,6 @@ export interface FileRoutesById {
   '/user/onboarding': typeof UserOnboardingRoute
   '/blog/': typeof BlogIndexRoute
   '/api/ai/completion': typeof ApiAiCompletionRoute
-  '/api/ai/enhance-description': typeof ApiAiEnhanceDescriptionRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/project-uploads/cleanup': typeof ApiProjectUploadsCleanupRoute
   '/api/vibe-videos/$id': typeof ApiVibeVideosIdRoute
@@ -360,7 +342,6 @@ export interface FileRouteTypes {
     | '/terms-of-service'
     | '/testimonial'
     | '/dashboard'
-    | '/api/auth-check'
     | '/api/github-import'
     | '/api/og'
     | '/api/uploadthing'
@@ -378,7 +359,6 @@ export interface FileRouteTypes {
     | '/user/onboarding'
     | '/blog/'
     | '/api/ai/completion'
-    | '/api/ai/enhance-description'
     | '/api/auth/$'
     | '/api/project-uploads/cleanup'
     | '/api/vibe-videos/$id'
@@ -397,7 +377,6 @@ export interface FileRouteTypes {
     | '/terms-of-service'
     | '/testimonial'
     | '/dashboard'
-    | '/api/auth-check'
     | '/api/github-import'
     | '/api/og'
     | '/api/uploadthing'
@@ -414,7 +393,6 @@ export interface FileRouteTypes {
     | '/user/onboarding'
     | '/blog'
     | '/api/ai/completion'
-    | '/api/ai/enhance-description'
     | '/api/auth/$'
     | '/api/project-uploads/cleanup'
     | '/api/vibe-videos/$id'
@@ -435,7 +413,6 @@ export interface FileRouteTypes {
     | '/terms-of-service'
     | '/testimonial'
     | '/_admin/dashboard'
-    | '/api/auth-check'
     | '/api/github-import'
     | '/api/og'
     | '/api/uploadthing'
@@ -453,7 +430,6 @@ export interface FileRouteTypes {
     | '/user/onboarding'
     | '/blog/'
     | '/api/ai/completion'
-    | '/api/ai/enhance-description'
     | '/api/auth/$'
     | '/api/project-uploads/cleanup'
     | '/api/vibe-videos/$id'
@@ -474,7 +450,6 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsOfServiceRoute: typeof TermsOfServiceRoute
   TestimonialRoute: typeof TestimonialRoute
-  ApiAuthCheckRoute: typeof ApiAuthCheckRoute
   ApiGithubImportRoute: typeof ApiGithubImportRoute
   ApiOgRoute: typeof ApiOgRoute
   ApiUploadthingRoute: typeof ApiUploadthingRoute
@@ -489,7 +464,6 @@ export interface RootRouteChildren {
   UserAuthRoute: typeof UserAuthRouteWithChildren
   UserOnboardingRoute: typeof UserOnboardingRoute
   ApiAiCompletionRoute: typeof ApiAiCompletionRoute
-  ApiAiEnhanceDescriptionRoute: typeof ApiAiEnhanceDescriptionRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiProjectUploadsCleanupRoute: typeof ApiProjectUploadsCleanupRoute
 }
@@ -678,13 +652,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGithubImportRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/auth-check': {
-      id: '/api/auth-check'
-      path: '/api/auth-check'
-      fullPath: '/api/auth-check'
-      preLoaderRoute: typeof ApiAuthCheckRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_admin/dashboard': {
       id: '/_admin/dashboard'
       path: '/dashboard'
@@ -739,13 +706,6 @@ declare module '@tanstack/react-router' {
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/ai/enhance-description': {
-      id: '/api/ai/enhance-description'
-      path: '/api/ai/enhance-description'
-      fullPath: '/api/ai/enhance-description'
-      preLoaderRoute: typeof ApiAiEnhanceDescriptionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/ai/completion': {
@@ -835,7 +795,6 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsOfServiceRoute: TermsOfServiceRoute,
   TestimonialRoute: TestimonialRoute,
-  ApiAuthCheckRoute: ApiAuthCheckRoute,
   ApiGithubImportRoute: ApiGithubImportRoute,
   ApiOgRoute: ApiOgRoute,
   ApiUploadthingRoute: ApiUploadthingRoute,
@@ -850,7 +809,6 @@ const rootRouteChildren: RootRouteChildren = {
   UserAuthRoute: UserAuthRouteWithChildren,
   UserOnboardingRoute: UserOnboardingRoute,
   ApiAiCompletionRoute: ApiAiCompletionRoute,
-  ApiAiEnhanceDescriptionRoute: ApiAiEnhanceDescriptionRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiProjectUploadsCleanupRoute: ApiProjectUploadsCleanupRoute,
 }

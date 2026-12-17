@@ -5,15 +5,47 @@ import {
   rejectEvent as rejectEventAction,
   submitEvent as submitEventAction,
 } from "@/lib/actions/events";
-import type { EventFormData } from "@/types/events";
+
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/u;
+const TIME_PATTERN = /^\d{2}:\d{2}$/u;
+const HTTP_URL_PATTERN = /^https?:\/\//iu;
+
+const httpUrl = z
+  .string()
+  .trim()
+  .url()
+  .max(2048)
+  .regex(HTTP_URL_PATTERN, "Must be an http(s) URL");
 
 /**
- * Submit a new event for moderation. The underlying action performs full
- * validation and auth checks server-side; this wrapper only crosses the
- * client/server boundary.
+ * Shape of the event submission payload. `status`, `approved` and
+ * `submittedBy` are accepted for compatibility with the client form but are
+ * ignored: submitEvent always stores status "upcoming", approved false and
+ * the signed-in user as submitter.
+ */
+export const EventSubmissionSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  slug: z.string().trim().max(100).default(""),
+  date: z.string().regex(DATE_PATTERN, "Date must be YYYY-MM-DD"),
+  time: z.string().regex(TIME_PATTERN, "Time must be HH:MM"),
+  locationType: z.enum(["online", "offline", "hybrid"]),
+  locationDetail: z.string().trim().min(1).max(300),
+  description: z.string().trim().min(1).max(5000),
+  organizer: z.string().trim().min(1).max(200),
+  registrationUrl: httpUrl,
+  coverImage: httpUrl,
+  category: z.enum(["workshop", "meetup", "conference", "hackathon"]),
+  status: z.enum(["upcoming", "ongoing", "past"]).default("upcoming"),
+  approved: z.boolean().default(false),
+  submittedBy: z.string().max(100).default(""),
+});
+
+/**
+ * Submit a new event for moderation. The payload is schema-checked here; the
+ * underlying action re-validates and performs the auth checks.
  */
 export const submitEventFn = createServerFn({ method: "POST" })
-  .validator((data: EventFormData) => data)
+  .validator(EventSubmissionSchema)
   .handler(async ({ data }) => submitEventAction(data));
 
 const EventIdInput = z.object({ eventId: z.string().uuid() });

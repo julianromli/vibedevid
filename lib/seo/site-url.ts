@@ -118,9 +118,12 @@ function requestHost(request: Request, requestUrl: URL): string {
 
 export function getSiteUrl(): string {
   const candidates = [
+    readWorkerEnv("SITE_URL"),
+    readProcessEnv("SITE_URL"),
+    // Legacy name from the Next.js era; still read so existing deployments
+    // keep working until their secrets are re-synced as SITE_URL.
     readWorkerEnv("NEXT_PUBLIC_SITE_URL"),
     readProcessEnv("NEXT_PUBLIC_SITE_URL"),
-    readProcessEnv("SITE_URL"),
   ];
 
   for (const candidate of candidates) {

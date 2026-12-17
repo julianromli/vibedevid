@@ -6,8 +6,6 @@
  * have to lift dropdown UI state into the parent.
  */
 
-"use client";
-
 import { ChevronDown } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";

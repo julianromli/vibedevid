@@ -126,6 +126,8 @@ export const posts = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
     readTimeMinutes: integer("read_time_minutes"),
+    // Unused: post view counts are computed from `views` rows. Kept so the
+    // schema matches the database; nothing reads or writes it.
     viewCount: integer("view_count").default(0),
     featured: boolean("featured").default(false),
   },
@@ -213,6 +215,11 @@ export const views = pgTable(
       .on(table.projectId, table.sessionId, table.viewDate)
       .where(
         sql`${table.projectId} IS NOT NULL AND ${table.sessionId} IS NOT NULL`
+      ),
+    uniqueIndex("views_post_session_day_uidx")
+      .on(table.postId, table.sessionId, table.viewDate)
+      .where(
+        sql`${table.postId} IS NOT NULL AND ${table.sessionId} IS NOT NULL`
       ),
     check("views_parent_xor", sql`(project_id IS NULL) <> (post_id IS NULL)`),
   ]

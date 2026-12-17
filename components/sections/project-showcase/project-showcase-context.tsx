@@ -8,8 +8,6 @@
  * from context instead of props.
  */
 
-"use client";
-
 import { createContext, use, useMemo } from "react";
 import { useProjectFilters } from "@/hooks/use-project-filters";
 import type { Project, ProjectFilterOption, SortBy } from "@/types/homepage";
@@ -59,7 +57,6 @@ export function ProjectShowcaseProvider({
   initialSort,
 }: ProjectShowcaseProviderProps) {
   const projectFilters = useProjectFilters({
-    authReady: true,
     initialProjects,
     initialNextCursor,
     initialError,

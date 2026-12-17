@@ -1,5 +1,3 @@
-"use client";
-
 import { Link } from "@tanstack/react-router";
 import { FileText, PenSquare } from "lucide-react";
 import { useTranslation } from "react-i18next";

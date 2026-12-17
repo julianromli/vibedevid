@@ -12,7 +12,12 @@ import { getSafeRedirectPath } from "@/lib/auth/redirect-path";
 import { getAuth } from "@/lib/auth/server";
 import { getDb } from "@/lib/db";
 import { users } from "@/lib/db/schema";
-import { LOCALE_COOKIE_MAX_AGE, LOCALE_COOKIE_NAME } from "@/lib/locale";
+import {
+  LEGACY_LOCALE_COOKIE_NAME,
+  LOCALE_COOKIE_MAX_AGE,
+  LOCALE_COOKIE_NAME,
+  readLocaleCookieValue,
+} from "@/lib/locale";
 import { canonicalHostRedirectResponse } from "@/lib/seo/site-url";
 
 const STATIC_ASSET_EXTENSION_PATTERN =
@@ -83,6 +88,19 @@ function localeCookie(locale: string): CookieRecord {
   };
 }
 
+/** Current-name locale cookie, plus expiry of the legacy cookie if present. */
+function localeCookiesFor(request: Request, locale: Locale): CookieRecord[] {
+  const cookies = [localeCookie(locale)];
+  if (getCookieValue(request, LEGACY_LOCALE_COOKIE_NAME) !== undefined) {
+    cookies.push({
+      name: LEGACY_LOCALE_COOKIE_NAME,
+      value: "",
+      options: { maxAge: 0 },
+    });
+  }
+  return cookies;
+}
+
 function getLocaleFromRequest(request: Request, pathname: string): Locale {
   for (const locale of routing.locales) {
     if (pathname.startsWith(`/${locale}/`) || pathname === `/${locale}`) {
@@ -90,22 +108,14 @@ function getLocaleFromRequest(request: Request, pathname: string): Locale {
     }
   }
 
-  const cookieLocale = getCookieValue(request, LOCALE_COOKIE_NAME);
+  const cookieLocale = readLocaleCookieValue(request.headers.get("cookie"));
   if (cookieLocale && routing.locales.includes(cookieLocale as Locale)) {
     return cookieLocale as Locale;
   }
 
-  const acceptLanguage = request.headers.get("Accept-Language");
-  if (acceptLanguage) {
-    const preferredLocale = acceptLanguage.split(",")[0]?.split("-")[0];
-    if (
-      preferredLocale &&
-      routing.locales.includes(preferredLocale as Locale)
-    ) {
-      return preferredLocale as Locale;
-    }
-  }
-
+  // No Accept-Language fallback: SSR renders from the cookie alone, so a
+  // first visit renders the default locale. Writing the cookie from the
+  // browser language here made the *second* page switch language on its own.
   return routing.defaultLocale;
 }
 
@@ -134,7 +144,8 @@ export function shouldSkipRequestMiddleware(pathname: string): boolean {
 }
 
 /**
- * Locale middleware sets the NEXT_LOCALE cookie.
+ * Locale middleware sets the locale cookie (LOCALE_COOKIE_NAME) and expires
+ * the legacy NEXT_LOCALE cookie.
  * `/en` and other public path aliases redirect in `applyCanonicalHostRedirect`
  * so host and path changes stay on one response.
  * Auth middleware (signed-in redirect away from /user/auth, onboarding gate)
@@ -149,12 +160,11 @@ export function applyLocaleMiddleware(
   request: Request,
   pathname: string
 ): Promise<Response | { localeCookies: CookieRecord[]; pathname: string }> {
-  if (pathname === "/") {
-    return Promise.resolve({ localeCookies: [localeCookie("id")], pathname });
-  }
-
   return Promise.resolve({
-    localeCookies: [localeCookie(getLocaleFromRequest(request, pathname))],
+    localeCookies: localeCookiesFor(
+      request,
+      getLocaleFromRequest(request, pathname)
+    ),
     pathname,
   });
 }
@@ -227,7 +237,7 @@ export async function applyAuthMiddleware(
 /**
  * Merge locale/auth cookies into a route handler's response.
  *
- * This is ONLY for locale cookies (NEXT_LOCALE) —
+ * This is ONLY for locale cookies (LOCALE_COOKIE_NAME) —
  * NOT for auth session cookies. better-auth's tanstackStartCookies plugin
  * handles session cookies internally via the /api/auth/* catch-all route.
  *

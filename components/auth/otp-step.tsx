@@ -1,5 +1,3 @@
-"use client";
-
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";

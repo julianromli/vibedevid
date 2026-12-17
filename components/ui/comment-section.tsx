@@ -1,5 +1,3 @@
-"use client";
-
 import { Link } from "@tanstack/react-router";
 import { Flag, Loader2, MessageCircle, Send } from "lucide-react";
 import { useState } from "react";

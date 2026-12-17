@@ -1,5 +1,3 @@
-"use client";
-
 import { IconFileText, IconTrash, IconX } from "@tabler/icons-react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -49,10 +47,14 @@ export function CommentPreview({
     }
   };
 
-  const entityUrl =
-    report.entity_type === "post"
-      ? `/blog/${report.entity_id}`
-      : `/project/${report.entity_id}`;
+  // Public routes are keyed by slug, not by the post UUID / project id.
+  let entityUrl: string | null = null;
+  if (report.entity_slug) {
+    entityUrl =
+      report.entity_type === "post"
+        ? `/blog/${report.entity_slug}`
+        : `/project/${report.entity_slug}`;
+  }
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
@@ -114,13 +116,19 @@ export function CommentPreview({
                 <p className="text-muted-foreground">Entity</p>
                 <div className="flex items-center gap-1">
                   <IconFileText className="h-3.5 w-3.5" />
-                  <Link
-                    className="text-primary max-w-[150px] truncate hover:underline"
-                    target="_blank"
-                    to={entityUrl}
-                  >
-                    {report.entity_title}
-                  </Link>
+                  {entityUrl ? (
+                    <Link
+                      className="text-primary max-w-[150px] truncate hover:underline"
+                      target="_blank"
+                      to={entityUrl}
+                    >
+                      {report.entity_title}
+                    </Link>
+                  ) : (
+                    <span className="max-w-[150px] truncate">
+                      {report.entity_title}
+                    </span>
+                  )}
                 </div>
               </div>
               <div>

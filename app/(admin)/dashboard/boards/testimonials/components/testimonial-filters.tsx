@@ -1,5 +1,4 @@
-"use client";
-
+import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -9,7 +8,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { AdminTestimonialsFilter } from "@/lib/actions/testimonials";
-import { useNavigate } from "@/lib/navigation";
 
 const FILTERS: Array<{ value: AdminTestimonialsFilter; label: string }> = [
   { value: "pending", label: "Pending" },

@@ -1,17 +1,28 @@
 /**
- * Project filtering and sorting hook
- * Handles filter state, sorting, and data fetching
+ * Project filtering and sorting hook.
+ *
+ * The route loader is the single source of truth for the first page of
+ * projects: changing the filter or sort only writes `?filter`/`?sort` to the
+ * URL, which re-runs the loader (its `loaderDeps` include both) and hands this
+ * hook fresh props. The hook never fetches the first page itself.
+ *
+ * The only client fetch is "load more" (cursor pagination), whose extra pages
+ * are tagged with the loader page they extend, so a new loader result (filter
+ * change, back/forward) drops them and the visible list resets.
  */
 
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { fetchProjectsWithSortingFn } from "@/lib/actions/projects.functions";
 import { getCategoriesFn } from "@/lib/categories.functions";
 import { PROJECT_PAGE_SIZE } from "@/lib/project-page-cursor";
 import type { Project, ProjectFilterOption, SortBy } from "@/types/homepage";
 
+/**
+ * The `initial*` values are the route loader's current data, not a one-time
+ * seed: the hook re-derives its list from them on every render.
+ */
 interface UseProjectFiltersOptions {
-  authReady: boolean;
   initialAuthor?: string;
   initialCategories?: ProjectFilterOption[];
   initialError?: string | null;
@@ -21,9 +32,10 @@ interface UseProjectFiltersOptions {
   initialSort?: SortBy;
 }
 
-const ALL_FILTER_VALUE = "all";
-const DEFAULT_SORT: SortBy = "newest";
+export const ALL_FILTER_VALUE = "all";
+export const DEFAULT_SORT: SortBy = "newest";
 const PROJECT_FETCH_TIMEOUT_MS = 10_000;
+const EMPTY_PROJECTS: Project[] = [];
 
 type FetchProjectsResult = Awaited<
   ReturnType<typeof fetchProjectsWithSortingFn>
@@ -31,8 +43,8 @@ type FetchProjectsResult = Awaited<
 
 async function fetchProjectsWithTimeout(
   sortBy: SortBy,
-  category?: string,
-  cursor?: string | null,
+  category: string | undefined,
+  cursor: string,
   authorUsername?: string
 ): Promise<FetchProjectsResult> {
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
@@ -44,7 +56,7 @@ async function fetchProjectsWithTimeout(
           sortBy,
           category,
           limit: PROJECT_PAGE_SIZE,
-          cursor: cursor ?? undefined,
+          cursor,
           authorUsername,
         },
       }),
@@ -65,37 +77,35 @@ async function fetchProjectsWithTimeout(
   }
 }
 
-function isCurrentProjectRequest(
-  isActive: boolean,
-  currentRequestId: number,
-  requestId: number
-): boolean {
-  return isActive && currentRequestId === requestId;
+/** Client state that only applies to the loader page it was created for. */
+interface PageScoped {
+  base: Project[];
 }
 
-async function loadFilteredProjects(
-  sortBy: SortBy,
-  selectedFilter: string,
-  cursor?: string | null,
-  authorUsername?: string
-): Promise<{ projects: Project[]; nextCursor: string | null }> {
-  const result = await fetchProjectsWithTimeout(
-    sortBy,
-    selectedFilter === ALL_FILTER_VALUE ? undefined : selectedFilter,
-    cursor,
-    authorUsername
-  );
+interface ExtraPages extends PageScoped {
+  nextCursor: string | null;
+  projects: Project[];
+}
 
-  if (result.error) {
-    throw new Error(result.error);
-  }
+interface PendingSelection extends PageScoped {
+  filter: string;
+  sort: SortBy;
+}
 
-  return { projects: result.projects || [], nextCursor: result.nextCursor };
+interface LoadMoreStatus extends PageScoped {
+  error: string | null;
+  loading: boolean;
+}
+
+function forBase<T extends PageScoped>(
+  value: T | null,
+  base: Project[]
+): T | null {
+  return value && value.base === base ? value : null;
 }
 
 export function useProjectFilters({
-  authReady,
-  initialProjects = [],
+  initialProjects = EMPTY_PROJECTS,
   initialCategories = [],
   initialFilter = ALL_FILTER_VALUE,
   initialSort = DEFAULT_SORT,
@@ -104,22 +114,34 @@ export function useProjectFilters({
   initialAuthor,
 }: UseProjectFiltersOptions) {
   const navigate = useNavigate();
-  const [selectedFilter, setSelectedFilterState] = useState(initialFilter);
-  const [selectedTrending, setSelectedTrendingState] =
-    useState<SortBy>(initialSort);
+  const base = initialProjects;
+
   const [filterOptions, setFilterOptions] =
     useState<ProjectFilterOption[]>(initialCategories);
-  const [projects, setProjects] = useState<Project[]>(initialProjects);
-  const [nextCursor, setNextCursor] = useState<string | null>(
-    initialNextCursor
+  const [pendingState, setPending] = useState<PendingSelection | null>(null);
+  const [extraState, setExtra] = useState<ExtraPages | null>(null);
+  const [loadMoreState, setLoadMoreStatus] = useState<LoadMoreStatus | null>(
+    null
   );
-  const [loading, setLoading] = useState(initialProjects.length === 0);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState<string | null>(initialError);
-  const shouldSkipInitialFetchRef = useRef(initialProjects.length > 0);
-  const latestRequestIdRef = useRef(0);
 
-  // Fetch categories for filter options
+  const pending = forBase(pendingState, base);
+  const extra = forBase(extraState, base);
+  const loadMoreStatus = forBase(loadMoreState, base);
+
+  // Show the user's choice right away; the list catches up when the loader
+  // returns a new page (which also clears `pending`).
+  const selectedFilter = pending?.filter ?? initialFilter;
+  const selectedTrending = pending?.sort ?? initialSort;
+  const loading =
+    pending !== null &&
+    (pending.filter !== initialFilter || pending.sort !== initialSort);
+
+  const projects = extra ? [...base, ...extra.projects] : base;
+  const nextCursor = extra ? extra.nextCursor : initialNextCursor;
+  const loadingMore = loadMoreStatus?.loading ?? false;
+  const error = loadMoreStatus?.error ?? initialError;
+
+  // Fetch categories for filter options when the loader didn't provide them.
   useEffect(() => {
     if (initialCategories.length > 0) {
       return;
@@ -145,138 +167,48 @@ export function useProjectFilters({
     void fetchFilterCategories();
   }, [initialCategories]);
 
-  // Fetch projects with sorting while ignoring stale responses.
-  useEffect(() => {
-    if (!authReady) {
-      return;
-    }
-
-    if (
-      shouldSkipInitialFetchRef.current &&
-      selectedTrending === initialSort &&
-      selectedFilter === initialFilter
-    ) {
-      shouldSkipInitialFetchRef.current = false;
-      return;
-    }
-
-    const requestId = latestRequestIdRef.current + 1;
-    latestRequestIdRef.current = requestId;
-    let isActive = true;
-
-    const fetchProjects = async () => {
-      try {
-        setLoading(true);
-
-        const page = await loadFilteredProjects(
-          selectedTrending,
-          selectedFilter,
-          null,
-          initialAuthor
-        );
-
-        if (
-          !isCurrentProjectRequest(
-            isActive,
-            latestRequestIdRef.current,
-            requestId
-          )
-        ) {
-          return;
-        }
-
-        setProjects(page.projects);
-        setNextCursor(page.nextCursor);
-        setError(null);
-      } catch (fetchError) {
-        if (
-          !isCurrentProjectRequest(
-            isActive,
-            latestRequestIdRef.current,
-            requestId
-          )
-        ) {
-          return;
-        }
-
-        console.error("Error fetching projects:", fetchError);
-        setError("Could not load projects");
-      } finally {
-        if (
-          isCurrentProjectRequest(
-            isActive,
-            latestRequestIdRef.current,
-            requestId
-          )
-        ) {
-          setLoading(false);
-        }
-      }
-    };
-
-    void fetchProjects();
-
-    return () => {
-      isActive = false;
-    };
-  }, [
-    authReady,
-    initialAuthor,
-    initialFilter,
-    initialSort,
-    selectedTrending,
-    selectedFilter,
-  ]);
-
-  // Browser back/forward updates the loader search, which replaces this page.
-  useEffect(() => {
-    setSelectedFilterState(initialFilter);
-    setSelectedTrendingState(initialSort);
-    setProjects(initialProjects);
-    setNextCursor(initialNextCursor);
-    setError(initialError);
-  }, [
-    initialError,
-    initialFilter,
-    initialNextCursor,
-    initialProjects,
-    initialSort,
-  ]);
-
   const loadMore = () => {
     if (!nextCursor || loading || loadingMore) {
       return;
     }
 
-    const requestId = latestRequestIdRef.current;
     const cursor = nextCursor;
-    const sortBy = selectedTrending;
-    const filter = selectedFilter;
-    setLoadingMore(true);
+    setLoadMoreStatus({ base, loading: true, error: null });
 
-    void loadFilteredProjects(sortBy, filter, cursor, initialAuthor)
-      .then((page) => {
-        if (latestRequestIdRef.current !== requestId) {
-          return;
+    void fetchProjectsWithTimeout(
+      initialSort,
+      initialFilter === ALL_FILTER_VALUE ? undefined : initialFilter,
+      cursor,
+      initialAuthor
+    )
+      .then((result) => {
+        if (result.error) {
+          throw new Error(result.error);
         }
-        setProjects((current) => [...current, ...page.projects]);
-        setNextCursor(page.nextCursor);
+        // Results for a page the loader has since replaced are dropped by
+        // `forBase`, so a late response can't leak into a new filter.
+        setExtra((current) => ({
+          base,
+          projects: [
+            ...(forBase(current, base)?.projects ?? []),
+            ...(result.projects ?? []),
+          ],
+          nextCursor: result.nextCursor,
+        }));
+        setLoadMoreStatus({ base, loading: false, error: null });
       })
       .catch((loadMoreError: unknown) => {
-        if (latestRequestIdRef.current !== requestId) {
-          return;
-        }
         console.error("Error fetching more projects:", loadMoreError);
-        setError("Could not load more projects");
-      })
-      .finally(() => {
-        if (latestRequestIdRef.current === requestId) {
-          setLoadingMore(false);
-        }
+        setLoadMoreStatus({
+          base,
+          loading: false,
+          error: "Could not load more projects",
+        });
       });
   };
 
   const writeSearch = (filter: string, sort: SortBy) => {
+    setPending({ base, filter, sort });
     void navigate({
       to: ".",
       search: (prev) => ({
@@ -290,12 +222,10 @@ export function useProjectFilters({
   };
 
   const setSelectedFilter = (filter: string) => {
-    setSelectedFilterState(filter);
     writeSearch(filter, selectedTrending);
   };
 
   const setSelectedTrending = (sort: SortBy) => {
-    setSelectedTrendingState(sort);
     writeSearch(selectedFilter, sort);
   };
 

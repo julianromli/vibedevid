@@ -13,9 +13,8 @@ import {
   users,
 } from "@/lib/db/schema";
 import { requireUser } from "@/lib/server/auth";
-import { ROLES } from "./schemas";
-
-const DEFAULT_PAGE_SIZE = 20;
+import { setPrivilegedUserRole } from "./admins";
+import { DEFAULT_PAGE_SIZE, ROLES } from "./schemas";
 
 export interface AdminUser {
   avatar_url: string | null;
@@ -147,9 +146,11 @@ export async function getAllUsers(
           : Promise.resolve([]),
         userIds.length > 0
           ? db
-              .select({ userId: likes.userId })
+              // Likes *received*: likes on projects this user authored.
+              .select({ userId: projects.authorId })
               .from(likes)
-              .where(inArray(likes.userId, userIds))
+              .innerJoin(projects, eq(likes.projectId, projects.id))
+              .where(inArray(projects.authorId, userIds))
           : Promise.resolve([]),
         userIds.length > 0
           ? db
@@ -182,7 +183,8 @@ export async function getAllUsers(
         website: mapped.website,
         github_url: mapped.githubUrl,
         twitter_url: mapped.twitterUrl,
-        role: mapped.role || 2,
+        // Not `|| 2`: ROLES.ADMIN is 0, which showed every admin as a user.
+        role: mapped.role,
         joined_at: mapped.joinedAt ?? "",
         updated_at: mapped.updatedAt ?? "",
         is_suspended: mapped.isSuspended || false,
@@ -213,24 +215,9 @@ export async function updateUserRole(
   userId: string,
   role: number
 ): Promise<{ success: boolean; error?: string }> {
-  try {
-    await checkAdminAccess();
-
-    const db = getDb();
-    await db
-      .update(users)
-      .set({ role, updatedAt: new Date() })
-      .where(eq(users.id, userId));
-
-    return { success: true };
-  } catch (error) {
-    console.error("Update user role error:", error);
-    return {
-      success: false,
-      error:
-        error instanceof Error ? error.message : "Failed to update user role",
-    };
-  }
+  // Same path as the admin-management board, so the self-demotion and
+  // last-admin guards apply here too.
+  return await setPrivilegedUserRole(userId, role);
 }
 
 export async function suspendUser(
@@ -261,55 +248,6 @@ export async function suspendUser(
         error instanceof Error
           ? error.message
           : "Failed to update user suspension status",
-    };
-  }
-}
-
-export async function getUserStats(userId: string): Promise<{
-  success: boolean;
-  stats?: AdminUser["stats"];
-  error?: string;
-}> {
-  try {
-    await checkAdminAccess();
-
-    const db = getDb();
-
-    const [projectsResult, postsResult, commentsResult, likesResult] =
-      await Promise.all([
-        db
-          .select({ value: count() })
-          .from(projects)
-          .where(eq(projects.authorId, userId)),
-        db
-          .select({ value: count() })
-          .from(posts)
-          .where(eq(posts.authorId, userId)),
-        db
-          .select({ value: count() })
-          .from(comments)
-          .where(eq(comments.userId, userId)),
-        db
-          .select({ value: count() })
-          .from(likes)
-          .where(eq(likes.userId, userId)),
-      ]);
-
-    return {
-      success: true,
-      stats: {
-        projects_count: projectsResult[0]?.value || 0,
-        posts_count: postsResult[0]?.value || 0,
-        comments_count: commentsResult[0]?.value || 0,
-        likes_received: likesResult[0]?.value || 0,
-      },
-    };
-  } catch (error) {
-    console.error("Get user stats error:", error);
-    return {
-      success: false,
-      error:
-        error instanceof Error ? error.message : "Failed to load user stats",
     };
   }
 }

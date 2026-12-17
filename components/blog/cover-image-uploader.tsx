@@ -1,5 +1,3 @@
-"use client";
-
 import {
   Image as ImageIcon,
   Link as LinkIcon,
@@ -24,31 +22,52 @@ interface CoverImageUploaderProps {
   value: string;
 }
 
-function _parseHttpOrHttpsUrl(
-  rawUrl: string
-): { url: string; isHttp: boolean } | null {
+/** Returns the normalized URL when `rawUrl` is an absolute http(s) URL. */
+export function parseHttpOrHttpsUrl(rawUrl: string): string | null {
   try {
-    const parsed = new URL(rawUrl);
+    const parsed = new URL(rawUrl.trim());
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
       return null;
     }
-    return { url: parsed.toString(), isHttp: parsed.protocol === "http:" };
+    return parsed.toString();
   } catch {
     return null;
   }
 }
 
+const INVALID_URL_MESSAGE = "Enter a valid http:// or https:// image URL";
+
+/**
+ * Keeps a local draft so typing doesn't swap the form to the preview after the
+ * first keystroke. The URL is committed on blur, Enter, or a paste of a
+ * complete http(s) URL.
+ */
 function UrlInputSection({
-  value,
   onChange,
   disabled,
   isUploading,
 }: {
-  value: string;
   onChange: (value: string) => void;
   disabled: boolean;
   isUploading: boolean;
 }) {
+  const [draft, setDraft] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const commit = (raw: string) => {
+    if (raw.trim() === "") {
+      setError(null);
+      return;
+    }
+    const url = parseHttpOrHttpsUrl(raw);
+    if (!url) {
+      setError(INVALID_URL_MESSAGE);
+      return;
+    }
+    setError(null);
+    onChange(url);
+  };
+
   return (
     <div className="space-y-2">
       <Label
@@ -60,22 +79,56 @@ function UrlInputSection({
       </Label>
       <div className="relative">
         <Input
+          aria-describedby={error ? "cover-url-error" : "cover-url-hint"}
+          aria-invalid={error ? true : undefined}
           className={cn(
             "pr-10",
-            value &&
+            draft &&
+              !error &&
               "ring-primary/20 ring-offset-background ring-2 ring-offset-2"
           )}
           disabled={disabled || isUploading}
           id="cover-url"
-          onChange={(e) => onChange(e.target.value)}
+          inputMode="url"
+          onBlur={() => commit(draft)}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            if (error) {
+              setError(null);
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              // Don't submit the surrounding blog form.
+              e.preventDefault();
+              commit(draft);
+            }
+          }}
+          onPaste={(e) => {
+            const pasted = e.clipboardData.getData("text");
+            if (parseHttpOrHttpsUrl(pasted)) {
+              e.preventDefault();
+              setDraft(pasted.trim());
+              commit(pasted);
+            }
+          }}
           placeholder="https://example.com/image.jpg"
-          value={value}
+          spellCheck={false}
+          type="url"
+          value={draft}
         />
-        {value ? (
+        {draft ? (
           <Button
+            aria-label="Clear image URL"
             className="hover:bg-muted absolute top-1/2 right-1 h-7 w-7 -translate-y-1/2 rounded-full before:hidden"
             disabled={disabled || isUploading}
-            onClick={() => onChange("")}
+            onClick={() => {
+              setDraft("");
+              setError(null);
+            }}
+            // Keep focus in the input so its blur doesn't commit the draft
+            // the user is clearing.
+            onMouseDown={(e) => e.preventDefault()}
             size="icon"
             type="button"
             variant="ghost"
@@ -84,9 +137,19 @@ function UrlInputSection({
           </Button>
         ) : null}
       </div>
-      <p className="text-muted-foreground text-xs">
-        Paste a direct image link from any URL
-      </p>
+      {error ? (
+        <p
+          className="text-destructive text-xs"
+          id="cover-url-error"
+          role="alert"
+        >
+          {error}
+        </p>
+      ) : (
+        <p className="text-muted-foreground text-xs" id="cover-url-hint">
+          Paste a direct image link, then press Enter
+        </p>
+      )}
     </div>
   );
 }
@@ -138,7 +201,7 @@ function UploadZone({
         </div>
 
         <input
-          accept="image/*"
+          accept="image/jpeg,image/png,image/webp"
           aria-label="Upload cover image"
           className="absolute inset-0 cursor-pointer opacity-0"
           disabled={isUploading}
@@ -288,6 +351,7 @@ export function CoverImageUploader({
       {hasImage ? (
         <ImagePreview
           isUploading={isUploading}
+          key={value}
           onClear={() => onChange("")}
           src={value}
         />
@@ -302,7 +366,6 @@ export function CoverImageUploader({
             disabled={disabled}
             isUploading={isUploading}
             onChange={onChange}
-            value={value}
           />
 
           <p className="text-muted-foreground/70 text-xs">

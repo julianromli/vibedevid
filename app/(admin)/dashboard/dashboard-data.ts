@@ -1,3 +1,4 @@
+import { redirect } from "@tanstack/react-router";
 import { getPrivilegedUsers } from "@/lib/actions/admin/admins";
 import { getReportedComments } from "@/lib/actions/admin/comments";
 import { getAllPosts, getAllTags } from "@/lib/actions/admin/posts";
@@ -10,6 +11,15 @@ import { getPendingEvents } from "@/lib/actions/events";
 import type { AdminTestimonialsFilter } from "@/lib/actions/testimonials";
 import { listAdminTestimonials } from "@/lib/actions/testimonials";
 import type { DashboardTabValue } from "@/lib/admin/dashboard-tabs";
+import {
+  canAccessDashboard,
+  canAccessDashboardTab,
+  DEFAULT_DASHBOARD_TAB,
+  defaultDashboardTabForRole,
+  resolveDashboardTab,
+} from "@/lib/admin/dashboard-tabs";
+import { getUserRole } from "@/lib/auth/permissions";
+import { requireUser } from "@/lib/server/auth";
 import { isTestimonialStatus } from "@/lib/testimonial-form-utils";
 
 type ProjectsResult = Awaited<ReturnType<typeof getAllProjects>>;
@@ -199,4 +209,33 @@ export async function loadDashboardBoardData(
     default:
       return { kind: "client-fetched" };
   }
+}
+
+/**
+ * Resolve the board the signed-in viewer asked for and load its data.
+ * Admins may open every board; moderators only the moderation boards. A
+ * board the viewer cannot open redirects to their default board, and a
+ * viewer who is neither admin nor moderator is sent home. This is a UI gate:
+ * admin-only data actions also enforce requireAdmin themselves.
+ */
+export async function loadDashboardForViewer(
+  search: DashboardSearchParams
+): Promise<{ activeTab: DashboardTabValue; boardData: DashboardBoardData }> {
+  const user = await requireUser();
+  const role = await getUserRole(user.id);
+  if (!canAccessDashboard(role)) {
+    throw redirect({ to: "/" });
+  }
+
+  const activeTab = resolveDashboardTab(search.tab);
+  if (!canAccessDashboardTab(role, activeTab)) {
+    const fallback = defaultDashboardTabForRole(role);
+    throw redirect({
+      to: "/dashboard",
+      search: fallback === DEFAULT_DASHBOARD_TAB ? {} : { tab: fallback },
+    });
+  }
+
+  const boardData = await loadDashboardBoardData(activeTab, search);
+  return { activeTab, boardData };
 }
