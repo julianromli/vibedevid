@@ -24,7 +24,7 @@ export function useTestimonialForm() {
     if (errors[field]) {
       setErrors((prev) => {
         const next = { ...prev };
-        delete next[field];
+        Reflect.deleteProperty(next, field);
         return next;
       });
     }
@@ -35,7 +35,7 @@ export function useTestimonialForm() {
     if (errors.avatar) {
       setErrors((prev) => {
         const next = { ...prev };
-        delete next.avatar;
+        Reflect.deleteProperty(next, "avatar");
         return next;
       });
     }

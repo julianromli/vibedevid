@@ -14,7 +14,7 @@ function fakeDb(rows: { provider: string; user: string }[]) {
   let table = [...rows];
   const legacy = (row: { provider: string }) =>
     ["credential", "google", "github"].includes(row.provider);
-  const query: Query = async (text) => {
+  const run = (text: string) => {
     if (text.startsWith("delete")) {
       const removed = table.filter(legacy);
       table = table.filter((row) => !legacy(row));
@@ -31,6 +31,7 @@ function fakeDb(rows: { provider: string; user: string }[]) {
     }
     return [...counts].map(([provider_id, count]) => ({ provider_id, count }));
   };
+  const query: Query = (text) => Promise.resolve(run(text));
   return { query, rows: () => table };
 }
 
@@ -69,12 +70,15 @@ describe("assertApplyAllowed", () => {
   });
 
   it("never echoes the URL or host in errors", () => {
+    let caught: unknown;
     try {
       assertApplyAllowed(URL_, "other.neon.tech");
     } catch (error) {
-      expect(String(error)).not.toContain("ep-dev-123");
-      expect(String(error)).not.toContain("pw");
+      caught = error;
     }
+    expect(caught).toBeInstanceOf(Error);
+    expect(String(caught)).not.toContain("ep-dev-123");
+    expect(String(caught)).not.toContain("pw");
   });
 });
 
@@ -109,7 +113,7 @@ describe("runLegacyAuthCleanup", () => {
         databaseUrl: URL_,
         confirmHost: "ep-dev-123.ap-southeast-1.aws.neon.tech",
         query: db.query,
-        log: () => {},
+        log: () => undefined,
       });
     expect((await run()).deleted).toBe(4);
     expect(db.rows()).toEqual([{ provider: "other", user: "d" }]);
@@ -124,7 +128,7 @@ describe("runLegacyAuthCleanup", () => {
         databaseUrl: URL_,
         confirmHost: undefined,
         query: db.query,
-        log: () => {},
+        log: () => undefined,
       })
     ).rejects.toThrow();
     expect(db.rows()).toHaveLength(4);

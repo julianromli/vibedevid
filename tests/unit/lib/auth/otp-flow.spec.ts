@@ -121,9 +121,10 @@ describe("toSendOutcome", () => {
       T0
     );
     expect(outcome.kind).toBe("cooldown");
-    if (outcome.kind === "cooldown") {
-      expect(resendSecondsLeft(outcome.sentAt, T0)).toBe(30);
+    if (outcome.kind !== "cooldown") {
+      throw new Error("Expected a cooldown outcome");
     }
+    expect(resendSecondsLeft(outcome.sentAt, T0)).toBe(30);
   });
 
   it("maps errors", () => {

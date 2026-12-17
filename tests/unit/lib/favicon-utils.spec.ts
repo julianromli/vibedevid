@@ -59,7 +59,7 @@ describe("resolveProjectFavicon", () => {
     let fetched = false;
     const result = await resolveProjectFavicon(
       { faviconUrl: "https://cdn.app/icon.png", websiteUrl: "https://app.io" },
-      async (url) => {
+      (url) => {
         fetched = true;
         return fetcher(url);
       }
@@ -81,9 +81,7 @@ describe("resolveProjectFavicon", () => {
     await expect(
       resolveProjectFavicon(
         { faviconUrl: null, websiteUrl: "https://app.io" },
-        async () => {
-          throw new Error("offline");
-        }
+        () => Promise.reject(new Error("offline"))
       )
     ).resolves.toBe("/default-favicon.svg");
   });

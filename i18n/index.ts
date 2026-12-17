@@ -62,4 +62,5 @@ export function syncI18nLocale(locale: string): void {
   void i18n.changeLanguage(locale);
 }
 
-export default i18n;
+// Same i18next singleton as the local `i18n` binding above.
+export { default } from "i18next";

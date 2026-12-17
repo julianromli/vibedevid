@@ -61,7 +61,8 @@ async function processTarget(target) {
 
   const input = await readFile(srcPath);
   const meta = await sharp(input).metadata();
-  const intrinsicWidth = meta.width ?? Math.max(...target.widths);
+  // sharp >= 0.35 always reports `width` for raster inputs.
+  const intrinsicWidth = meta.width;
 
   const generated = [];
 
@@ -72,6 +73,7 @@ async function processTarget(target) {
       const outName = variantName(target.file, width, format.ext);
       const outPath = join(OUT_DIR, outName);
 
+      // biome-ignore lint/performance/noAwaitInLoops: variants are encoded one at a time to bound sharp's memory use at build time
       if (!(await needsRebuild(srcPath, outPath))) {
         generated.push({ outName, skipped: true });
         continue;
@@ -102,6 +104,7 @@ async function main() {
   let totalBytes = 0;
 
   for (const target of TARGETS) {
+    // biome-ignore lint/performance/noAwaitInLoops: one source image is decoded at a time to bound memory use at build time
     const results = await processTarget(target);
     for (const r of results) {
       if (r.skipped) {

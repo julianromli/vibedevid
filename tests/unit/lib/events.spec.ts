@@ -96,7 +96,7 @@ describe("submitEvent — event submission seam", () => {
     expect(result.success).toBe(true);
     expect(h.state.inserted).toHaveLength(1);
 
-    const inserted = h.state.inserted[0];
+    const [inserted] = h.state.inserted;
     expect(inserted.slug).toBe("ai-workshop-jakarta");
     expect(inserted.name).toBe("AI Workshop Jakarta");
     expect(inserted.approved).toBe(false);

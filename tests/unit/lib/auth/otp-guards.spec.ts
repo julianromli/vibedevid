@@ -30,7 +30,7 @@ function clock(start: number) {
 describe("OTP send limits", () => {
   beforeEach(() => {
     resetRateLimitMemoryForTests();
-    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
   });
 
   it("enforces a 60s resend cooldown per email and reports the time left", async () => {
@@ -65,7 +65,8 @@ describe("OTP send limits", () => {
 
   it("caps sends per email per hour", async () => {
     const c = clock(T0);
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 5; i += 1) {
+      // biome-ignore lint/performance/noAwaitInLoops: each call consumes the shared rate-limit bucket and the clock advances between calls, so order matters
       await expect(
         checkOtpSendAllowed({
           email: "b@gmail.com",
@@ -90,7 +91,8 @@ describe("OTP send limits", () => {
 
   it("caps sends per IP per hour across emails", async () => {
     const c = clock(T0);
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 20; i += 1) {
+      // biome-ignore lint/performance/noAwaitInLoops: each call consumes the shared rate-limit bucket and the clock advances between calls, so order matters
       await expect(
         checkOtpSendAllowed({
           email: `u${i}@gmail.com`,
@@ -134,12 +136,13 @@ describe("OTP send limits", () => {
 describe("OTP verify limits", () => {
   beforeEach(() => {
     resetRateLimitMemoryForTests();
-    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
   });
 
   it("caps verify calls per IP per 10 minutes", async () => {
     const c = clock(T0);
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 30; i += 1) {
+      // biome-ignore lint/performance/noAwaitInLoops: each call consumes the shared rate-limit bucket and the clock advances between calls, so order matters
       await expect(
         checkOtpVerifyAllowed({ ip: "5.5.5.5", consume: c.consume })
       ).resolves.toBeNull();

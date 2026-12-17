@@ -7,6 +7,7 @@ import {
   PROJECT_LIMITS,
   parseProjectFormData,
 } from "@/lib/project-submission";
+import { defined } from "@/tests/unit/helpers/defined";
 
 /**
  * Shape-regression tests for the shared Project submission validation module.
@@ -113,9 +114,10 @@ describe("parseProjectFormData — wire -> typed model", () => {
       parsed.input
     );
     expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.data.websiteUrl).toBe("https://example.com");
+    if (!result.success) {
+      throw new Error("Expected the schema to accept the input");
     }
+    expect(result.data.websiteUrl).toBe("https://example.com");
   });
 });
 
@@ -128,7 +130,9 @@ describe("buildProjectSubmissionSchema — per-field rules", () => {
   it("rejects short titles with the server message", () => {
     const result = parseAndValidate(formDataOf({ title: "ab" }), ["education"]);
     expect(result.success).toBe(false);
-    const fieldErrors = buildProjectFieldErrors(result.error!);
+    const fieldErrors = buildProjectFieldErrors(
+      defined(result.error, "result.error")
+    );
     expect(fieldErrors.title).toContain("Title must be at least 3 characters");
   });
 
@@ -137,7 +141,9 @@ describe("buildProjectSubmissionSchema — per-field rules", () => {
       "education",
     ]);
     expect(result.success).toBe(false);
-    const fieldErrors = buildProjectFieldErrors(result.error!);
+    const fieldErrors = buildProjectFieldErrors(
+      defined(result.error, "result.error")
+    );
     expect(fieldErrors.tagline).toContain(
       "Tagline must be at least 10 characters or left empty"
     );
@@ -156,7 +162,9 @@ describe("buildProjectSubmissionSchema — per-field rules", () => {
       ["education"]
     );
     expect(result.success).toBe(false);
-    const fieldErrors = buildProjectFieldErrors(result.error!);
+    const fieldErrors = buildProjectFieldErrors(
+      defined(result.error, "result.error")
+    );
     expect(fieldErrors.description).toContain(
       "Description must clearly explain what your project does"
     );
@@ -167,7 +175,9 @@ describe("buildProjectSubmissionSchema — per-field rules", () => {
       "education",
     ]);
     expect(result.success).toBe(false);
-    const fieldErrors = buildProjectFieldErrors(result.error!);
+    const fieldErrors = buildProjectFieldErrors(
+      defined(result.error, "result.error")
+    );
     expect(fieldErrors.website_url).toContain("Enter a valid website URL");
   });
 
@@ -179,7 +189,9 @@ describe("buildProjectSubmissionSchema — per-field rules", () => {
       ["education"]
     );
     expect(result.success).toBe(false);
-    const fieldErrors = buildProjectFieldErrors(result.error!);
+    const fieldErrors = buildProjectFieldErrors(
+      defined(result.error, "result.error")
+    );
     expect(fieldErrors.image_urls?.[0]).toContain("uploaded images");
   });
 
@@ -189,7 +201,9 @@ describe("buildProjectSubmissionSchema — per-field rules", () => {
       ["education"]
     );
     expect(result.success).toBe(false);
-    const fieldErrors = buildProjectFieldErrors(result.error!);
+    const fieldErrors = buildProjectFieldErrors(
+      defined(result.error, "result.error")
+    );
     expect(fieldErrors.image_urls).toContain(
       "At least one project screenshot is required"
     );
@@ -217,9 +231,10 @@ describe("buildProjectSubmissionSchema — per-field rules", () => {
       parsed.input
     );
     expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.data.tags).toEqual(["edtech", "ai"]);
+    if (!result.success) {
+      throw new Error("Expected the schema to accept the input");
     }
+    expect(result.data.tags).toEqual(["edtech", "ai"]);
   });
 
   it("rejects too many tags", () => {
@@ -229,7 +244,9 @@ describe("buildProjectSubmissionSchema — per-field rules", () => {
       ["education"]
     );
     expect(result.success).toBe(false);
-    const fieldErrors = buildProjectFieldErrors(result.error!);
+    const fieldErrors = buildProjectFieldErrors(
+      defined(result.error, "result.error")
+    );
     expect(fieldErrors.tags).toContain("Use 10 tags or fewer");
   });
 
@@ -238,7 +255,9 @@ describe("buildProjectSubmissionSchema — per-field rules", () => {
       "education",
     ]);
     expect(result.success).toBe(false);
-    const fieldErrors = buildProjectFieldErrors(result.error!);
+    const fieldErrors = buildProjectFieldErrors(
+      defined(result.error, "result.error")
+    );
     expect(fieldErrors.category).toContain("Choose an active category");
   });
 
@@ -255,7 +274,9 @@ describe("buildProjectFieldErrors + formatProjectFieldErrors — wire contract",
     ]);
     expect(result.success).toBe(false);
 
-    const fieldErrors = buildProjectFieldErrors(result.error!);
+    const fieldErrors = buildProjectFieldErrors(
+      defined(result.error, "result.error")
+    );
     expect(fieldErrors.website_url).toContain("Enter a valid website URL");
     expect(fieldErrors).not.toHaveProperty("websiteUrl");
   });
@@ -271,7 +292,7 @@ describe("buildProjectFieldErrors + formatProjectFieldErrors — wire contract",
     expect(result.success).toBe(false);
 
     const formatted = formatProjectFieldErrors(
-      buildProjectFieldErrors(result.error!)
+      buildProjectFieldErrors(defined(result.error, "result.error"))
     );
     expect(formatted).toContain("Title: Title must be at least 3 characters");
     expect(formatted).toContain(

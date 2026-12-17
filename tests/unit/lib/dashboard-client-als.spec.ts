@@ -14,7 +14,7 @@ const RED_SPECS = [
 ];
 
 const IMPORT_RE =
-  /(?:^|\n)\s*(?:import|export)\s+(type\s+)?([\s\S]*?)\s+from\s+['"]([^'"]+)['"]/g;
+  /(?:^|\n)\s*(?:import|export)\s+(?<typeKeyword>type\s+)?(?<clause>[\s\S]*?)\s+from\s+['"](?<spec>[^'"]+)['"]/gu;
 
 function isServerFnBoundary(file: string): boolean {
   return (
@@ -80,10 +80,11 @@ function collectSpecs(file: string): string[] {
   const source = readFileSync(file, "utf8");
   const specs: string[] = [];
   for (const match of source.matchAll(IMPORT_RE)) {
-    if (isTypeOnlyImport(match[1], match[2])) {
+    const { typeKeyword, clause, spec } = match.groups ?? {};
+    if (isTypeOnlyImport(typeKeyword, clause)) {
       continue;
     }
-    specs.push(match[3]);
+    specs.push(spec);
   }
   return specs;
 }

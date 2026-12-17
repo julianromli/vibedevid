@@ -24,6 +24,7 @@ export function makeQueryChain(
   q.limit = () => q;
   q.values = () => q;
   q.set = () => q;
+  // biome-ignore lint/suspicious/noThenProperty: the fake query builder must be a thenable so `await db.select()...` resolves like Drizzle
   q.then = (resolve: (v: unknown) => void, reject: (e: unknown) => void) => {
     try {
       resolve(resolver(selection));

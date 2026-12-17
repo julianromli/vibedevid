@@ -3,6 +3,7 @@ import {
   fetchPostDetailBySlug,
   fetchPublishedPosts,
 } from "@/lib/server/blog-public";
+import { defined } from "@/tests/unit/helpers/defined";
 import { makeFakeDb } from "@/tests/unit/lib/fake-db";
 
 /**
@@ -112,7 +113,7 @@ describe("fetchPostDetailBySlug — detail read", () => {
     const result = await fetchPostDetailBySlug("migrating-to-tanstack-start");
 
     expect(result).not.toBeNull();
-    const { post, viewCount } = result!;
+    const { post, viewCount } = defined(result, "result");
 
     expect(viewCount).toBe(42);
     expect(post.id).toBe(UUID);
@@ -126,9 +127,10 @@ describe("fetchPostDetailBySlug — detail read", () => {
 
     // Author uses the typed wire shape
     expect(post.author).not.toBeNull();
-    expect(post.author!.display_name).toBe("Jane Doe");
-    expect(post.author!.avatar_url).toBe("https://img.example.com/jane.png");
-    expect(post.author!.bio).toBe("Engineering");
+    const author = defined(post.author, "post.author");
+    expect(author.display_name).toBe("Jane Doe");
+    expect(author.avatar_url).toBe("https://img.example.com/jane.png");
+    expect(author.bio).toBe("Engineering");
 
     // Tags use the nested post_tags wire shape
     expect(post.tags).toEqual([

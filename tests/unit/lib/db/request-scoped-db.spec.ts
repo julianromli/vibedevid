@@ -7,6 +7,8 @@ import {
   vi,
 } from "vite-plus/test";
 
+const MISSING_DB_CONFIG_RE = /HYPERDRIVE|DATABASE_URL/u;
+
 const requestState = vi.hoisted(() => ({
   current: undefined as Request | undefined,
 }));
@@ -73,7 +75,7 @@ describe("database client", () => {
   it("fails loudly when neither is configured", () => {
     setEnv(undefined);
     vi.stubEnv("DATABASE_URL", "");
-    expect(() => resolveDatabaseUrl()).toThrow(/HYPERDRIVE|DATABASE_URL/);
+    expect(() => resolveDatabaseUrl()).toThrow(MISSING_DB_CONFIG_RE);
   });
 
   it("reuses one client within a request", () => {

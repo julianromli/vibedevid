@@ -119,9 +119,10 @@ describe("submitTestimonial", () => {
     const result = await submitTestimonial({ ...validInput, fullName: "" });
 
     expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.error).toContain("Validation failed");
+    if (result.success) {
+      throw new Error("Expected submitTestimonial to fail");
     }
+    expect(result.error).toContain("Validation failed");
     expect(h.state.inserted).toHaveLength(0);
   });
 
@@ -153,9 +154,10 @@ describe("submitTestimonial", () => {
     });
 
     expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.error).toContain("Foto harus JPG, PNG, atau WebP");
+    if (result.success) {
+      throw new Error("Expected submitTestimonial to fail");
     }
+    expect(result.error).toContain("Foto harus JPG, PNG, atau WebP");
     expect(uploadAnonymousImage).not.toHaveBeenCalled();
     expect(h.state.inserted).toHaveLength(0);
   });
@@ -175,9 +177,10 @@ describe("submitTestimonial", () => {
     const result = await submitTestimonial(validInput);
 
     expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.error).toContain("Terlalu banyak");
+    if (result.success) {
+      throw new Error("Expected submitTestimonial to fail");
     }
+    expect(result.error).toContain("Terlalu banyak");
     expect(h.state.inserted).toHaveLength(0);
   });
 });

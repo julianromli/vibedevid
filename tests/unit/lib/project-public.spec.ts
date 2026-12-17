@@ -3,7 +3,10 @@ import {
   fetchProjectsWithSorting,
   getProjectBySlug,
 } from "@/lib/server/project-public";
+import { defined } from "@/tests/unit/helpers/defined";
 import { makeFakeDb } from "@/tests/unit/lib/fake-db";
+
+const COUNT_STAR_INT_RE = /count\(\*\)::int/iu;
 
 /**
  * Shape-regression tests for the Project read module.
@@ -111,7 +114,7 @@ const h = vi.hoisted(() => {
 
 vi.mock("@/lib/db", () => ({
   getDb: () => {
-    h.getDbCalls.count++;
+    h.getDbCalls.count += 1;
     return h.createMockDb();
   },
 }));
@@ -163,9 +166,10 @@ describe("getProjectBySlug — detail read", () => {
     const project = await getProjectBySlug("pijar-mahir");
 
     expect(project).not.toBeNull();
-    expect(project!.id).toBe(7);
-    expect(project!.slug).toBe("pijar-mahir");
-    expect(project!.author).toEqual({
+    const found = defined(project, "project");
+    expect(found.id).toBe(7);
+    expect(found.slug).toBe("pijar-mahir");
+    expect(found.author).toEqual({
       name: "Jane Doe",
       username: "jane",
       role: 2,
@@ -173,20 +177,20 @@ describe("getProjectBySlug — detail read", () => {
       bio: "Bio",
       location: "Jakarta",
     });
-    expect(project!.category).toBe("Education"); // display name resolved
-    expect(project!.categoryRaw).toBe("education");
-    expect(project!.image).toBe("https://img.example.com/1.png");
-    expect(project!.likes).toBe(12);
-    expect(project!.views).toBe(345);
-    expect(project!.uniqueViews).toBe(200);
-    expect(project!.todayViews).toBe(3);
-    expect(project!.imageUrls).toEqual([
+    expect(found.category).toBe("Education"); // display name resolved
+    expect(found.categoryRaw).toBe("education");
+    expect(found.image).toBe("https://img.example.com/1.png");
+    expect(found.likes).toBe(12);
+    expect(found.views).toBe(345);
+    expect(found.uniqueViews).toBe(200);
+    expect(found.todayViews).toBe(3);
+    expect(found.imageUrls).toEqual([
       "https://img.example.com/1.png",
       "https://img.example.com/2.png",
     ]);
     expect(project).not.toHaveProperty("imageKeys");
-    expect(project!.tags).toEqual(["edtech"]);
-    expect(project!.createdAt).toBe("2026-08-01T00:00:00.000Z");
+    expect(found.tags).toEqual(["edtech"]);
+    expect(found.createdAt).toBe("2026-08-01T00:00:00.000Z");
   });
 
   it("returns null for an empty slug without touching the database", async () => {
@@ -299,12 +303,12 @@ describe("fetchProjectsWithSorting — list read", () => {
       | { usedTables?: string[] }
       | undefined;
     expect(viewCount).toBeTruthy();
-    expect(sqlText(viewCount)).toMatch(/count\(\*\)::int/i);
+    expect(sqlText(viewCount)).toMatch(COUNT_STAR_INT_RE);
     expect(viewCount?.usedTables).toContain("views");
     // One page query plus one batched likes query. View totals stay in the page query.
     expect(h.getDbCalls.count).toBe(2);
 
-    const card = projects[1];
+    const [, card] = projects;
     expect(card.category).toBe("Education");
     expect(card.likes).toBe(2);
     expect(card.views).toBe(4);

@@ -32,8 +32,7 @@ const MIN_KB = Number(
 const MAX_DIMENSION = 1600;
 const WEBP_QUALITY = 80;
 
-const DATABASE_URL = process.env.DATABASE_URL;
-const UPLOADTHING_TOKEN = process.env.UPLOADTHING_TOKEN;
+const { DATABASE_URL, UPLOADTHING_TOKEN } = process.env;
 
 if (!DATABASE_URL) {
   console.error("DATABASE_URL is not set (check .env.local).");
@@ -47,12 +46,11 @@ if (!UPLOADTHING_TOKEN) {
 const sql = postgres(DATABASE_URL);
 const utapi = new UTApi({ token: UPLOADTHING_TOKEN });
 
-const UFS_HOST_RE = /^https?:\/\/[a-z0-9]+\.ufs\.sh\/f\/([^/?#]+)/i;
+const UFS_HOST_RE = /^https?:\/\/[a-z0-9]+\.ufs\.sh\/f\/(?<key>[^/?#]+)/iu;
 
 /** Extract the UploadThing file key from a ufs.sh URL, or null if not one. */
 function ufsKey(url: string): string | null {
-  const m = url.match(UFS_HOST_RE);
-  return m ? m[1] : null;
+  return url.match(UFS_HOST_RE)?.groups?.key ?? null;
 }
 
 interface Candidate {
@@ -147,6 +145,83 @@ async function recompress(input: Buffer): Promise<Buffer | null> {
   return pipeline.webp({ quality: WEBP_QUALITY }).toBuffer();
 }
 
+type CandidateOutcome =
+  { kind: "skipped" } | { kind: "processed"; savedBytes: number };
+
+/** Point the DB row at the new URL. */
+async function updateCandidateRow(c: Candidate, newUrl: string) {
+  if (c.column === "image_url") {
+    await sql`UPDATE projects SET image_url = ${newUrl} WHERE id = ${c.id}`;
+  } else if (c.column === "thumbnail") {
+    await sql`UPDATE vibe_videos SET thumbnail = ${newUrl} WHERE id = ${c.id}`;
+  } else if (
+    c.column === "image_urls" &&
+    c.arrayValue &&
+    c.arrayIndex !== undefined
+  ) {
+    const updated = [...c.arrayValue];
+    updated[c.arrayIndex] = newUrl;
+    await sql`UPDATE projects SET image_urls = ${updated} WHERE id = ${c.id}`;
+  }
+}
+
+/** Upload the compressed variant, update the row, then delete the old file. */
+async function replaceWithCompressed(
+  c: Candidate,
+  key: string,
+  compressed: Buffer
+) {
+  // Re-upload the compressed variant. Build a Blob from the bytes; the
+  // project's DOM lib types `BlobPart` narrowly, so we go through an
+  // ArrayBuffer which is always a valid BlobPart. This runs on Node/Bun.
+  const fileName = `${key}.webp`;
+  const arrayBuffer = compressed.buffer.slice(
+    compressed.byteOffset,
+    compressed.byteOffset + compressed.byteLength
+  ) as ArrayBuffer;
+  const file = new File([arrayBuffer], fileName, { type: "image/webp" });
+  const [result] = await utapi.uploadFiles([file]);
+  if (!result || result.error || !result.data) {
+    throw new Error(`upload failed: ${result?.error?.message ?? "unknown"}`);
+  }
+
+  await updateCandidateRow(c, result.data.ufsUrl);
+
+  // Delete the old file (best-effort).
+  try {
+    await utapi.deleteFiles([key]);
+  } catch (delErr) {
+    console.warn(`    (warning) could not delete old file ${key}:`, delErr);
+  }
+}
+
+/** Download, recompress and (with --apply) replace one image. Throws on failure. */
+async function processCandidate(
+  c: Candidate,
+  key: string
+): Promise<CandidateOutcome> {
+  const original = await downloadBuffer(c.url);
+  if (original.byteLength < MIN_KB * 1024) {
+    return { kind: "skipped" };
+  }
+
+  const compressed = await recompress(original);
+  if (!compressed || compressed.byteLength >= original.byteLength) {
+    return { kind: "skipped" };
+  }
+
+  const delta = original.byteLength - compressed.byteLength;
+  console.log(
+    `  ${c.table}#${c.id} ${c.column}${c.arrayIndex === undefined ? "" : `[${c.arrayIndex}]`}: ` +
+      `${(original.byteLength / 1024).toFixed(0)}KB -> ${(compressed.byteLength / 1024).toFixed(0)}KB`
+  );
+
+  if (APPLY) {
+    await replaceWithCompressed(c, key, compressed);
+  }
+  return { kind: "processed", savedBytes: delta };
+}
+
 async function main() {
   console.log(
     `[backfill] mode=${APPLY ? "APPLY" : "dry-run"} min-kb=${MIN_KB} max-dim=${MAX_DIMENSION} q=${WEBP_QUALITY}`
@@ -169,71 +244,14 @@ async function main() {
     }
 
     try {
-      const original = await downloadBuffer(c.url);
-      if (original.byteLength < MIN_KB * 1024) {
+      // biome-ignore lint/performance/noAwaitInLoops: images are processed one at a time to bound memory and UploadThing/DB load
+      const outcome = await processCandidate(c, key);
+      if (outcome.kind === "skipped") {
         skipped += 1;
-        continue;
-      }
-
-      const compressed = await recompress(original);
-      if (!compressed || compressed.byteLength >= original.byteLength) {
-        skipped += 1;
-        continue;
-      }
-
-      const delta = original.byteLength - compressed.byteLength;
-      console.log(
-        `  ${c.table}#${c.id} ${c.column}${c.arrayIndex === undefined ? "" : `[${c.arrayIndex}]`}: ` +
-          `${(original.byteLength / 1024).toFixed(0)}KB -> ${(compressed.byteLength / 1024).toFixed(0)}KB`
-      );
-
-      if (!APPLY) {
+      } else {
         processed += 1;
-        savedBytes += delta;
-        continue;
+        savedBytes += outcome.savedBytes;
       }
-
-      // Re-upload the compressed variant. Build a Blob from the bytes; the
-      // project's DOM lib types `BlobPart` narrowly, so we go through an
-      // ArrayBuffer which is always a valid BlobPart. This runs on Node/Bun.
-      const fileName = `${key}.webp`;
-      const arrayBuffer = compressed.buffer.slice(
-        compressed.byteOffset,
-        compressed.byteOffset + compressed.byteLength
-      ) as ArrayBuffer;
-      const file = new File([arrayBuffer], fileName, { type: "image/webp" });
-      const [result] = await utapi.uploadFiles([file]);
-      if (!result || result.error || !result.data) {
-        throw new Error(
-          `upload failed: ${result?.error?.message ?? "unknown"}`
-        );
-      }
-      const newUrl = result.data.ufsUrl;
-
-      // Update the DB row.
-      if (c.column === "image_url") {
-        await sql`UPDATE projects SET image_url = ${newUrl} WHERE id = ${c.id}`;
-      } else if (c.column === "thumbnail") {
-        await sql`UPDATE vibe_videos SET thumbnail = ${newUrl} WHERE id = ${c.id}`;
-      } else if (
-        c.column === "image_urls" &&
-        c.arrayValue &&
-        c.arrayIndex !== undefined
-      ) {
-        const updated = [...c.arrayValue];
-        updated[c.arrayIndex] = newUrl;
-        await sql`UPDATE projects SET image_urls = ${updated} WHERE id = ${c.id}`;
-      }
-
-      // Delete the old file (best-effort).
-      try {
-        await utapi.deleteFiles([key]);
-      } catch (delErr) {
-        console.warn(`    (warning) could not delete old file ${key}:`, delErr);
-      }
-
-      processed += 1;
-      savedBytes += delta;
     } catch (err) {
       failed += 1;
       console.error(

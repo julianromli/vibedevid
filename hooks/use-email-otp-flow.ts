@@ -107,6 +107,7 @@ export function useEmailOtpFlow(input: { step?: "code"; redirectTo?: string }) {
   }, []);
 
   // Restore after refresh, or after browser Back/Forward between steps.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: must run only when the step changes; adding email/goToStep would re-run the restore on every keystroke and navigation
   useEffect(() => {
     const stored = readOtpPending(sessionStore());
     if (stored && !email) {
@@ -124,7 +125,6 @@ export function useEmailOtpFlow(input: { step?: "code"; redirectTo?: string }) {
       return;
     }
     setPending(stored);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run when the step changes only
   }, [step]);
 
   // Resend countdown ticks from the stored send time, not a decrementing counter.
@@ -333,6 +333,8 @@ export function useEmailOtpFlow(input: { step?: "code"; redirectTo?: string }) {
         case "error":
           setCodeStatus("idle");
           setCodeMessage({ kind: "error", key: outcome.error });
+          return "failed";
+        default:
           return "failed";
       }
     },

@@ -28,6 +28,7 @@ describe("stringifyRouteError", () => {
     expect(stringifyRouteError(null)).toBe("The page failed to load.");
     expect(stringifyRouteError(undefined)).toBe("The page failed to load.");
     expect(stringifyRouteError("")).toBe("The page failed to load.");
+    // biome-ignore lint/suspicious/useErrorMessage: a whitespace-only message is the case under test
     expect(stringifyRouteError(new Error("  "))).toBe(
       "The page failed to load."
     );

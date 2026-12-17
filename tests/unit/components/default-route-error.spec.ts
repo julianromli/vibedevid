@@ -20,7 +20,7 @@ describe("DefaultRouteError", () => {
     render(
       React.createElement(DefaultRouteError, {
         error: { message: { code: 500 } } as unknown as Error,
-        reset: () => {},
+        reset: () => undefined,
       })
     );
 

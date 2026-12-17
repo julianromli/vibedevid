@@ -10,6 +10,8 @@ import {
 } from "vite-plus/test";
 import { HeroSection } from "@/components/sections/hero-section";
 
+const JOIN_COMMUNITY_RE = /join community/iu;
+
 const { messages, translatorRef } = vi.hoisted(() => {
   const baseMessages = {
     announcement: "Announcement",
@@ -140,7 +142,7 @@ describe("HeroSection", () => {
     );
 
     expect(
-      screen.getByRole("link", { name: /join community/i })
+      screen.getByRole("link", { name: JOIN_COMMUNITY_RE })
     ).toHaveAttribute("href", "https://wa.vibedeveloper.id");
   });
 });

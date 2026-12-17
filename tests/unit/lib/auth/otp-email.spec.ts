@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import { buildOtpEmail, resolveEmailLocale } from "@/lib/auth/otp-email";
 
+const IMG_TAG_RE = /<img\b/iu;
+
 describe("resolveEmailLocale", () => {
   it("uses the NEXT_LOCALE cookie", () => {
     expect(
@@ -53,7 +55,7 @@ describe("buildOtpEmail", () => {
 
   it("uses a text wordmark, not a hosted image", () => {
     expect(buildOtpEmail({ ...base, locale: "en" }).html).not.toMatch(
-      /<img\b/i
+      IMG_TAG_RE
     );
   });
 

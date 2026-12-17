@@ -11,6 +11,10 @@ import {
 import { useScreenshotUploads } from "@/components/ui/submit-project-form/use-screenshot-uploads";
 import i18n from "@/i18n";
 
+const COULD_NOT_BE_SAVED_RE = /could not be saved/iu;
+const A_GIF_RE = /a\.gif/u;
+const FAKE_PNG_RE = /fake\.png/u;
+
 const h = vi.hoisted(() => ({
   uploadFiles: vi.fn(),
   cleanup: vi.fn(),
@@ -62,11 +66,11 @@ function deferred<T>() {
 describe("useScreenshotUploads", () => {
   it("marks a failed file for retry while the other files finish", async () => {
     h.uploadFiles.mockImplementation(
-      async (_endpoint, { files }: { files: File[] }) => {
+      (_endpoint, { files }: { files: File[] }) => {
         if (files[0]?.name === "bad.png") {
-          throw new Error("network");
+          return Promise.reject(new Error("network"));
         }
-        return confirmed(files[0]?.name ?? "x");
+        return Promise.resolve(confirmed(files[0]?.name ?? "x"));
       }
     );
     const { result } = renderHook(() => useScreenshotUploads());
@@ -101,7 +105,7 @@ describe("useScreenshotUploads", () => {
     });
 
     await waitFor(() => expect(result.current.shots[0]?.status).toBe("error"));
-    expect(result.current.shots[0]?.error).toMatch(/could not be saved/i);
+    expect(result.current.shots[0]?.error).toMatch(COULD_NOT_BE_SAVED_RE);
   });
 
   it("rejects the wrong file type before uploading it", async () => {
@@ -115,7 +119,7 @@ describe("useScreenshotUploads", () => {
 
     expect(h.uploadFiles).not.toHaveBeenCalled();
     expect(result.current.shots).toEqual([]);
-    expect(result.current.notice).toMatch(/a\.gif/);
+    expect(result.current.notice).toMatch(A_GIF_RE);
   });
 
   it("deletes the stored file when a finished upload is removed", async () => {
@@ -230,7 +234,7 @@ describe("useScreenshotUploads", () => {
 
     expect(h.uploadFiles).not.toHaveBeenCalled();
     expect(result.current.shots).toEqual([]);
-    expect(result.current.notice).toMatch(/fake\.png/);
+    expect(result.current.notice).toMatch(FAKE_PNG_RE);
   });
 
   it("asks the server to delete stored uploads when the page is closed or reloaded", async () => {

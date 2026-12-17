@@ -14,7 +14,7 @@ export function useClickOutside(
     const refsArray = Array.isArray(refs) ? refs : [refs];
 
     const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target;
+      const { target } = event;
 
       if (!(target instanceof Node)) {
         return;

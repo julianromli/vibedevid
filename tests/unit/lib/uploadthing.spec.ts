@@ -5,6 +5,8 @@ import {
   uploadAnonymousImage,
 } from "@/lib/uploadthing";
 
+const INVALID_TOKEN_RE = /UPLOADTHING_TOKEN is invalid/u;
+
 const PNG_BYTES = new Uint8Array([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0,
 ]);
@@ -43,7 +45,7 @@ const h = vi.hoisted(() => {
         state.constructedWith.push(options);
       }
       deleteFiles = vi.fn(async () =>
-        Object.assign(Object.create({ toJSON() {} }), {
+        Object.assign(Object.create({ toJSON: () => undefined }), {
           success: true,
           deletedCount: 1,
         })
@@ -91,7 +93,7 @@ describe("uploadAnonymousImage", () => {
 
     await expect(
       uploadAnonymousImage(makeFile(PNG_BYTES, "image/png", "avatar.png"))
-    ).rejects.toThrow(/UPLOADTHING_TOKEN is invalid/);
+    ).rejects.toThrow(INVALID_TOKEN_RE);
     expect(h.state.constructedWith).toHaveLength(0);
   });
 });

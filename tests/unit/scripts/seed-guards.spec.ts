@@ -7,6 +7,9 @@ import {
   requestUrlIsProduction,
 } from "@/scripts/seed/guards";
 
+const REFUSING_TO_SEED_RE = /Refusing to seed/u;
+const NON_SEED_USER_RE = /non-seed user/u;
+
 describe("isProductionSiteUrl", () => {
   it("treats production hosts as blocked", () => {
     expect(isProductionSiteUrl("https://vibedevid.com")).toBe(true);
@@ -34,7 +37,7 @@ describe("assertSafeSeedTarget", () => {
         siteUrls: ["http://localhost:3000", "https://vibedevid.com"],
         allowProduction: false,
       })
-    ).toThrow(/Refusing to seed/);
+    ).toThrow(REFUSING_TO_SEED_RE);
   });
 
   it("throws when a production URL uses a DNS trailing-dot host", () => {
@@ -43,7 +46,7 @@ describe("assertSafeSeedTarget", () => {
         siteUrls: ["https://vibedeveloper.id."],
         allowProduction: false,
       })
-    ).toThrow(/Refusing to seed/);
+    ).toThrow(REFUSING_TO_SEED_RE);
   });
 
   it("allows production when SEED_ALLOW_PRODUCTION is set", () => {
@@ -72,7 +75,7 @@ describe("assertNoRealUsersBeforeSeed", () => {
   it("blocks a database that already has real users", () => {
     expect(() =>
       assertNoRealUsersBeforeSeed({ realUserCount: 4, allowProduction: false })
-    ).toThrow(/non-seed user/);
+    ).toThrow(NON_SEED_USER_RE);
   });
 
   it("allows an empty database and an explicit override", () => {

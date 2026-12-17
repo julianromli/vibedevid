@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { ClaimUsernameResult } from "@/lib/actions/onboarding";
 import {
   checkUsernameAvailabilityFn,
   claimUsernameFn,
@@ -53,6 +54,46 @@ export function planUsernameCheck(
       ? { kind: "invalid", error: validation.error }
       : { kind: "hint" },
   };
+}
+
+type ClaimOutcome =
+  | { kind: "claimed" }
+  | { kind: "redirectAuth" }
+  | { kind: "state"; state: UsernameState; refreshSuggestions: boolean }
+  | { kind: "error" };
+
+/** What `submit` does with the claim response. */
+function planClaimOutcome(
+  result: ClaimUsernameResult,
+  username: string
+): ClaimOutcome {
+  if (result.ok || result.error === "already_claimed") {
+    return { kind: "claimed" };
+  }
+  if (result.error === "taken" || result.error === "reserved") {
+    // Refresh (taken) or fetch (reserved) suggestions after showing the state.
+    return {
+      kind: "state",
+      state: { kind: result.error, username, suggestions: [] },
+      refreshSuggestions: true,
+    };
+  }
+  if (result.error === "unauthorized") {
+    return { kind: "redirectAuth" };
+  }
+  if (
+    result.error === "too_short" ||
+    result.error === "too_long" ||
+    result.error === "invalid_chars" ||
+    result.error === "required"
+  ) {
+    return {
+      kind: "state",
+      state: { kind: "invalid", error: result.error },
+      refreshSuggestions: false,
+    };
+  }
+  return { kind: "error" };
 }
 
 export function useUsernameClaim(input: {
@@ -171,43 +212,24 @@ export function useUsernameClaim(input: {
       const result = await claimUsernameFn({
         data: { username: validation.username },
       });
-      if (result.ok || result.error === "already_claimed") {
-        input.onClaimed();
-        return true;
+      const outcome = planClaimOutcome(result, validation.username);
+      switch (outcome.kind) {
+        case "claimed":
+          input.onClaimed();
+          return true;
+        case "redirectAuth":
+          window.location.assign("/user/auth");
+          return true;
+        case "state":
+          setState(outcome.state);
+          if (outcome.refreshSuggestions) {
+            void check(validation.username, true);
+          }
+          return false;
+        default:
+          setSaveError("generic");
+          return false;
       }
-      if (result.error === "taken") {
-        setState({
-          kind: "taken",
-          username: validation.username,
-          suggestions: [],
-        });
-        void check(validation.username, true); // refresh suggestions
-        return false;
-      }
-      if (result.error === "reserved") {
-        setState({
-          kind: "reserved",
-          username: validation.username,
-          suggestions: [],
-        });
-        void check(validation.username, true); // fetch suggestions
-        return false;
-      }
-      if (result.error === "unauthorized") {
-        window.location.assign("/user/auth");
-        return true;
-      }
-      if (
-        result.error === "too_short" ||
-        result.error === "too_long" ||
-        result.error === "invalid_chars" ||
-        result.error === "required"
-      ) {
-        setState({ kind: "invalid", error: result.error });
-        return false;
-      }
-      setSaveError("generic");
-      return false;
     } catch {
       setSaveError("generic");
       return false;

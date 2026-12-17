@@ -5,9 +5,12 @@ const siteUrl = process.env.DEPLOY_SITE_URL ?? "https://vibedeveloper.id";
 const checkOnly =
   process.argv.includes("--check") || process.argv.includes("--dry-run");
 
-function parseEnvFile(path: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const line of readFileSync(path, "utf8").split(/\r?\n/)) {
+const LINE_BREAK = /\r?\n/u;
+
+/** Keys missing from the file read as `undefined`. */
+function parseEnvFile(path: string): Record<string, string | undefined> {
+  const out: Record<string, string | undefined> = {};
+  for (const line of readFileSync(path, "utf8").split(LINE_BREAK)) {
     if (!line || line.startsWith("#")) {
       continue;
     }

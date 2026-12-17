@@ -6,6 +6,8 @@ import { LinksMediaStep } from "@/components/ui/submit-project-form/steps/links-
 import i18n from "@/i18n";
 import type { Shot } from "@/lib/project-screenshots";
 
+const DROP_SCREENSHOTS_RE = /Drop screenshots here/u;
+
 vi.mock("@unpic/react", () => ({
   Image: (props: React.ImgHTMLAttributes<HTMLImageElement>) =>
     React.createElement("img", props),
@@ -90,9 +92,7 @@ describe("LinksMediaStep screenshots", () => {
     ) as HTMLInputElement;
     const click = vi.spyOn(input, "click");
 
-    fireEvent.click(
-      screen.getByRole("button", { name: /Drop screenshots here/ })
-    );
+    fireEvent.click(screen.getByRole("button", { name: DROP_SCREENSHOTS_RE }));
 
     expect(click).toHaveBeenCalled();
   });

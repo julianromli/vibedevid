@@ -15,9 +15,15 @@ import {
   timestampToLastmod,
 } from "@/lib/seo/sitemap-xml";
 
+const ORIGIN_ONLY_RE = /^https?:\/\/[^/]+$/u;
+const DISALLOW_ALL_RE = /^Disallow: \/$/mu;
+const DISALLOW_ADMIN_RE = /^Disallow: \/admin$/mu;
+const DISALLOW_DASHBOARD_RE = /^Disallow: \/dashboard$/mu;
+const DISALLOW_TESTIMONIAL_RE = /^Disallow: \/testimonial$/mu;
+
 afterEach(() => {
   vi.unstubAllEnvs();
-  delete (globalThis as { __env__?: Record<string, string> }).__env__;
+  Reflect.deleteProperty(globalThis, "__env__");
 });
 
 describe("getSiteUrl", () => {
@@ -54,7 +60,7 @@ describe("getSiteUrl", () => {
     processRef.env = undefined as unknown as NodeJS.ProcessEnv;
 
     try {
-      expect(getSiteUrl()).toMatch(/^https?:\/\/[^/]+$/);
+      expect(getSiteUrl()).toMatch(ORIGIN_ONLY_RE);
     } finally {
       processRef.env = originalEnv;
     }
@@ -224,7 +230,7 @@ describe("robots.txt", () => {
     expect(body).toContain(`Host: ${CANONICAL_SITE_ORIGIN}`);
     expect(body).not.toContain("User-agent: Googlebot");
     expect(body).toContain("Allow: /");
-    expect(body).not.toMatch(/^Disallow: \/$/m);
+    expect(body).not.toMatch(DISALLOW_ALL_RE);
     expect(body).not.toContain("vibedevid.com");
     expect(body).toContain("Disallow: /admin$");
     expect(body).toContain("Disallow: /admin/");
@@ -232,9 +238,9 @@ describe("robots.txt", () => {
     expect(body).toContain("Disallow: /dashboard/");
     expect(body).toContain("Disallow: /testimonial$");
     expect(body).toContain("Disallow: /testimonial/");
-    expect(body).not.toMatch(/^Disallow: \/admin$/m);
-    expect(body).not.toMatch(/^Disallow: \/dashboard$/m);
-    expect(body).not.toMatch(/^Disallow: \/testimonial$/m);
+    expect(body).not.toMatch(DISALLOW_ADMIN_RE);
+    expect(body).not.toMatch(DISALLOW_DASHBOARD_RE);
+    expect(body).not.toMatch(DISALLOW_TESTIMONIAL_RE);
   });
 
   it("blocks the same exact slugs the sitemap skips, and leaves longer profile names", () => {

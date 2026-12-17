@@ -134,8 +134,11 @@ export function useProjectFilters({
             label: category.display_name,
           }))
         );
-      } catch (error) {
-        console.error("Failed to fetch categories for filters:", error);
+      } catch (categoriesError) {
+        console.error(
+          "Failed to fetch categories for filters:",
+          categoriesError
+        );
       }
     };
 
@@ -185,7 +188,7 @@ export function useProjectFilters({
         setProjects(page.projects);
         setNextCursor(page.nextCursor);
         setError(null);
-      } catch (error) {
+      } catch (fetchError) {
         if (
           !isCurrentProjectRequest(
             isActive,
@@ -196,7 +199,7 @@ export function useProjectFilters({
           return;
         }
 
-        console.error("Error fetching projects:", error);
+        console.error("Error fetching projects:", fetchError);
         setError("Could not load projects");
       } finally {
         if (
@@ -259,11 +262,11 @@ export function useProjectFilters({
         setProjects((current) => [...current, ...page.projects]);
         setNextCursor(page.nextCursor);
       })
-      .catch((error: unknown) => {
+      .catch((loadMoreError: unknown) => {
         if (latestRequestIdRef.current !== requestId) {
           return;
         }
-        console.error("Error fetching more projects:", error);
+        console.error("Error fetching more projects:", loadMoreError);
         setError("Could not load more projects");
       })
       .finally(() => {

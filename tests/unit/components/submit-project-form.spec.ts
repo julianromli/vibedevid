@@ -25,6 +25,12 @@ import type { BasicsStepProps } from "@/components/ui/submit-project-form/steps/
 import type { LinksMediaStepProps } from "@/components/ui/submit-project-form/steps/links-media-step";
 import i18n from "@/i18n";
 
+const SHOTS_UPLOAD_DONE_RE = /shots:.*upload-done/u;
+const TITLE_LENGTH_ERROR_RE = /Title needs 3 to 120 characters/u;
+const SHOTS_UPLOADING_RE = /shots:upload-uploading/u;
+const VIBEBOARD_URL_RE = /^https:\/\/vibeboard\.app/u;
+const REPO_NOT_FOUND_RE = /could not find that repository/iu;
+
 const PNG_HEAD = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0];
 
 const h = vi.hoisted(() => ({
@@ -187,15 +193,26 @@ function renderForm() {
   );
 }
 
+/**
+ * `act` with an async scope, like `act(async () => { ... })`, so pending
+ * promises and effects flush before it resolves.
+ */
+function actAsync(callback: () => void) {
+  return act(() => {
+    callback();
+    return Promise.resolve();
+  });
+}
+
 function next() {
   fireEvent.click(screen.getByTestId("next-step-button"));
 }
 
 async function addScreenshot() {
-  await act(async () => {
+  await actAsync(() => {
     fireEvent.click(screen.getByText("add screenshot"));
   });
-  await screen.findByText(/shots:.*upload-done/);
+  await screen.findByText(SHOTS_UPLOAD_DONE_RE);
 }
 
 async function goToReview() {
@@ -220,7 +237,7 @@ async function importRepo() {
   fireEvent.change(screen.getByLabelText("GitHub repository"), {
     target: { value: "owner/vibe-board" },
   });
-  await act(async () => {
+  await actAsync(() => {
     fireEvent.click(screen.getByRole("button", { name: "Import" }));
   });
 }
@@ -270,9 +287,7 @@ describe("SubmitProjectForm step validation", () => {
     const title = screen.getByLabelText("Project title");
     expect(title).toHaveFocus();
     expect(title).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      /Title needs 3 to 120 characters/
-    );
+    expect(screen.getByRole("alert")).toHaveTextContent(TITLE_LENGTH_ERROR_RE);
 
     fireEvent.change(title, { target: { value: "Vibe Board" } });
 
@@ -296,7 +311,7 @@ describe("SubmitProjectForm import", () => {
     const repo = screen.getByLabelText("GitHub repository");
     fireEvent.change(repo, { target: { value: "owner/vibe-board" } });
 
-    await act(async () => {
+    await actAsync(() => {
       fireEvent.keyDown(repo, { key: "Enter" });
     });
 
@@ -330,15 +345,15 @@ describe("SubmitProjectForm import", () => {
 
 describe("SubmitProjectForm uploads", () => {
   it("holds Next while a screenshot is still uploading", async () => {
-    h.uploadFiles.mockReturnValue(new Promise(() => {}));
+    h.uploadFiles.mockReturnValue(new Promise(() => undefined));
     renderForm();
     next();
     fireEvent.click(screen.getByText("fill basics"));
     next();
-    await act(async () => {
+    await actAsync(() => {
       fireEvent.click(screen.getByText("add screenshot"));
     });
-    await screen.findByText(/shots:upload-uploading/);
+    await screen.findByText(SHOTS_UPLOADING_RE);
 
     next();
 
@@ -383,7 +398,7 @@ describe("SubmitProjectForm review step", () => {
     });
     await goToReview();
 
-    await act(async () => {
+    await actAsync(() => {
       fireEvent.click(screen.getByTestId("submit-project-button"));
     });
 
@@ -401,7 +416,7 @@ describe("SubmitProjectForm review step", () => {
     });
     await goToReview();
 
-    await act(async () => {
+    await actAsync(() => {
       fireEvent.click(screen.getByTestId("submit-project-button"));
     });
 
@@ -418,13 +433,13 @@ describe("SubmitProjectForm submit", () => {
     await goToReview();
     const submit = screen.getByTestId("submit-project-button");
 
-    await act(async () => {
+    await actAsync(() => {
       fireEvent.click(submit);
     });
     await waitFor(() => expect(h.navigate).toHaveBeenCalledTimes(1));
 
     // Navigation to the project page can take a moment. The button must stay locked.
-    await act(async () => {
+    await actAsync(() => {
       fireEvent.click(screen.getByTestId("submit-project-button"));
     });
 
@@ -437,7 +452,7 @@ describe("SubmitProjectForm submit", () => {
   });
 
   it("ignores a fast double click", async () => {
-    let resolve: (value: unknown) => void = () => {};
+    let resolve: (value: unknown) => void = () => undefined;
     h.submitProjectFn.mockReturnValue(
       new Promise((r) => {
         resolve = r;
@@ -446,11 +461,11 @@ describe("SubmitProjectForm submit", () => {
     await goToReview();
     const submit = screen.getByTestId("submit-project-button");
 
-    await act(async () => {
+    await actAsync(() => {
       fireEvent.click(submit);
       fireEvent.click(submit);
     });
-    await act(async () => {
+    await actAsync(() => {
       resolve({ success: true, slug: "vibe-board" });
     });
 
@@ -478,7 +493,10 @@ describe("SubmitProjectForm submit", () => {
 
 describe("SubmitProjectForm review fixes", () => {
   it("does not leave the source step while an import is still running", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockReturnValue(new Promise(() => {})));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockReturnValue(new Promise(() => undefined))
+    );
     renderForm();
     await importRepo();
 
@@ -513,13 +531,13 @@ describe("SubmitProjectForm review fixes", () => {
     next();
     await screen.findByTestId("submit-project-button");
 
-    expect(screen.getByText(/^https:\/\/vibeboard\.app/)).toBeInTheDocument();
+    expect(screen.getByText(VIBEBOARD_URL_RE)).toBeInTheDocument();
   });
 
   it("keeps the submitted screenshots when the page unmounts after success", async () => {
     h.submitProjectFn.mockResolvedValue({ success: true, slug: "vibe-board" });
     await goToReview();
-    await act(async () => {
+    await actAsync(() => {
       fireEvent.click(screen.getByTestId("submit-project-button"));
     });
     await waitFor(() => expect(h.navigate).toHaveBeenCalled());
@@ -543,9 +561,7 @@ describe("SubmitProjectForm QA round 1", () => {
     renderForm();
     await importRepo();
 
-    expect(
-      await screen.findByText(/could not find that repository/i)
-    ).toBeInTheDocument();
+    expect(await screen.findByText(REPO_NOT_FOUND_RE)).toBeInTheDocument();
   });
 
   it("clears the importing announcement when the import fails", async () => {
@@ -567,7 +583,7 @@ describe("SubmitProjectForm QA round 1", () => {
     await importRepo();
     expect(screen.getByText("Importing repository")).toBeInTheDocument();
 
-    await act(async () => {
+    await actAsync(() => {
       fail();
     });
 
@@ -587,7 +603,7 @@ describe("SubmitProjectForm QA round 1", () => {
     next();
     await screen.findByTestId("submit-project-button");
     h.submitProjectFn.mockResolvedValue({ success: true, slug: "vibe-board" });
-    await act(async () => {
+    await actAsync(() => {
       fireEvent.click(screen.getByTestId("submit-project-button"));
     });
 
@@ -595,9 +611,9 @@ describe("SubmitProjectForm QA round 1", () => {
   });
 
   it("does not delete screenshots on unmount while the submit is still running", async () => {
-    h.submitProjectFn.mockReturnValue(new Promise(() => {}));
+    h.submitProjectFn.mockReturnValue(new Promise(() => undefined));
     await goToReview();
-    await act(async () => {
+    await actAsync(() => {
       fireEvent.click(screen.getByTestId("submit-project-button"));
     });
 
@@ -609,7 +625,7 @@ describe("SubmitProjectForm QA round 1", () => {
   it("deletes screenshots on unmount again after a failed submit", async () => {
     h.submitProjectFn.mockResolvedValue({ success: false, error: "Nope" });
     await goToReview();
-    await act(async () => {
+    await actAsync(() => {
       fireEvent.click(screen.getByTestId("submit-project-button"));
     });
     await screen.findByText("Nope");
@@ -626,10 +642,10 @@ describe("SubmitProjectForm QA round 1", () => {
     next();
     fireEvent.click(screen.getByText("fill basics"));
     next();
-    await act(async () => {
+    await actAsync(() => {
       fireEvent.click(screen.getByText("add screenshot only"));
     });
-    await screen.findByText(/shots:.*upload-done/);
+    await screen.findByText(SHOTS_UPLOAD_DONE_RE);
 
     next();
 
@@ -639,9 +655,9 @@ describe("SubmitProjectForm QA round 1", () => {
 
 describe("SubmitProjectForm QA round 2", () => {
   it("keeps the submit button's name while it is loading", async () => {
-    h.submitProjectFn.mockReturnValue(new Promise(() => {}));
+    h.submitProjectFn.mockReturnValue(new Promise(() => undefined));
     await goToReview();
-    await act(async () => {
+    await actAsync(() => {
       fireEvent.click(screen.getByTestId("submit-project-button"));
     });
 

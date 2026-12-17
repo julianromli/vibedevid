@@ -1,9 +1,11 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+const LINE_BREAK = /\r?\n/u;
+
 export function parseEnvFile(contents: string): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const line of contents.split(/\r?\n/)) {
+  for (const line of contents.split(LINE_BREAK)) {
     if (!line || line.startsWith("#")) {
       continue;
     }

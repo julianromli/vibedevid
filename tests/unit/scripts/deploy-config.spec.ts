@@ -4,13 +4,17 @@ import { describe, expect, it } from "vite-plus/test";
 
 const root = path.resolve(import.meta.dirname, "../../..");
 
+const JSONC_COMMENT_OR_STRING_RE =
+  /(?<str>"(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//gu;
+const TRAILING_COMMA_RE = /,(?<closer>\s*[}\]])/gu;
+
 /** Parse JSONC: drop comments (strings are matched first and kept), then trailing commas. */
 function parseJsonc(text: string): unknown {
   const withoutComments = text.replace(
-    /("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
-    (_, str) => str ?? ""
+    JSONC_COMMENT_OR_STRING_RE,
+    (_, str: string | undefined) => str ?? ""
   );
-  return JSON.parse(withoutComments.replace(/,(\s*[}\]])/g, "$1"));
+  return JSON.parse(withoutComments.replace(TRAILING_COMMA_RE, "$<closer>"));
 }
 
 describe("deploy config guards", () => {

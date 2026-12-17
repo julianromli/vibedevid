@@ -32,7 +32,7 @@ describe("loadHomeProjects", () => {
     fetchProjectPage.mockRejectedValue(new Error("connection refused"));
     const consoleError = vi
       .spyOn(console, "error")
-      .mockImplementation(() => {});
+      .mockImplementation(() => undefined);
 
     await expect(loadHomeProjects("trending", "saas")).resolves.toEqual({
       projects: [],
