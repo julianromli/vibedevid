@@ -1,5 +1,5 @@
--- Neon schema for VibeDev ID (no RLS — authorization in application layer)
--- Run once against Neon: bun run scripts/migrate-to-neon.ts schema
+-- Base schema for VibeDev ID (no RLS — authorization in application layer)
+-- Applied by: bun run migrate:schema (scripts/migrate.ts)
 
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";

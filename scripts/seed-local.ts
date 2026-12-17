@@ -1,5 +1,5 @@
 /**
- * Load demo rows into a local Neon database.
+ * Load demo rows into a local Postgres database.
  *
  *   bun run db:seed
  *   bun run db:seed -- --reset
@@ -353,7 +353,7 @@ async function main() {
   loadSeedEnv();
   assertSeedFixtures();
   assertSafeSeedTarget({
-    siteUrls: [process.env.VITE_SITE_URL, process.env.NEXT_PUBLIC_SITE_URL],
+    siteUrls: [process.env.NEXT_PUBLIC_SITE_URL, process.env.BETTER_AUTH_URL],
     allowProduction: process.env.SEED_ALLOW_PRODUCTION === "1",
   });
 

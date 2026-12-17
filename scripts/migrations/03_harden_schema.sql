@@ -1,4 +1,4 @@
--- Harden Neon schema: uniqueness, XOR checks, indexes, auth cleanup, drop staging.
+-- Harden schema: uniqueness, XOR checks, indexes, auth cleanup, drop staging.
 -- Idempotent. Applied by `bun run migrate:schema` after 01 and 02.
 
 CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
