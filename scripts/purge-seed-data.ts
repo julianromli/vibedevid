@@ -7,8 +7,8 @@
  *   bun run db:purge-seed
  */
 
-import { purgeSeedRows } from "@/lib/server/purge-seed-content";
 import { loadSeedEnv } from "./seed/env";
+import { purgeSeedRows } from "./seed/purge";
 
 async function main() {
   loadSeedEnv();

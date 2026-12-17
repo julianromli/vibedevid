@@ -1,4 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  beforeEach,
+  describe,
+  expect,
+  it,
+  it as test,
+  vi,
+} from "vite-plus/test";
 import {
   deleteUploadthingFiles,
   ourFileRouter,
@@ -36,6 +43,7 @@ const h = vi.hoisted(() => {
       })
     ),
     constructedWith: [] as Array<{ token?: string } | undefined>,
+    blockReason: null as string | null,
   };
 
   return {
@@ -67,6 +75,18 @@ vi.mock("@/lib/server/runtime-secrets", () => ({
   }),
 }));
 
+vi.mock("@/lib/server/auth", () => ({
+  requireUser: async () => ({ id: "user-1" }),
+}));
+
+vi.mock("@/lib/server/account-status", () => ({
+  mutationBlockReason: async () => h.state.blockReason,
+}));
+
+vi.mock("@/lib/server/project-uploads", () => ({
+  recordProjectUpload: async () => undefined,
+}));
+
 vi.mock("uploadthing/server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("uploadthing/server")>();
   return {
@@ -78,6 +98,7 @@ vi.mock("uploadthing/server", async (importOriginal) => {
 beforeEach(() => {
   h.state.token = VALID_TOKEN;
   h.state.constructedWith = [];
+  h.state.blockReason = null;
 });
 
 describe("uploadAnonymousImage", () => {
@@ -98,15 +119,53 @@ describe("uploadAnonymousImage", () => {
   });
 });
 
-describe("projectImageUploader", () => {
-  it("accepts only JPG, PNG, and WebP so other types fail before upload", () => {
-    const config = ourFileRouter.projectImageUploader.routerConfig;
+const UPLOADERS = [
+  "projectImageUploader",
+  "blogImageUploader",
+  "avatarUploader",
+] as const;
+
+type MiddlewareFn = (opts: { files: unknown[] }) => Promise<unknown>;
+
+function runMiddleware(
+  name: (typeof UPLOADERS)[number],
+  files: unknown[] = [{}]
+) {
+  const route = ourFileRouter[name] as unknown as { middleware: MiddlewareFn };
+  return route.middleware({ files });
+}
+
+describe.each(UPLOADERS)("%s", (name) => {
+  test("accepts only JPG, PNG, and WebP so other types fail before upload", () => {
+    const config = ourFileRouter[name].routerConfig;
     expect(Object.keys(config).sort()).toEqual([
       "image/jpeg",
       "image/png",
       "image/webp",
     ]);
   });
+
+  test("lets an active signed-in user upload", async () => {
+    await expect(runMiddleware(name)).resolves.toEqual({ userId: "user-1" });
+  });
+
+  test("rejects a suspended account in middleware", async () => {
+    h.state.blockReason = "This account is suspended";
+    await expect(runMiddleware(name)).rejects.toThrow(
+      "This account is suspended"
+    );
+  });
+});
+
+describe("single-image uploaders", () => {
+  it.each(["blogImageUploader", "avatarUploader"] as const)(
+    "%s rejects more than one file per request",
+    async (name) => {
+      await expect(runMiddleware(name, [{}, {}])).rejects.toThrow(
+        "Upload one image at a time"
+      );
+    }
+  );
 });
 
 describe("deleteUploadthingFiles", () => {

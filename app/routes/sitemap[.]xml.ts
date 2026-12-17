@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { eq, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { isReservedProfileSlug } from "@/lib/reserved-profile-slugs";
 import { getSiteUrl } from "@/lib/seo/site-url";
 import type { SitemapEntry } from "@/lib/seo/sitemap-xml";
@@ -31,7 +31,8 @@ function staticEntries(base: string): SitemapEntry[] {
 }
 
 /**
- * Published posts, approved events, public profiles, and projects.
+ * Published posts, approved events, public profiles (claimed, not
+ * suspended), and projects.
  * `projects` has no draft, hidden, or published column. Every saved project is public.
  * `lastmod` is omitted when the row timestamp is null. It is never "now".
  */
@@ -63,7 +64,13 @@ async function getDynamicEntries(base: string): Promise<SitemapEntry[]> {
     db
       .select({ username: users.username, updatedAt: users.updatedAt })
       .from(users)
-      .where(isNotNull(users.username)),
+      .where(
+        and(
+          isNotNull(users.username),
+          isNotNull(users.usernameClaimedAt),
+          sql`${users.isSuspended} is not true`
+        )
+      ),
   ]);
 
   const postEntries = postRows

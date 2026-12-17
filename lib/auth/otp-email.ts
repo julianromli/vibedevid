@@ -1,20 +1,7 @@
 import { escapeHtml } from "@/lib/auth/html";
 import { renderOtpEmailHtml } from "@/lib/auth/otp-email-template";
 import type { Locale } from "@/lib/locale";
-import { DEFAULT_LOCALE, isLocale, LOCALE_COOKIE_NAME } from "@/lib/locale";
-
-function readCookie(header: string | null, name: string): string | undefined {
-  if (!header) {
-    return undefined;
-  }
-  for (const part of header.split(";")) {
-    const [rawName, ...rest] = part.trim().split("=");
-    if (rawName === name) {
-      return decodeURIComponent(rest.join("="));
-    }
-  }
-  return undefined;
-}
+import { DEFAULT_LOCALE, isLocale, readLocaleCookieValue } from "@/lib/locale";
 
 /** OTP email language: site locale cookie, then Accept-Language, then Indonesian. */
 export function resolveEmailLocale(
@@ -23,7 +10,7 @@ export function resolveEmailLocale(
   if (!headers) {
     return DEFAULT_LOCALE;
   }
-  const cookieLocale = readCookie(headers.get("cookie"), LOCALE_COOKIE_NAME);
+  const cookieLocale = readLocaleCookieValue(headers.get("cookie"));
   if (cookieLocale) {
     return isLocale(cookieLocale) ? cookieLocale : DEFAULT_LOCALE;
   }

@@ -6,6 +6,7 @@ import {
   normalizeProfileSocialUrl,
   normalizeProfileWebsiteUrl,
 } from "@/lib/profile-social-links";
+import { mutationBlockReason } from "@/lib/server/account-status";
 import { getServerSession, requireUser } from "@/lib/server/auth";
 import { validateUsername } from "@/lib/username";
 import type { User } from "@/types/homepage";
@@ -80,6 +81,10 @@ export async function updateUserProfile(
 ): Promise<UpdateProfileResult> {
   try {
     const sessionUser = await requireUser();
+    const blocked = await mutationBlockReason(sessionUser.id);
+    if (blocked) {
+      return { success: false, error: blocked };
+    }
     const db = getDb();
 
     const [currentUser] = await db

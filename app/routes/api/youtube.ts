@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { requireAdminOrModeratorUser } from "@/lib/server/auth";
 import {
   cleanDescription,
   extractYouTubeVideoId,
@@ -229,38 +230,18 @@ async function fetchYouTubeMetadata(url: string): Promise<Response> {
 export const Route = createFileRoute("/api/youtube")({
   server: {
     handlers: {
+      // Only the admin video manager uses this; gate it so it isn't an open
+      // scraping proxy (each call makes two outbound fetches).
       POST: async ({ request }) => {
         try {
-          const { url } = await request.json();
-          return fetchYouTubeMetadata(url);
-        } catch (error) {
-          console.error("YouTube API Error:", error);
-          return Response.json(
-            {
-              error:
-                "Terjadi error saat mengambil data video. Coba lagi ya cuy!",
-            },
-            { status: 500 }
-          );
-        }
-      },
-
-      GET: ({ request }) => {
-        const { searchParams } = new URL(request.url);
-        const url = searchParams.get("url");
-
-        if (!url) {
-          return Response.json(
-            {
-              error:
-                'Parameter "url" diperlukan. Contoh: /api/youtube?url=https://youtube.com/watch?v=VIDEO_ID',
-            },
-            { status: 400 }
-          );
+          await requireAdminOrModeratorUser();
+        } catch {
+          return Response.json({ error: "Unauthorized" }, { status: 401 });
         }
 
         try {
-          return fetchYouTubeMetadata(url);
+          const { url } = await request.json();
+          return await fetchYouTubeMetadata(url);
         } catch (error) {
           console.error("YouTube API Error:", error);
           return Response.json(

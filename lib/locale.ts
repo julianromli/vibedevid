@@ -13,7 +13,14 @@ export type Locale = (typeof LOCALES)[number];
 
 export const DEFAULT_LOCALE: Locale = "id";
 
-export const LOCALE_COOKIE_NAME = "NEXT_LOCALE";
+export const LOCALE_COOKIE_NAME = "vibedev_locale";
+
+/**
+ * Name used before the rename (Next.js era). Still read as a fallback so
+ * visitors keep their language; the request middleware rewrites it to
+ * LOCALE_COOKIE_NAME and expires it on the next page response.
+ */
+export const LEGACY_LOCALE_COOKIE_NAME = "NEXT_LOCALE";
 
 export const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
@@ -70,6 +77,20 @@ function parseCookieValue(
 }
 
 /**
+ * Raw locale cookie value from a Cookie header: the current name first, then
+ * the legacy name. Not validated; callers decide how to treat bad values.
+ */
+export function readLocaleCookieValue(
+  cookieHeader: string | null | undefined
+): string | undefined {
+  const source = cookieHeader ?? "";
+  return (
+    parseCookieValue(source, LOCALE_COOKIE_NAME) ??
+    parseCookieValue(source, LEGACY_LOCALE_COOKIE_NAME)
+  );
+}
+
+/**
  * Read the locale cookie without touching `navigator`. In-app browsers often
  * delay or block cookies; a missing or unreadable cookie must fall back to
  * the default locale so SSR HTML and the first client render stay in sync.
@@ -78,8 +99,7 @@ function parseCookieValue(
  * `document.cookie` (empty string when `document` is missing or throws).
  */
 export function readLocaleCookie(cookieHeader?: string | null): Locale {
-  const source = cookieHeader ?? readDocumentCookie();
-  const value = parseCookieValue(source, LOCALE_COOKIE_NAME);
+  const value = readLocaleCookieValue(cookieHeader ?? readDocumentCookie());
   return isLocale(value) ? value : DEFAULT_LOCALE;
 }
 
@@ -118,6 +138,7 @@ export function ssrLocaleScript(locale: Locale): string {
  */
 export async function getServerLocale(): Promise<Locale> {
   const { getCookie } = await import("@tanstack/react-start/server");
-  const cookieLocale = getCookie(LOCALE_COOKIE_NAME);
+  const cookieLocale =
+    getCookie(LOCALE_COOKIE_NAME) ?? getCookie(LEGACY_LOCALE_COOKIE_NAME);
   return isLocale(cookieLocale) ? cookieLocale : DEFAULT_LOCALE;
 }

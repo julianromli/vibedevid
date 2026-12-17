@@ -11,7 +11,10 @@ import {
   lte,
   or,
 } from "drizzle-orm";
-import { ProjectUpdateSchema } from "@/lib/actions/admin/schemas";
+import {
+  DEFAULT_PAGE_SIZE,
+  ProjectUpdateSchema,
+} from "@/lib/actions/admin/schemas";
 import { requireAdmin } from "@/lib/auth/permissions";
 import { getDb } from "@/lib/db";
 import { containsPattern } from "@/lib/db/like-pattern";
@@ -25,8 +28,6 @@ import {
   views,
 } from "@/lib/db/schema";
 import { requireUser } from "@/lib/server/auth";
-
-const DEFAULT_PAGE_SIZE = 20;
 
 export interface AdminProject {
   author: {

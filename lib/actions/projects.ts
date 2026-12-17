@@ -275,32 +275,6 @@ export async function cleanupProjectProvisionalUpload(
   return result;
 }
 
-export async function cleanupReplacedProjectProvisionalUpload(
-  previousImageKey: string,
-  nextImageKey: string
-): Promise<ProvisionalUploadCleanupResult> {
-  const session = await getServerSession();
-
-  if (!session?.user) {
-    return {
-      success: false,
-      deletedCount: 0,
-    };
-  }
-
-  const normalizedPreviousKey = previousImageKey.trim();
-  const normalizedNextKey = nextImageKey.trim();
-
-  if (!normalizedPreviousKey || normalizedPreviousKey === normalizedNextKey) {
-    return {
-      success: true,
-      deletedCount: 0,
-    };
-  }
-
-  return cleanupProjectProvisionalUpload(normalizedPreviousKey);
-}
-
 async function resolveProjectIdFromSlug(
   projectSlug: string
 ): Promise<{ ok: true; projectId: number } | { ok: false; error: string }> {

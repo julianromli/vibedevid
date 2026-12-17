@@ -40,11 +40,6 @@ const localeAndAuthMiddleware = createMiddleware().server(
       return next();
     }
 
-    const { ensureProductionSeedPurged } = await import(
-      "@/lib/server/purge-seed-content"
-    );
-    await ensureProductionSeedPurged(request);
-
     const localeResult = await applyLocaleMiddleware(request, pathname);
     if (localeResult instanceof Response) {
       return localeResult;

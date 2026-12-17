@@ -1,11 +1,10 @@
 import type { SQL } from "drizzle-orm";
-import { and, count, desc, eq, gte, inArray, lte } from "drizzle-orm";
-import { requireAdmin } from "@/lib/auth/permissions";
+import { and, count, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { requireAdminOrModerator } from "@/lib/auth/permissions";
 import { getDb } from "@/lib/db";
 import { blogReports, comments, posts, projects, users } from "@/lib/db/schema";
 import { requireUser } from "@/lib/server/auth";
-
-const DEFAULT_PAGE_SIZE = 20;
+import { DEFAULT_PAGE_SIZE } from "./schemas";
 
 export interface ReportedComment {
   comment: {
@@ -24,6 +23,8 @@ export interface ReportedComment {
   comment_id: string;
   created_at: string;
   entity_id: string;
+  /** Public URL slug of the post/project; "" when the entity is gone. */
+  entity_slug: string;
   entity_title: string;
   entity_type: "post" | "project";
   id: string;
@@ -49,27 +50,45 @@ export interface ReportFilters {
   status?: "all" | "pending" | "reviewed" | "dismissed";
 }
 
-async function checkAdminAccess() {
+/** Comment-report moderation is open to admins and moderators. */
+async function checkModeratorAccess() {
   const user = await requireUser();
-  await requireAdmin(user.id);
+  await requireAdminOrModerator(user.id);
   return user;
+}
+
+interface EntityRef {
+  slug: string;
+  title: string;
 }
 
 function describeReportEntity(
   entityInfo: { type: "post" | "project"; entityId: string } | undefined,
-  postMap: Map<string, string>,
-  projectMap: Map<number, string>
-): Pick<ReportedComment, "entity_type" | "entity_id" | "entity_title"> {
+  postMap: Map<string, EntityRef>,
+  projectMap: Map<number, EntityRef>
+): Pick<
+  ReportedComment,
+  "entity_type" | "entity_id" | "entity_slug" | "entity_title"
+> {
   if (!entityInfo) {
-    return { entity_type: "post", entity_id: "", entity_title: "Unknown" };
+    return {
+      entity_type: "post",
+      entity_id: "",
+      entity_slug: "",
+      entity_title: "Unknown",
+    };
   }
+  const entity =
+    entityInfo.type === "post"
+      ? postMap.get(entityInfo.entityId)
+      : projectMap.get(Number(entityInfo.entityId));
   return {
     entity_type: entityInfo.type,
     entity_id: entityInfo.entityId,
+    entity_slug: entity?.slug ?? "",
     entity_title:
-      entityInfo.type === "post"
-        ? postMap.get(entityInfo.entityId) || "Unknown Post"
-        : projectMap.get(Number(entityInfo.entityId)) || "Unknown Project",
+      entity?.title ||
+      (entityInfo.type === "post" ? "Unknown Post" : "Unknown Project"),
   };
 }
 
@@ -79,7 +98,7 @@ export async function getReportedComments(
   pageSize: number = DEFAULT_PAGE_SIZE
 ): Promise<GetReportedCommentsResult> {
   try {
-    await checkAdminAccess();
+    await checkModeratorAccess();
 
     const db = getDb();
     const conditions: SQL[] = [];
@@ -172,13 +191,17 @@ export async function getReportedComments(
     const [postRows, projectRows, reporterRows] = await Promise.all([
       postIds.length > 0
         ? db
-            .select({ id: posts.id, title: posts.title })
+            .select({ id: posts.id, title: posts.title, slug: posts.slug })
             .from(posts)
             .where(inArray(posts.id, postIds))
         : Promise.resolve([]),
       projectIds.length > 0
         ? db
-            .select({ id: projects.id, title: projects.title })
+            .select({
+              id: projects.id,
+              title: projects.title,
+              slug: projects.slug,
+            })
             .from(projects)
             .where(inArray(projects.id, projectIds))
         : Promise.resolve([]),
@@ -191,14 +214,22 @@ export async function getReportedComments(
         })
         .from(blogReports)
         .leftJoin(users, eq(blogReports.reporterId, users.id))
-        .where(whereClause),
+        // Only this page's reports, not every report matching the filter.
+        .where(
+          reportRows.length > 0
+            ? inArray(
+                blogReports.id,
+                reportRows.map((r) => r.id)
+              )
+            : sql`false`
+        ),
     ]);
 
-    const postMap = new Map<string, string>(
-      postRows.map((p) => [p.id, p.title])
+    const postMap = new Map<string, EntityRef>(
+      postRows.map((p) => [p.id, { slug: p.slug, title: p.title }])
     );
-    const projectMap = new Map<number, string>(
-      projectRows.map((p) => [p.id, p.title])
+    const projectMap = new Map<number, EntityRef>(
+      projectRows.map((p) => [p.id, { slug: p.slug, title: p.title }])
     );
     const reporterMap = new Map(
       reporterRows.map((r) => [
@@ -215,11 +246,8 @@ export async function getReportedComments(
       const entityInfo = report.commentId
         ? commentEntityMap.get(report.commentId)
         : undefined;
-      const { entity_type, entity_id, entity_title } = describeReportEntity(
-        entityInfo,
-        postMap,
-        projectMap
-      );
+      const { entity_type, entity_id, entity_slug, entity_title } =
+        describeReportEntity(entityInfo, postMap, projectMap);
 
       const reporter = reporterMap.get(report.id);
 
@@ -252,6 +280,7 @@ export async function getReportedComments(
         },
         entity_type,
         entity_id,
+        entity_slug,
         entity_title,
       };
     });
@@ -274,7 +303,7 @@ export async function adminDeleteComment(
   commentId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    await checkAdminAccess();
+    await checkModeratorAccess();
 
     const db = getDb();
 
@@ -304,7 +333,7 @@ export async function dismissReport(
   reportId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    await checkAdminAccess();
+    await checkModeratorAccess();
 
     const db = getDb();
     const updatedRows = await db
@@ -333,7 +362,7 @@ export async function takeActionOnReport(
   action: "delete" | "dismiss" | "warn"
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    await checkAdminAccess();
+    await checkModeratorAccess();
 
     const db = getDb();
 
@@ -353,23 +382,15 @@ export async function takeActionOnReport(
       if (!report.commentId) {
         return { success: false, error: "Comment could not be deleted" };
       }
-      const result = await adminDeleteComment(report.commentId);
-      if (!result.success) {
-        return result;
-      }
-
-      const updatedRows = await db
-        .update(blogReports)
-        .set({ status: "reviewed" })
-        .where(eq(blogReports.id, reportId))
-        .returning({ id: blogReports.id });
-
-      if (!updatedRows.length) {
-        return { success: false, error: "Report not found" };
-      }
-    } else if (action === "dismiss") {
+      // Deleting the comment also removes this report (and any others for
+      // the same comment) via blog_reports.comment_id ON DELETE CASCADE, so
+      // there is no report row left to mark as reviewed.
+      return await adminDeleteComment(report.commentId);
+    }
+    if (action === "dismiss") {
       return await dismissReport(reportId);
-    } else if (action === "warn") {
+    }
+    if (action === "warn") {
       const updatedRows = await db
         .update(blogReports)
         .set({ status: "reviewed" })
@@ -387,42 +408,6 @@ export async function takeActionOnReport(
     return {
       success: false,
       error: error instanceof Error ? error.message : "Failed to take action",
-    };
-  }
-}
-
-export async function getCommentModerationStats(): Promise<{
-  success: boolean;
-  stats?: {
-    total_reports: number;
-    pending_reports: number;
-    reviewed_reports: number;
-    dismissed_reports: number;
-  };
-  error?: string;
-}> {
-  try {
-    await checkAdminAccess();
-
-    const db = getDb();
-    const reportRows = await db
-      .select({ status: blogReports.status })
-      .from(blogReports);
-
-    const stats = {
-      total_reports: reportRows.length,
-      pending_reports: reportRows.filter((r) => r.status === "pending").length,
-      reviewed_reports: reportRows.filter((r) => r.status === "reviewed")
-        .length,
-      dismissed_reports: reportRows.filter((r) => r.status === "dismissed")
-        .length,
-    };
-
-    return { success: true, stats };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Failed to load stats",
     };
   }
 }

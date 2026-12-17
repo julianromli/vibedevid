@@ -28,26 +28,26 @@ afterEach(() => {
 
 describe("getSiteUrl", () => {
   it("rewrites the legacy domain and www to the canonical apex", () => {
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://vibedevid.com/");
+    vi.stubEnv("SITE_URL", "https://vibedevid.com/");
     expect(getSiteUrl()).toBe(CANONICAL_SITE_ORIGIN);
 
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://www.vibedeveloper.id");
+    vi.stubEnv("SITE_URL", "https://www.vibedeveloper.id");
     expect(getSiteUrl()).toBe(CANONICAL_SITE_ORIGIN);
   });
 
   it("strips a DNS trailing-dot FQDN before rewriting the origin", () => {
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://vibedevid.com.");
+    vi.stubEnv("SITE_URL", "https://vibedevid.com.");
     expect(getSiteUrl()).toBe(CANONICAL_SITE_ORIGIN);
 
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://vibedeveloper.id.");
+    vi.stubEnv("SITE_URL", "https://vibedeveloper.id.");
     expect(getSiteUrl()).toBe(CANONICAL_SITE_ORIGIN);
   });
 
   it("reads the Worker binding when process.env is empty", () => {
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
     vi.stubEnv("SITE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
     (globalThis as { __env__?: Record<string, string> }).__env__ = {
-      NEXT_PUBLIC_SITE_URL: "https://www.vibedevid.com",
+      SITE_URL: "https://www.vibedevid.com",
     };
 
     expect(getSiteUrl()).toBe(CANONICAL_SITE_ORIGIN);
@@ -67,14 +67,14 @@ describe("getSiteUrl", () => {
   });
 
   it("keeps localhost for local development", () => {
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "http://localhost:3000");
+    vi.stubEnv("SITE_URL", "http://localhost:3000");
     expect(getSiteUrl()).toBe("http://localhost:3000");
   });
 });
 
 describe("absoluteUrl", () => {
   it("builds a path on the canonical origin", () => {
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://vibedevid.com");
+    vi.stubEnv("SITE_URL", "https://vibedevid.com");
     expect(absoluteUrl("/blog/hello")).toBe(
       `${CANONICAL_SITE_ORIGIN}/blog/hello`
     );
@@ -140,7 +140,7 @@ describe("getCanonicalHostRedirect", () => {
       `${CANONICAL_SITE_ORIGIN}/blog?ref=nav`
     );
     expect(response?.headers.get("Cache-Control")).toBe("private, no-store");
-    expect(response?.headers.get("set-cookie")).toContain("NEXT_LOCALE=en");
+    expect(response?.headers.get("set-cookie")).toContain("vibedev_locale=en");
     expect(response?.headers.get("Cache-Control")).not.toContain("public");
   });
 
@@ -165,7 +165,7 @@ describe("getCanonicalHostRedirect", () => {
       `${CANONICAL_SITE_ORIGIN}/event/list?ref=nav`
     );
     expect(response?.headers.get("Cache-Control")).toBe("private, no-store");
-    expect(response?.headers.get("set-cookie")).toContain("NEXT_LOCALE=en");
+    expect(response?.headers.get("set-cookie")).toContain("vibedev_locale=en");
   });
 
   it("returns a 301 response for GET and HEAD on alias hosts", () => {
@@ -292,5 +292,13 @@ describe("sitemap.xml", () => {
     const response = sitemapUnavailableResponse();
     expect(response.status).toBe(503);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
+  });
+});
+
+describe("getSiteUrl legacy env name", () => {
+  it("still reads NEXT_PUBLIC_SITE_URL when SITE_URL is unset", () => {
+    vi.stubEnv("SITE_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "http://localhost:3000");
+    expect(getSiteUrl()).toBe("http://localhost:3000");
   });
 });

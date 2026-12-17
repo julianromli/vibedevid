@@ -25,8 +25,11 @@ export const ProjectIdSchema = z
 // Post ID validation - UUID format
 export const PostIdSchema = z.string().uuid("Invalid post ID format");
 
-// User ID validation - UUID format
-export const UserIdSchema = z.string().uuid("Invalid user ID format");
+// User ID validation. Legacy migrated users have UUIDs; better-auth signups get
+// 32-char alphanumeric IDs, so a UUID check would reject every new user.
+export const UserIdSchema = z
+  .string()
+  .regex(/^[A-Za-z0-9-]{20,64}$/u, "Invalid user ID format");
 
 // Comment ID validation - UUID format
 export const CommentIdSchema = z.string().uuid("Invalid comment ID format");
@@ -84,17 +87,47 @@ export const ProjectUpdateSchema = z.object({
   featured: z.boolean().optional(),
 });
 
+// Blog post tags: at most 10 per post, each 1-40 characters after trimming.
+// Keep in sync with MAX_TAGS_PER_POST / MAX_TAG_NAME_LENGTH in lib/tags.ts.
+export const PostTagsSchema = z
+  .array(z.string().trim().min(1).max(40))
+  .max(10, "A post can have at most 10 tags");
+
 // Post update validation
+// Fields match what adminUpdatePost applies. The admin edit dialog sends ""
+// for a cleared cover image and 0 for an unset read time; both become null.
+const HTTP_URL_PATTERN = /^https?:\/\//iu;
+
 export const PostUpdateSchema = z.object({
-  title: z.string().min(1).max(200).optional(),
+  title: z.string().trim().min(1).max(200).optional(),
   excerpt: z.string().max(500).optional().nullable(),
-  cover_image: z.string().url().optional().nullable(),
+  cover_image: z
+    .union([
+      z.literal(""),
+      z
+        .string()
+        .url()
+        .max(2048)
+        .regex(HTTP_URL_PATTERN, "Must be an http(s) URL"),
+    ])
+    .optional()
+    .nullable()
+    .transform((value) => (value === "" ? null : value)),
   status: z.enum(["draft", "published", "archived"]).optional(),
   featured: z.boolean().optional(),
-  read_time_minutes: z.number().int().positive().optional().nullable(),
+  read_time_minutes: z
+    .number()
+    .int()
+    .min(0)
+    .max(1000)
+    .optional()
+    .nullable()
+    .transform((value) => (value === 0 ? null : value)),
   content: z.record(z.string(), z.unknown()).optional(),
-  tags: z.array(z.string()).optional(),
+  tags: PostTagsSchema.optional(),
 });
+
+export type PostUpdateInput = z.output<typeof PostUpdateSchema>;
 
 // Tag name validation
 export const TagNameSchema = z

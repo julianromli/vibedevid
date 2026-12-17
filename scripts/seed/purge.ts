@@ -20,10 +20,6 @@ import {
   views,
 } from "@/lib/db/schema";
 import {
-  invalidateCached,
-  SHORT_TTL_CACHE_KEYS,
-} from "@/lib/server/short-ttl-cache";
-import {
   SEED_CATEGORIES,
   SEED_COMMENTS,
   SEED_DESCRIPTION_MARKER,
@@ -37,7 +33,6 @@ import {
   SEED_USERS,
   SEED_VIDEOS,
 } from "@/scripts/seed/fixtures";
-import { requestUrlIsProduction } from "@/scripts/seed/guards";
 
 const seedUserIds = SEED_USERS.map((user) => user.id);
 const seedEmails = SEED_USERS.map((user) => user.email);
@@ -291,6 +286,9 @@ async function deleteSeedRows(db: Db, userIds: string[]): Promise<void> {
  * Delete demo rows inserted by `bun run db:seed`.
  * Real members, projects, posts, events, videos, and testimonials stay.
  * Categories and tags stay when a non-seed row still uses them.
+ *
+ * Run as a one-off via `bun run db:purge-seed`; never imported by the Worker.
+ * Cached video / testimonial lists on the Worker expire on their short TTL.
  */
 export async function purgeSeedRows(): Promise<{ removed: boolean }> {
   const db = getDb();
@@ -300,32 +298,6 @@ export async function purgeSeedRows(): Promise<{ removed: boolean }> {
 
   const userIds = await findSeedUserIds(db);
   await deleteSeedRows(db, userIds);
-  await invalidateCached(SHORT_TTL_CACHE_KEYS.vibeVideos);
-  await invalidateCached(SHORT_TTL_CACHE_KEYS.testimonials);
   console.log("[purge-seed] removed demo seed rows from the database");
   return { removed: true };
-}
-
-let pendingPurge: Promise<void> | null = null;
-
-/**
- * On the production host, remove seed rows once per isolate.
- * Local requests are skipped so `bun run db:seed` still works.
- */
-export function ensureProductionSeedPurged(request: Request): Promise<void> {
-  if (!requestUrlIsProduction(request.url)) {
-    return Promise.resolve();
-  }
-  if (!pendingPurge) {
-    pendingPurge = purgeSeedRows()
-      .then(() => undefined)
-      .catch((error: unknown) => {
-        pendingPurge = null;
-        console.log(
-          "[purge-seed] failed:",
-          error instanceof Error ? error.message : String(error)
-        );
-      });
-  }
-  return pendingPurge;
 }

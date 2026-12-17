@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { getCategories } from "@/lib/categories";
 import { getDb } from "@/lib/db";
 import { toUserProfile } from "@/lib/db/mappers";
@@ -196,15 +196,23 @@ async function fetchUserProjects(username: string): Promise<UserProject[]> {
 async function fetchUserProfileWithStats(username: string) {
   const db = getDb();
 
+  // Pre-onboarding (username not yet claimed) and suspended accounts have no
+  // public profile; both fall through to the not-found path below.
   const [userRow] = await db
     .select()
     .from(users)
-    .where(eq(users.username, username))
+    .where(
+      and(
+        eq(users.username, username),
+        isNotNull(users.usernameClaimedAt),
+        sql`${users.isSuspended} is not true`
+      )
+    )
     .limit(1);
   if (!userRow) {
     return {
       user: null as ProfileUser | null,
-      stats: { projects: 0, likes: 0, views: 0 },
+      stats: { projects: 0, posts: 0, likes: 0, views: 0 },
     };
   }
 
@@ -226,11 +234,7 @@ async function fetchUserProfileWithStats(username: string) {
     role: profile.role,
   };
 
-  const [projectCountResult, projectIdRows, postIdRows] = await Promise.all([
-    db
-      .select({ count: count() })
-      .from(projects)
-      .where(eq(projects.authorId, user.id)),
+  const [projectIdRows, postIdRows] = await Promise.all([
     db
       .select({ id: projects.id })
       .from(projects)
@@ -241,12 +245,11 @@ async function fetchUserProfileWithStats(username: string) {
       .where(and(eq(posts.authorId, user.id), eq(posts.status, "published"))),
   ]);
 
-  const projectCount = projectCountResult[0]?.count ?? 0;
   const projectIds = projectIdRows.map((row) => row.id);
   const postIds = postIdRows.map((row) => row.id);
 
   if (projectIds.length === 0 && postIds.length === 0) {
-    return { user, stats: { projects: projectCount, likes: 0, views: 0 } };
+    return { user, stats: { projects: 0, posts: 0, likes: 0, views: 0 } };
   }
 
   const [likesResult, projectViewsResult, blogViewsResult] = await Promise.all([
@@ -276,7 +279,8 @@ async function fetchUserProfileWithStats(username: string) {
   return {
     user,
     stats: {
-      projects: projectCount,
+      projects: projectIds.length,
+      posts: postIds.length,
       likes: likesResult[0]?.count ?? 0,
       views: totalViews,
     },
@@ -378,6 +382,6 @@ export async function loadProfilePageData(
     isOwner,
     projects: projectsData,
     posts: postsData,
-    stats: { ...stats, posts: postsData.length },
+    stats,
   };
 }

@@ -5,6 +5,7 @@ import {
   SNIFFED_IMAGE_EXTENSION,
   sniffImageMime,
 } from "@/lib/image-sniff";
+import { mutationBlockReason } from "@/lib/server/account-status";
 import { requireUser } from "@/lib/server/auth";
 import { recordProjectUpload } from "@/lib/server/project-uploads";
 import { getServerRuntimeSecrets } from "@/lib/server/runtime-secrets";
@@ -13,6 +14,23 @@ import type { OurFileRouter, UploadedFileMetadata } from "./uploadthing-router";
 
 const ANONYMOUS_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
 const PROJECT_IMAGE_LIMITS = { maxFileSize: "4MB", maxFileCount: 10 } as const;
+const BLOG_IMAGE_LIMITS = { maxFileSize: "4MB", maxFileCount: 1 } as const;
+const AVATAR_IMAGE_LIMITS = { maxFileSize: "2MB", maxFileCount: 1 } as const;
+
+interface ImageRouteLimits {
+  maxFileCount: number;
+  maxFileSize: "2MB" | "4MB";
+}
+
+// Only types the server sniffer accepts. With a generic `image` route a GIF or
+// HEIC uploads fine, onUploadComplete rejects it, and UploadThing hides that error.
+function sniffableImageRoute<T extends ImageRouteLimits>(limits: T) {
+  return {
+    "image/jpeg": limits,
+    "image/png": limits,
+    "image/webp": limits,
+  };
+}
 
 export type { OurFileRouter } from "./uploadthing-router";
 
@@ -63,6 +81,26 @@ export interface UploadCleanupResult {
 async function requireAuthenticatedUserId() {
   const user = await requireUser();
   return user.id;
+}
+
+/**
+ * Shared uploader middleware: signed-in, not suspended, and within the
+ * per-request file count (UploadThing applies maxFileCount per MIME type).
+ */
+async function authorizeImageUpload(
+  files: readonly unknown[],
+  limits: ImageRouteLimits,
+  tooManyMessage: string
+): Promise<{ userId: string }> {
+  if (files.length > limits.maxFileCount) {
+    throw new UploadThingError(tooManyMessage);
+  }
+  const userId = await requireAuthenticatedUserId();
+  const blocked = await mutationBlockReason(userId);
+  if (blocked) {
+    throw new UploadThingError({ code: "FORBIDDEN", message: blocked });
+  }
+  return { userId };
 }
 
 function getUfsUrl(file: unknown): string | undefined {
@@ -130,41 +168,43 @@ export async function deleteUploadthingFiles(
   };
 }
 
-export const ourFileRouter = {
-  // Only types the server sniffer accepts. With a generic `image` route a GIF or
-  // HEIC uploads fine, onUploadComplete rejects it, and UploadThing hides that error.
-  projectImageUploader: f({
-    "image/jpeg": PROJECT_IMAGE_LIMITS,
-    "image/png": PROJECT_IMAGE_LIMITS,
-    "image/webp": PROJECT_IMAGE_LIMITS,
-  })
-    .middleware(async ({ files }) => {
-      // maxFileCount applies per MIME type above, so cap the request as a whole.
-      if (files.length > PROJECT_IMAGE_LIMITS.maxFileCount) {
-        throw new UploadThingError(
-          `Upload at most ${PROJECT_IMAGE_LIMITS.maxFileCount} screenshots at once`
-        );
+/**
+ * Fetch the stored file and check its magic bytes. Non-images (whatever the
+ * client claimed) are deleted from UploadThing and the upload fails.
+ */
+async function verifiedUploadUrl(file: {
+  key: string;
+  url: string;
+}): Promise<string> {
+  const url = getUfsUrl(file) ?? file.url;
+
+  const sniffed = await fetch(url)
+    .then(async (response) => {
+      if (!response.ok) {
+        return null;
       }
-      const userId = await requireAuthenticatedUserId();
-      return { userId };
+      return sniffImageMime(new Uint8Array(await response.arrayBuffer()));
     })
+    .catch(() => null);
+
+  if (!sniffed) {
+    await deleteUploadthingFiles(file.key);
+    throw new Error("Only JPG, PNG, and WebP images are allowed");
+  }
+  return url;
+}
+
+export const ourFileRouter = {
+  projectImageUploader: f(sniffableImageRoute(PROJECT_IMAGE_LIMITS))
+    .middleware(({ files }) =>
+      authorizeImageUpload(
+        files,
+        PROJECT_IMAGE_LIMITS,
+        `Upload at most ${PROJECT_IMAGE_LIMITS.maxFileCount} screenshots at once`
+      )
+    )
     .onUploadComplete(async ({ metadata, file }) => {
-      const ufsUrl = getUfsUrl(file);
-      const url = ufsUrl ?? file.url;
-
-      const sniffed = await fetch(url)
-        .then(async (response) => {
-          if (!response.ok) {
-            return null;
-          }
-          return sniffImageMime(new Uint8Array(await response.arrayBuffer()));
-        })
-        .catch(() => null);
-
-      if (!sniffed) {
-        await deleteUploadthingFiles(file.key);
-        throw new Error("Only JPG, PNG, and WebP images are allowed");
-      }
+      const url = await verifiedUploadUrl(file);
 
       await recordProjectUpload({
         key: file.key,
@@ -172,43 +212,42 @@ export const ourFileRouter = {
         userId: metadata.userId,
       });
 
-      const uploadedFile = {
+      return {
         uploadedBy: metadata.userId,
         url,
         key: file.key,
         name: file.name,
       } satisfies UploadedFileMetadata;
-
-      return uploadedFile;
     }),
 
-  blogImageUploader: f({ image: { maxFileSize: "4MB", maxFileCount: 1 } })
-    .middleware(async () => {
-      const userId = await requireAuthenticatedUserId();
-      return { userId };
-    })
-    .onUploadComplete(({ metadata, file }) => {
-      const ufsUrl = getUfsUrl(file);
-      const url = ufsUrl ?? file.url;
-
-      const uploadedFile = {
+  blogImageUploader: f(sniffableImageRoute(BLOG_IMAGE_LIMITS))
+    .middleware(({ files }) =>
+      authorizeImageUpload(
+        files,
+        BLOG_IMAGE_LIMITS,
+        "Upload one image at a time"
+      )
+    )
+    .onUploadComplete(async ({ metadata, file }) => {
+      const url = await verifiedUploadUrl(file);
+      return {
         uploadedBy: metadata.userId,
         url,
         key: file.key,
         name: file.name,
       } satisfies UploadedFileMetadata;
-
-      return uploadedFile;
     }),
 
-  avatarUploader: f({ image: { maxFileSize: "2MB", maxFileCount: 1 } })
-    .middleware(async () => {
-      const userId = await requireAuthenticatedUserId();
-      return { userId };
-    })
-    .onUploadComplete(({ metadata, file }) => {
-      const ufsUrl = getUfsUrl(file);
-      const url = ufsUrl ?? file.url;
+  avatarUploader: f(sniffableImageRoute(AVATAR_IMAGE_LIMITS))
+    .middleware(({ files }) =>
+      authorizeImageUpload(
+        files,
+        AVATAR_IMAGE_LIMITS,
+        "Upload one image at a time"
+      )
+    )
+    .onUploadComplete(async ({ metadata, file }) => {
+      const url = await verifiedUploadUrl(file);
       return {
         uploadedBy: metadata.userId,
         url,

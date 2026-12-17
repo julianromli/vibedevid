@@ -390,7 +390,11 @@ async function main() {
   loadSeedEnv();
   assertSeedFixtures();
   assertSafeSeedTarget({
-    siteUrls: [process.env.NEXT_PUBLIC_SITE_URL, process.env.BETTER_AUTH_URL],
+    siteUrls: [
+      process.env.SITE_URL,
+      process.env.NEXT_PUBLIC_SITE_URL,
+      process.env.BETTER_AUTH_URL,
+    ],
     allowProduction: process.env.SEED_ALLOW_PRODUCTION === "1",
   });
 

@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { rateLimitBuckets } from "@/lib/db/schema";
 
@@ -39,38 +39,26 @@ async function consumeDatabase(
   windowMs: number,
   now: number
 ): Promise<boolean> {
-  const windowStartMs = now - (now % windowMs);
-  const windowStart = new Date(windowStartMs);
-  const db = getDb();
-  const [row] = await db
-    .select({
-      count: rateLimitBuckets.count,
-      windowStart: rateLimitBuckets.windowStart,
+  const windowStart = new Date(now - (now % windowMs));
+  // One atomic upsert: concurrent hits on the same bucket serialize on the
+  // primary key, so no two requests can read the same count and both pass.
+  const sameWindow = sql`${rateLimitBuckets.windowStart} = excluded.window_start`;
+  const [row] = await getDb()
+    .insert(rateLimitBuckets)
+    .values({ bucket, count: 1, windowStart })
+    .onConflictDoUpdate({
+      target: rateLimitBuckets.bucket,
+      set: {
+        count: sql`CASE WHEN ${sameWindow} THEN ${rateLimitBuckets.count} + 1 ELSE 1 END`,
+        windowStart: sql`excluded.window_start`,
+      },
     })
-    .from(rateLimitBuckets)
-    .where(eq(rateLimitBuckets.bucket, bucket))
-    .limit(1);
+    .returning({ count: rateLimitBuckets.count });
 
-  if (!row || row.windowStart.getTime() !== windowStartMs) {
-    await db
-      .insert(rateLimitBuckets)
-      .values({ bucket, count: 1, windowStart })
-      .onConflictDoUpdate({
-        target: rateLimitBuckets.bucket,
-        set: { count: 1, windowStart },
-      });
+  if (!row) {
     return true;
   }
-
-  if (row.count >= limit) {
-    return false;
-  }
-
-  await db
-    .update(rateLimitBuckets)
-    .set({ count: row.count + 1 })
-    .where(eq(rateLimitBuckets.bucket, bucket));
-  return true;
+  return row.count <= limit;
 }
 
 /**

@@ -1,6 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import type { AdminPost } from "@/lib/actions/admin/posts";
 import {
   adminDeletePost as adminDeletePostAction,
   adminUpdatePost as adminUpdatePostAction,
@@ -10,12 +9,13 @@ import {
 } from "@/lib/actions/admin/posts";
 import {
   PostIdSchema,
+  PostUpdateSchema,
   TagIdSchema,
   TagNameSchema,
 } from "@/lib/actions/admin/schemas";
 
 export const adminUpdatePostFn = createServerFn({ method: "POST" })
-  .validator((data: { postId: string; updates: Partial<AdminPost> }) => data)
+  .validator(z.object({ postId: PostIdSchema, updates: PostUpdateSchema }))
   .handler(async ({ data }) =>
     adminUpdatePostAction(data.postId, data.updates)
   );

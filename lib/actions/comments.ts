@@ -1,11 +1,12 @@
 import { getRequest } from "@tanstack/react-start/server";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { guestCommentNameError } from "@/lib/comment-policy";
 import { getDb } from "@/lib/db";
-import { blogReports, comments, users } from "@/lib/db/schema";
+import { blogReports, comments, posts, users } from "@/lib/db/schema";
 import { mutationBlockReason } from "@/lib/server/account-status";
 import { getServerSession } from "@/lib/server/auth";
 import { clientIpFromHeaders, consumeRateLimit } from "@/lib/server/rate-limit";
+import { isPgUniqueViolation } from "@/lib/slug";
 import type {
   Comment,
   CommentEntityType,
@@ -83,6 +84,12 @@ export async function createComment(
   const session = await getServerSession();
   const userId = session?.user?.id ?? null;
 
+  // Blog posts only take comments from signed-in users (the UI renders
+  // allowGuest={false}); enforce it here, not just in the client.
+  if (!userId && entityType === "post") {
+    return { success: false, error: "You must be logged in to comment" };
+  }
+
   const blocked = userId
     ? await mutationBlockReason(userId)
     : await guestCommentBlockReason(guestName);
@@ -104,6 +111,16 @@ export async function createComment(
   };
 
   if (entityType === "post") {
+    // No comments on drafts/archived posts (or non-existent IDs).
+    const [post] = await db
+      .select({ id: posts.id })
+      .from(posts)
+      .where(and(eq(posts.id, entityId), eq(posts.status, "published")))
+      .limit(1)
+      .catch(() => []);
+    if (!post) {
+      return { success: false, error: "Post not found" };
+    }
     insertValues.postId = entityId;
   } else {
     const projectId = Number(entityId);
@@ -188,6 +205,11 @@ export async function reportComment(
     };
   }
 
+  const blocked = await mutationBlockReason(session.user.id);
+  if (blocked) {
+    return { success: false, error: blocked };
+  }
+
   if (!(commentId && reason)) {
     return { success: false, error: "Comment ID and reason are required" };
   }
@@ -201,8 +223,7 @@ export async function reportComment(
       reason: reason.trim(),
     });
   } catch (error) {
-    const pgError = error as { code?: string };
-    if (pgError.code === "23505") {
+    if (isPgUniqueViolation(error)) {
       return {
         success: false,
         error: "You have already reported this comment",

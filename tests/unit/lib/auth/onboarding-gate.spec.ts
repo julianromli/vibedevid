@@ -25,7 +25,7 @@ describe("onboarding gate", () => {
   it.each([
     "/user/auth",
     "/api/auth/sign-out",
-    "/api/auth-check",
+    "/api/github-import",
     "/_serverFn/abc",
     "/terms-of-service",
     "/privacy-policy",
