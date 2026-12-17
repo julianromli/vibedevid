@@ -1,5 +1,3 @@
-"use client";
-
 import { Bold, Code, Italic, Strikethrough } from "lucide-react";
 import { EditorBubbleItem, useEditor } from "novel";
 import { Toggle } from "@/components/ui/toggle";

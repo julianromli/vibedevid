@@ -1,6 +1,5 @@
-"use client";
-
 import { BadgeCheck, ChevronsUpDown, LogOut } from "lucide-react";
+import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -17,6 +16,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { signOut } from "@/lib/auth/client";
 
 interface Props {
   user: {
@@ -25,6 +25,16 @@ interface Props {
     avatar: string;
     username?: string;
   };
+}
+
+async function handleSignOut() {
+  const { error } = await signOut();
+  if (error) {
+    toast.error("Failed to sign out");
+    return;
+  }
+  // Full navigation so no admin data stays in the router cache.
+  window.location.assign("/");
 }
 
 export function NavUser({ user }: Props) {
@@ -78,7 +88,7 @@ export function NavUser({ user }: Props) {
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
+            <DropdownMenuItem onSelect={handleSignOut}>
               <LogOut />
               Log out
             </DropdownMenuItem>

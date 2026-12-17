@@ -6,8 +6,6 @@
  * than receiving it as props. Dropdowns own their own open/close state.
  */
 
-"use client";
-
 import { Link } from "@tanstack/react-router";
 import { Image } from "@unpic/react";
 import { ChevronDown, Plus } from "lucide-react";

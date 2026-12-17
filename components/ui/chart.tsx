@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import type { LegendPayload } from "recharts";
 import * as RechartsPrimitive from "recharts";

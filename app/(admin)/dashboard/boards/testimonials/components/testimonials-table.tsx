@@ -1,6 +1,5 @@
-"use client";
-
 import { IconQuote } from "@tabler/icons-react";
+import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -30,7 +29,6 @@ import {
   rejectTestimonialFn,
   unpublishTestimonialFn,
 } from "@/lib/actions/testimonials.functions";
-import { useRouter } from "@/lib/navigation";
 
 function statusBadge(status: AdminTestimonial["status"]) {
   if (status === "pending") {
@@ -78,19 +76,23 @@ export function TestimonialsTable({
     successMessage: string
   ) {
     setProcessingIds((prev) => new Set(prev).add(id));
-    const result = await action({ data: { id } });
-    setProcessingIds((prev) => {
-      const next = new Set(prev);
-      next.delete(id);
-      return next;
-    });
-
-    if (result.success) {
-      toast.success(successMessage);
-      void router.refresh();
-      return;
+    try {
+      const result = await action({ data: { id } });
+      if (result.success) {
+        toast.success(successMessage);
+        void router.invalidate();
+        return;
+      }
+      toast.error(result.error || "The update failed");
+    } catch {
+      toast.error("The update failed");
+    } finally {
+      setProcessingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
     }
-    toast.error(result.error || "The update failed");
   }
 
   const title = filterTitle(status);

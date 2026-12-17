@@ -1,8 +1,7 @@
-"use client";
-
 import React from "react";
 import type { Area, Point } from "react-easy-crop";
 import Cropper from "react-easy-crop";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -20,7 +19,38 @@ interface Props {
   aspect?: number; // default 1 (square)
   children: React.ReactNode;
   maxSizeMB?: number; // default 20
+  /** Controlled open state. Lets a separate button open the uploader. */
+  onOpenChange?: (open: boolean) => void;
   onUpload: (file: File) => Promise<{ success: boolean }>;
+  open?: boolean;
+}
+
+interface Photo {
+  file: File | null;
+  url: string;
+}
+
+const EMPTY_PHOTO: Photo = { url: "", file: null };
+
+const MIME_BY_EXTENSION: Record<string, string> = {
+  jpeg: "image/jpeg",
+  jpg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  gif: "image/gif",
+};
+
+/** Accepts the file when either its MIME type or its extension is allowed. */
+export function isAcceptedImage(file: File, acceptedTypes: string[]): boolean {
+  const allowed = acceptedTypes.map((type) => type.toLowerCase());
+  const dotIndex = file.name.lastIndexOf(".");
+  const extension =
+    dotIndex === -1 ? "" : file.name.slice(dotIndex + 1).toLowerCase();
+  if (extension && allowed.includes(extension)) {
+    return true;
+  }
+  const mime = file.type.toLowerCase();
+  return allowed.some((type) => MIME_BY_EXTENSION[type] === mime);
 }
 
 export function AvatarUploader({
@@ -29,18 +59,51 @@ export function AvatarUploader({
   aspect = 1,
   maxSizeMB = 20,
   acceptedTypes = ["jpeg", "jpg", "png", "webp"],
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
 }: Props) {
   const [crop, setCrop] = React.useState<Point>({ x: 0, y: 0 });
   const [zoom, setZoom] = React.useState<number>(1);
 
   const [isPending, setIsPending] = React.useState<boolean>(false);
-  const [photo, setPhoto] = React.useState<{ url: string; file: File | null }>({
-    url: "",
-    file: null,
-  });
+  const [photo, setPhoto] = React.useState<Photo>(EMPTY_PHOTO);
   const [croppedAreaPixels, setCroppedAreaPixels] = React.useState<Area | null>(
     null
   );
+  const [uncontrolledOpen, setUncontrolledOpen] =
+    React.useState<boolean>(false);
+  const open = controlledOpen ?? uncontrolledOpen;
+
+  // Revoke the previous object URL whenever it is replaced or cleared, and
+  // the current one on unmount.
+  React.useEffect(() => {
+    const { url } = photo;
+    return () => {
+      if (url) {
+        URL.revokeObjectURL(url);
+      }
+    };
+  }, [photo]);
+
+  const resetPhoto = () => {
+    setPhoto(EMPTY_PHOTO);
+    setCroppedAreaPixels(null);
+    setCrop({ x: 0, y: 0 });
+    setZoom(1);
+  };
+
+  const onOpenChange = (next: boolean) => {
+    if (!next) {
+      if (isPending) {
+        return;
+      }
+      resetPhoto();
+    }
+    if (controlledOpen === undefined) {
+      setUncontrolledOpen(next);
+    }
+    controlledOnOpenChange?.(next);
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -48,54 +111,57 @@ export function AvatarUploader({
       return;
     }
 
-    const img_ext = file.name.slice(file.name.lastIndexOf(".") + 1);
-    const validExt = acceptedTypes.includes(img_ext);
-
-    if (validExt) {
-      if (Number.parseFloat(String(file.size)) / (1024 * 1024) >= maxSizeMB) {
-        throw new Error("Selected image is too large");
-      }
-      setPhoto({ url: URL.createObjectURL(file), file });
-    } else {
-      throw new Error("Selected file is not a supported image type");
+    if (!isAcceptedImage(file, acceptedTypes)) {
+      toast.error("Selected file is not a supported image type");
+      e.target.value = "";
+      return;
     }
+    if (file.size / (1024 * 1024) >= maxSizeMB) {
+      toast.error("Selected image is too large");
+      e.target.value = "";
+      return;
+    }
+    setPhoto({ url: URL.createObjectURL(file), file });
   };
 
   const handleCropComplete = (_: Area, areaPixels: Area) => {
     setCroppedAreaPixels(areaPixels);
   };
 
-  const [open, onOpenChange] = React.useState<boolean>(false);
-
   const handleUpdate = async () => {
-    if (photo.file && croppedAreaPixels) {
-      setIsPending(true);
-      try {
-        const croppedImg = await getCroppedImg(photo.url, croppedAreaPixels);
-        if (!croppedImg?.file) {
-          throw new Error("Failed to crop image");
-        }
+    if (!(photo.file && croppedAreaPixels)) {
+      toast.error("No image selected for upload");
+      return;
+    }
 
-        const file = new File(
-          [croppedImg.file],
-          photo.file?.name ?? "cropped.jpeg",
-          {
-            type: photo.file?.type ?? "image/jpeg",
-          }
-        );
+    const originalType = photo.file.type || "image/jpeg";
+    setIsPending(true);
+    try {
+      const blob = await getCroppedImg(
+        photo.url,
+        croppedAreaPixels,
+        originalType
+      );
+      const file = new File([blob], photo.file.name || "cropped.jpeg", {
+        type: blob.type || originalType,
+      });
 
-        await onUpload(file);
-        setPhoto({ url: "", file: null });
-        onOpenChange(false);
-      } catch (error) {
-        throw error instanceof Error
-          ? error
-          : new Error("Failed to update image");
-      } finally {
-        setIsPending(false);
+      const result = await onUpload(file);
+      if (!result.success) {
+        // Keep the modal open so the user can retry; the caller reports why.
+        return;
       }
-    } else {
-      throw new Error("No image selected for upload");
+      resetPhoto();
+      if (controlledOpen === undefined) {
+        setUncontrolledOpen(false);
+      }
+      controlledOnOpenChange?.(false);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Failed to update image"
+      );
+    } finally {
+      setIsPending(false);
     }
   };
 
@@ -112,7 +178,8 @@ export function AvatarUploader({
         </ModalHeader>
         <ModalBody className="space-y-2">
           <Input
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp"
+            aria-label="Choose image"
             disabled={isPending}
             onChange={handleFileChange}
             type="file"
@@ -149,7 +216,7 @@ export function AvatarUploader({
 
           <Button
             className="w-full"
-            disabled={isPending}
+            disabled={isPending || !photo.file}
             onClick={handleUpdate}
             type="button"
           >
@@ -200,9 +267,10 @@ interface Flip {
 async function getCroppedImg(
   imageSrc: string,
   pixelCrop: Area,
+  mimeType: string,
   rotation = 0,
   flip: Flip = { horizontal: false, vertical: false }
-): Promise<{ url: string; file: Blob | null } | null> {
+): Promise<Blob> {
   const image = await createImage(imageSrc);
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
@@ -248,17 +316,14 @@ async function getCroppedImg(
   // paste cropped image
   ctx.putImageData(data, 0, 0);
 
-  // return blob + object URL
+  // Encode in the original format (browsers fall back to PNG if unsupported).
   return new Promise((resolve, reject) => {
     canvas.toBlob((file) => {
       if (!file) {
         reject(new Error("Failed to generate cropped image blob"));
         return;
       }
-      resolve({
-        url: URL.createObjectURL(file),
-        file,
-      });
-    });
+      resolve(file);
+    }, mimeType);
   });
 }

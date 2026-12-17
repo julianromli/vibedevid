@@ -1,5 +1,4 @@
-"use client";
-
+import { useRouter } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import type { Dispatch, FormEvent, SetStateAction } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -38,7 +37,6 @@ import { useScreenshotUploads } from "@/components/ui/submit-project-form/use-sc
 import { submitProjectFn } from "@/lib/actions/projects.functions";
 import type { Category } from "@/lib/categories";
 import type { GitHubImportErrorCode } from "@/lib/github-import";
-import { useRouter } from "@/lib/navigation";
 import type {
   ProjectFieldErrors,
   ProjectFormFieldName,

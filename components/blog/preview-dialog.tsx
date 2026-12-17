@@ -1,5 +1,3 @@
-"use client";
-
 import { Eye } from "lucide-react";
 import type { ComponentProps } from "react";
 import { Button } from "@/components/ui/button";

@@ -1,6 +1,5 @@
-"use client";
-
 import { IconFilter, IconSearch } from "@tabler/icons-react";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,7 +11,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { DashboardTabValue } from "@/lib/admin/dashboard-tabs";
-import { useNavigate, useSearchParams } from "@/lib/navigation";
 
 const BOARD_TAB: DashboardTabValue = "projects";
 
@@ -22,13 +20,11 @@ interface ProjectFiltersProps {
 
 export function ProjectFilters({ categories }: ProjectFiltersProps) {
   const navigate = useNavigate();
-  const searchParams = useSearchParams();
+  const searchParams = useSearch({ from: "/_admin/dashboard" });
 
-  const [search, setSearch] = useState(searchParams.get("search") || "");
-  const [status, setStatus] = useState(searchParams.get("status") || "all");
-  const [category, setCategory] = useState(
-    searchParams.get("category") || "all"
-  );
+  const [search, setSearch] = useState(searchParams.search || "");
+  const [status, setStatus] = useState(searchParams.status || "all");
+  const [category, setCategory] = useState(searchParams.category || "all");
 
   const applyFilters = () => {
     navigate({

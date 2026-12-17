@@ -1,5 +1,3 @@
-"use client";
-
 import { motion, useInView, useReducedMotion } from "motion/react";
 import type { ReactNode } from "react";
 import { useRef } from "react";

@@ -1,6 +1,4 @@
-"use client";
-
-import { useRouter } from "@/lib/navigation";
+import { useRouter } from "@tanstack/react-router";
 import type { ButtonProps } from "./ui/button";
 import { Button } from "./ui/button";
 
@@ -11,7 +9,7 @@ export function BackButton({
 }: ButtonProps) {
   const router = useRouter();
   return (
-    <Button onClick={() => router.back()} variant={variant} {...props}>
+    <Button onClick={() => router.history.back()} variant={variant} {...props}>
       {children}
     </Button>
   );

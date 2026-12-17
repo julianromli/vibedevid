@@ -1,4 +1,3 @@
-"use client";
 import { Image } from "@unpic/react";
 import React from "react";
 import { useMediaQuery } from "@/hooks/use-media-query";

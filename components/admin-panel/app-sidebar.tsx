@@ -1,5 +1,3 @@
-"use client";
-
 import { NavGroup } from "@/components/admin-panel/nav-group";
 import { NavUser } from "@/components/admin-panel/nav-user";
 import { TeamSwitcher } from "@/components/admin-panel/team-switcher";
@@ -12,7 +10,7 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 import type { User } from "@/types/homepage";
-import { sidebarData } from "./data/sidebar-data";
+import { getSidebarNavGroups } from "./data/sidebar-data";
 
 interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
   user: User;
@@ -41,7 +39,7 @@ export function AppSidebar({ user, ...props }: AppSidebarProps) {
           <TeamSwitcher teams={teams} />
         </SidebarHeader>
         <SidebarContent>
-          {sidebarData.navGroups.map((group) => (
+          {getSidebarNavGroups(user.role).map((group) => (
             <NavGroup key={group.title} {...group} />
           ))}
         </SidebarContent>

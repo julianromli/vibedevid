@@ -1,5 +1,3 @@
-"use client";
-
 import { useTranslation } from "react-i18next";
 import { AuthCard } from "@/components/auth/auth-card";
 import { EmailStep } from "@/components/auth/email-step";

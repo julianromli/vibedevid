@@ -1,5 +1,3 @@
-"use client";
-
 import { lazy, Suspense } from "react";
 import { FAQSection } from "@/components/sections/faq-section";
 import { HeroSection } from "@/components/sections/hero-section";
@@ -107,15 +105,18 @@ export default function HomePageClient({
         </ProjectShowcaseProvider>
       </ErrorBoundary>
 
-      <ErrorBoundary sectionName="Video Showcase">
-        <section className="py-12 sm:py-16 lg:py-20">
-          <div className="mx-auto max-w-7xl px-2 sm:px-4 lg:px-8">
-            <Suspense fallback={SectionFallback}>
-              <YouTubeVideoShowcase vibeVideos={initialVibeVideos} />
-            </Suspense>
-          </div>
-        </section>
-      </ErrorBoundary>
+      {/* Hidden until there are real videos to show. */}
+      {initialVibeVideos.length > 0 ? (
+        <ErrorBoundary sectionName="Video Showcase">
+          <section className="py-12 sm:py-16 lg:py-20">
+            <div className="mx-auto max-w-7xl px-2 sm:px-4 lg:px-8">
+              <Suspense fallback={SectionFallback}>
+                <YouTubeVideoShowcase vibeVideos={initialVibeVideos} />
+              </Suspense>
+            </div>
+          </section>
+        </ErrorBoundary>
+      ) : null}
 
       <Suspense fallback={SectionFallback}>
         <CommunityFeaturesSection />

@@ -1,5 +1,3 @@
-"use client";
-
 import { Image } from "@unpic/react";
 import { Calendar, Code, Play, Users, Video } from "lucide-react";
 import { useState } from "react";
@@ -259,6 +257,10 @@ export function YouTubeVideoShowcase({
       year: "numeric",
     });
   };
+
+  if (vibeVideos.length === 0) {
+    return null;
+  }
 
   return (
     <div className="text-foreground w-full font-sans">

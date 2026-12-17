@@ -1,5 +1,3 @@
-"use client";
-
 import { useCompletion } from "@ai-sdk/react";
 import {
   Check,
@@ -128,13 +126,7 @@ export function NovelAISelector() {
   const { completion, isLoading, complete, setCompletion } = useCompletion({
     api: "/api/ai/completion",
     streamProtocol: "text",
-    onFinish: (prompt, finishedCompletion) => {
-      console.log(
-        "[AI Selector] onFinish - prompt:",
-        prompt?.slice(0, 50),
-        "completion:",
-        finishedCompletion?.slice(0, 100)
-      );
+    onFinish: () => {
       setShowResponse(true);
     },
     onError: (error) => {
@@ -143,16 +135,6 @@ export function NovelAISelector() {
       setShowResponse(true);
     },
   });
-
-  // Debug: Log state changes
-  console.log(
-    "[AI Selector] State - showResponse:",
-    showResponse,
-    "isLoading:",
-    isLoading,
-    "completion length:",
-    completion.length
-  );
 
   const handleCommand = useCallback(
     async (command: AICommand) => {

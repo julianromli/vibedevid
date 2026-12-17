@@ -1,5 +1,3 @@
-"use client";
-
 import { Eye, FileText, Heart, LayoutGrid } from "lucide-react";
 import { StaggerContainer, StaggerItem } from "@/components/ui/motion-wrapper";
 

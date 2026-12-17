@@ -3,8 +3,6 @@
  * Homepage hero with animated title, CTA buttons, and a Claude Code terminal session
  */
 
-"use client";
-
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";

@@ -1,7 +1,5 @@
-"use client";
-
 import { IconEye, IconHeart, IconMessageCircle } from "@tabler/icons-react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +13,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { AdminProject } from "@/lib/actions/admin/projects";
+import { DEFAULT_PAGE_SIZE } from "@/lib/actions/admin/schemas";
 import { ProjectActions } from "./project-actions";
 import { ProjectEditDialog } from "./project-edit-dialog";
 
@@ -29,6 +28,15 @@ export function ProjectsTable({
   totalCount,
   currentPage,
 }: ProjectsTableProps) {
+  const navigate = useNavigate();
+  const firstRow = (currentPage - 1) * DEFAULT_PAGE_SIZE + 1;
+  const lastRow = Math.min(firstRow + projects.length - 1, totalCount);
+  const goToPage = (page: number) => {
+    navigate({
+      to: "/dashboard",
+      search: (prev) => ({ ...prev, page: String(page) }),
+    });
+  };
   const [editingProject, setEditingProject] = useState<AdminProject | null>(
     null
   );
@@ -142,28 +150,22 @@ export function ProjectsTable({
 
       <div className="flex items-center justify-between py-4">
         <div className="text-muted-foreground text-sm">
-          Showing {projects.length} of {totalCount} projects
+          {totalCount === 0
+            ? "No projects"
+            : `Showing ${firstRow}–${lastRow} of ${totalCount} projects`}
         </div>
         <div className="flex items-center gap-2">
           <Button
             disabled={currentPage <= 1}
-            onClick={() => {
-              const params = new URLSearchParams(window.location.search);
-              params.set("page", String(currentPage - 1));
-              window.location.search = params.toString();
-            }}
+            onClick={() => goToPage(currentPage - 1)}
             size="sm"
             variant="outline"
           >
             Previous
           </Button>
           <Button
-            disabled={projects.length < 20}
-            onClick={() => {
-              const params = new URLSearchParams(window.location.search);
-              params.set("page", String(currentPage + 1));
-              window.location.search = params.toString();
-            }}
+            disabled={currentPage * DEFAULT_PAGE_SIZE >= totalCount}
+            onClick={() => goToPage(currentPage + 1)}
             size="sm"
             variant="outline"
           >

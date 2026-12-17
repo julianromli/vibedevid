@@ -1,5 +1,4 @@
-"use client";
-
+import { useRouter } from "@tanstack/react-router";
 import { Loader2, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -16,7 +15,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { deleteProjectFn } from "@/lib/actions/projects.functions";
-import { useRouter } from "@/lib/navigation";
 
 interface ProjectActionsClientProps {
   projectSlug: string;

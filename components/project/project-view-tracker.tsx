@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useRef } from "react";
 import { recordProjectViewFn } from "@/lib/actions/projects.functions";
 import { getCurrentSessionId } from "@/lib/client-analytics";

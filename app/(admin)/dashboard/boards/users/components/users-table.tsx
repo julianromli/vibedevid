@@ -1,12 +1,10 @@
-"use client";
-
 import {
   IconFolder,
   IconHeart,
   IconMessageCircle,
   IconNews,
 } from "@tabler/icons-react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -19,6 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { DEFAULT_PAGE_SIZE } from "@/lib/actions/admin/schemas";
 import type { AdminUser } from "@/lib/actions/admin/users";
 import { UserActions } from "./user-actions";
 import { UserRoleDialog } from "./user-role-dialog";
@@ -36,6 +35,15 @@ export function UsersTable({
   totalCount,
   currentPage,
 }: UsersTableProps) {
+  const navigate = useNavigate();
+  const firstRow = (currentPage - 1) * DEFAULT_PAGE_SIZE + 1;
+  const lastRow = Math.min(firstRow + users.length - 1, totalCount);
+  const goToPage = (page: number) => {
+    navigate({
+      to: "/dashboard",
+      search: (prev) => ({ ...prev, page: String(page) }),
+    });
+  };
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [suspendingUser, setSuspendingUser] = useState<AdminUser | null>(null);
   const [viewingStats, setViewingStats] = useState<AdminUser | null>(null);
@@ -161,28 +169,22 @@ export function UsersTable({
 
       <div className="flex items-center justify-between py-4">
         <div className="text-muted-foreground text-sm">
-          Showing {users.length} of {totalCount} users
+          {totalCount === 0
+            ? "No users"
+            : `Showing ${firstRow}–${lastRow} of ${totalCount} users`}
         </div>
         <div className="flex items-center gap-2">
           <Button
             disabled={currentPage <= 1}
-            onClick={() => {
-              const params = new URLSearchParams(window.location.search);
-              params.set("page", String(currentPage - 1));
-              window.location.search = params.toString();
-            }}
+            onClick={() => goToPage(currentPage - 1)}
             size="sm"
             variant="outline"
           >
             Previous
           </Button>
           <Button
-            disabled={users.length < 20}
-            onClick={() => {
-              const params = new URLSearchParams(window.location.search);
-              params.set("page", String(currentPage + 1));
-              window.location.search = params.toString();
-            }}
+            disabled={currentPage * DEFAULT_PAGE_SIZE >= totalCount}
+            onClick={() => goToPage(currentPage + 1)}
             size="sm"
             variant="outline"
           >

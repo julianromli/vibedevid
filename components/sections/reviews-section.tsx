@@ -3,8 +3,6 @@
  * Displays testimonials from community members
  */
 
-"use client";
-
 import { lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { ScaleIn, ScrollReveal } from "@/components/ui/motion-wrapper";

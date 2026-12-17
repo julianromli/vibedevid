@@ -1,5 +1,3 @@
-"use client";
-
 import { VerifiedBadge } from "@/components/ui/verified-badge";
 import { cn } from "@/lib/utils";
 

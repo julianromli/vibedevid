@@ -1,6 +1,4 @@
-"use client";
-
-import { Loader2, Sparkles, Upload } from "lucide-react";
+import { Loader2, Upload } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -70,15 +68,10 @@ interface ProfileEditDialogProps {
   saving?: boolean;
 }
 
-export default function ProfileEditDialog({
-  open,
-  onOpenChange,
-  defaultValues,
-  onSave,
-  saving = false,
-}: ProfileEditDialogProps) {
-  const { data: session } = useSession();
-  const [formData, setFormData] = useState({
+function formDataFromDefaults(
+  defaultValues: ProfileEditDialogProps["defaultValues"]
+) {
+  return {
     name: defaultValues?.name || "",
     username: defaultValues?.username || "",
     avatar: defaultValues?.avatar || "",
@@ -89,25 +82,39 @@ export default function ProfileEditDialog({
     x_url: defaultValues?.x_url || defaultValues?.twitter_url || "",
     instagram_url: defaultValues?.instagram_url || "",
     threads_url: defaultValues?.threads_url || "",
-  });
+  };
+}
+
+export default function ProfileEditDialog({
+  open,
+  onOpenChange,
+  defaultValues,
+  onSave,
+  saving = false,
+}: ProfileEditDialogProps) {
+  const { data: session } = useSession();
+  const [formData, setFormData] = useState(() =>
+    formDataFromDefaults(defaultValues)
+  );
 
   const originalUsername = defaultValues?.username || "";
   const [usernameError, setUsernameError] = useState<string | null>(null);
-  const [loadingAvatar, setLoadingAvatar] = useState(false);
-  const [loadingBio, setLoadingBio] = useState(false);
+  const [uploaderOpen, setUploaderOpen] = useState(false);
+
+  // The dialog stays mounted between opens: re-seed the form from the latest
+  // props each time it opens so a reopen never shows stale or discarded edits.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setFormData(formDataFromDefaults(defaultValues));
+      setUsernameError(null);
+    }
+  }
 
   const { startUpload, isUploading } = useUploadThing("avatarUploader", {
-    onClientUploadComplete: (res) => {
-      const url = res[0]?.url;
-      if (url) {
-        setFormData((prev) => ({ ...prev, avatar: url }));
-        toast.success("Avatar uploaded");
-      }
-      setLoadingAvatar(false);
-    },
     onUploadError: (error) => {
       toast.error(error.message);
-      setLoadingAvatar(false);
     },
   });
 
@@ -119,29 +126,14 @@ export default function ProfileEditDialog({
       return { success: false };
     }
 
-    setLoadingAvatar(true);
-    await startUpload([file]);
+    const res = await startUpload([file]);
+    const url = res?.[0]?.ufsUrl ?? res?.[0]?.url;
+    if (!url) {
+      return { success: false };
+    }
+    setFormData((prev) => ({ ...prev, avatar: url }));
+    toast.success("Avatar uploaded");
     return { success: true };
-  };
-
-  const handleGenerateAvatar = () => {
-    setLoadingAvatar(true);
-    setTimeout(() => {
-      const newAvatar = `https://api.dicebear.com/7.x/identicon/svg?seed=${Math.random().toString(36).slice(7)}`;
-      setFormData((prev) => ({ ...prev, avatar: newAvatar }));
-      setLoadingAvatar(false);
-    }, 1200);
-  };
-
-  const handleGenerateBio = () => {
-    setLoadingBio(true);
-    setTimeout(() => {
-      setFormData((prev) => ({
-        ...prev,
-        bio: "Creative developer blending design and technology to craft seamless experiences.",
-      }));
-      setLoadingBio(false);
-    }, 1500);
   };
 
   const handleSave = async () => {
@@ -151,9 +143,6 @@ export default function ProfileEditDialog({
       document.querySelector<HTMLElement>("#username")?.focus();
       return;
     }
-
-    console.log("[v0] Saving profile with avatar:", formData.avatar);
-    console.log("[v0] Full formData:", formData);
 
     const saveData = {
       displayName: formData.name,
@@ -168,7 +157,6 @@ export default function ProfileEditDialog({
       avatar_url: formData.avatar, // Ensure avatar is included
     };
 
-    console.log("[v0] Data being sent to onSave:", saveData);
     await onSave(saveData);
   };
 
@@ -181,7 +169,11 @@ export default function ProfileEditDialog({
 
         <div className="space-y-6">
           <div className="flex items-center gap-4">
-            <AvatarUploader onUpload={handleAvatarUpload}>
+            <AvatarUploader
+              onOpenChange={setUploaderOpen}
+              onUpload={handleAvatarUpload}
+              open={uploaderOpen}
+            >
               <Avatar className="border-border h-20 w-20 cursor-pointer rounded-xl border shadow transition-opacity hover:opacity-80">
                 <AvatarImage
                   className="object-cover"
@@ -199,30 +191,22 @@ export default function ProfileEditDialog({
               <div className="flex gap-2">
                 <Button
                   className="flex items-center gap-2 bg-transparent"
-                  disabled={loadingAvatar || isUploading}
+                  disabled={isUploading}
+                  onClick={() => setUploaderOpen(true)}
                   size="sm"
+                  type="button"
                   variant="outline"
                 >
-                  <Upload className="h-4 w-4" />
-                  <span>Upload</span>
-                </Button>
-                <Button
-                  className="flex items-center gap-2 bg-transparent"
-                  disabled={loadingAvatar}
-                  onClick={handleGenerateAvatar}
-                  size="sm"
-                  variant="outline"
-                >
-                  {loadingAvatar ? (
+                  {isUploading ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                    <Sparkles className="h-4 w-4" />
+                    <Upload className="h-4 w-4" />
                   )}
-                  <span>AI Generate</span>
+                  <span>Upload</span>
                 </Button>
               </div>
               <p className="text-muted-foreground text-xs">
-                Paste a URL below, or generate with AI
+                Upload an image, or paste a URL below
               </p>
             </div>
           </div>
@@ -307,25 +291,9 @@ export default function ProfileEditDialog({
           </div>
 
           <div className="grid gap-2">
-            <div className="flex items-center justify-between">
-              <Label className="text-foreground text-sm" htmlFor="bio">
-                Bio
-              </Label>
-              <Button
-                className="text-muted-foreground flex items-center gap-1 text-xs"
-                disabled={loadingBio}
-                onClick={handleGenerateBio}
-                size="sm"
-                variant="ghost"
-              >
-                {loadingBio ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                ) : (
-                  <Sparkles className="h-3 w-3" />
-                )}
-                AI Generate
-              </Button>
-            </div>
+            <Label className="text-foreground text-sm" htmlFor="bio">
+              Bio
+            </Label>
             <Textarea
               id="bio"
               onChange={(e) =>

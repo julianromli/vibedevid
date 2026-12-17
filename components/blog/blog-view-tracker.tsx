@@ -1,33 +1,9 @@
-"use client";
-
 import { useEffect, useRef } from "react";
 import { incrementBlogPostViewsFn } from "@/lib/actions/blog.functions";
+import { getCurrentSessionId } from "@/lib/client-analytics";
 
 interface BlogViewTrackerProps {
   postId: string;
-}
-
-function generateSessionId(): string {
-  // Generate a unique session ID for view tracking
-  const timestamp = Date.now().toString(36);
-  const randomPart = Math.random().toString(36).slice(2, 10);
-  return `blog-${timestamp}-${randomPart}`;
-}
-
-function getOrCreateSessionId(): string {
-  if (typeof window === "undefined") {
-    return "";
-  }
-
-  const storageKey = "vibedev-blog-session-id";
-  let sessionId = sessionStorage.getItem(storageKey);
-
-  if (!sessionId) {
-    sessionId = generateSessionId();
-    sessionStorage.setItem(storageKey, sessionId);
-  }
-
-  return sessionId;
 }
 
 export function BlogViewTracker({ postId }: BlogViewTrackerProps) {
@@ -42,7 +18,7 @@ export function BlogViewTracker({ postId }: BlogViewTrackerProps) {
 
     const trackView = async () => {
       try {
-        const sessionId = getOrCreateSessionId();
+        const sessionId = getCurrentSessionId();
         await incrementBlogPostViewsFn({ data: { postId, sessionId } });
       } catch (error) {
         console.error("[BlogViewTracker] Failed to track view:", error);

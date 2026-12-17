@@ -1,8 +1,7 @@
-"use client";
-
 import { Link } from "@tanstack/react-router";
-import { Upload } from "lucide-react";
+import { PenLine } from "lucide-react";
 import { motion } from "motion/react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 
 interface FloatingWriteButtonProps {
@@ -11,11 +10,13 @@ interface FloatingWriteButtonProps {
 }
 
 /**
- * Floating Action Button (FAB) for submitting projects.
+ * Floating Action Button (FAB) that opens the blog editor.
  * Only visible for logged-in users.
  * Positioned at bottom-right of the screen.
  */
 export function FloatingWriteButton({ isLoggedIn }: FloatingWriteButtonProps) {
+  const { t } = useTranslation("common");
+
   if (!isLoggedIn) {
     return null;
   }
@@ -34,16 +35,19 @@ export function FloatingWriteButton({ isLoggedIn }: FloatingWriteButtonProps) {
       whileHover={{ scale: 1.05 }}
       whileTap={{ scale: 0.95 }}
     >
-      <Link to="/project/submit">
-        <Button
-          aria-label="Submit a project"
-          className="h-14 w-14 rounded-full shadow-lg transition-shadow hover:shadow-xl"
-          size="lg"
+      <Button
+        asChild
+        className="h-14 w-14 rounded-full shadow-lg transition-shadow hover:shadow-xl"
+        size="lg"
+      >
+        <Link
+          aria-label={t("writePost")}
+          title={t("writePost")}
+          to="/blog/editor"
         >
-          <Upload className="h-6 w-6" />
-          <span className="sr-only">Submit a project</span>
-        </Button>
-      </Link>
+          <PenLine aria-hidden="true" className="h-6 w-6" />
+        </Link>
+      </Button>
     </motion.div>
   );
 }

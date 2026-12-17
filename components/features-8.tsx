@@ -1,5 +1,3 @@
-"use client";
-
 import { Image } from "@unpic/react";
 import { Shield, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";

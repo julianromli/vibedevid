@@ -1,5 +1,3 @@
-"use client";
-
 import { Heart } from "lucide-react";
 import * as React from "react";
 import {

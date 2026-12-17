@@ -16,10 +16,9 @@ import {
   DashboardContentFallback,
 } from "@/app/(admin)/dashboard/components/dashboard-tabs";
 import type { DashboardBoardData } from "@/app/(admin)/dashboard/dashboard-data";
-import { loadDashboardBoardData } from "@/app/(admin)/dashboard/dashboard-data";
+import { loadDashboardForViewer } from "@/app/(admin)/dashboard/dashboard-data";
 import { Header } from "@/components/admin-panel/header";
 import type { DashboardTabValue } from "@/lib/admin/dashboard-tabs";
-import { resolveDashboardTab } from "@/lib/admin/dashboard-tabs";
 
 const TAB_TITLES: Record<DashboardTabValue, string> = {
   overview: "Overview",
@@ -117,17 +116,14 @@ const dashboardSearchSchema = z.object({
 type DashboardSearch = z.infer<typeof dashboardSearchSchema>;
 
 /**
- * Server-only admin board data fetching. Wrapped in `createServerFn` so the
- * server-only data loaders never execute (or get bundled) on the client when
- * the loader re-runs during client-side navigation.
+ * Server-only board data fetching, gated per role (moderators only get the
+ * moderation boards). Wrapped in `createServerFn` so the server-only data
+ * loaders never execute (or get bundled) on the client when the loader
+ * re-runs during client-side navigation.
  */
 const loadAdminDashboardData = createServerFn({ method: "GET" })
   .validator(dashboardSearchSchema)
-  .handler(async ({ data: search }) => {
-    const activeTab = resolveDashboardTab(search.tab);
-    const boardData = await loadDashboardBoardData(activeTab, search);
-    return { activeTab, boardData };
-  });
+  .handler(async ({ data: search }) => loadDashboardForViewer(search));
 
 export const Route = createFileRoute("/_admin/dashboard")({
   validateSearch: (search: Record<string, unknown>): DashboardSearch =>

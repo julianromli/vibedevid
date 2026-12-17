@@ -1,6 +1,5 @@
-"use client";
-
 import { IconFilter, IconSearch } from "@tabler/icons-react";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,43 +11,33 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { DashboardTabValue } from "@/lib/admin/dashboard-tabs";
-import { buildDashboardBoardClearHref } from "@/lib/admin/dashboard-tabs";
-import { useRouter, useSearchParams } from "@/lib/navigation";
 
 const BOARD_TAB: DashboardTabValue = "blog";
 
 export function PostFilters() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+  const navigate = useNavigate();
+  const currentSearch = useSearch({ strict: false });
 
-  const [search, setSearch] = useState(searchParams.get("search") || "");
-  const [status, setStatus] = useState(searchParams.get("status") || "all");
+  const [search, setSearch] = useState(currentSearch.search || "");
+  const [status, setStatus] = useState(currentSearch.status || "all");
 
   const applyFilters = () => {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("tab", BOARD_TAB);
-
-    if (search) {
-      params.set("search", search);
-    } else {
-      params.delete("search");
-    }
-
-    if (status === "all") {
-      params.delete("status");
-    } else {
-      params.set("status", status);
-    }
-
-    params.delete("page");
-
-    router.navigate({ to: `?${params.toString()}` });
+    navigate({
+      to: "/dashboard",
+      search: {
+        tab: BOARD_TAB,
+        search: search || undefined,
+        status: status === "all" ? undefined : status,
+        // Reset to first page on filter change
+        page: undefined,
+      },
+    });
   };
 
   const clearFilters = () => {
     setSearch("");
     setStatus("all");
-    router.navigate({ to: buildDashboardBoardClearHref(BOARD_TAB) });
+    navigate({ to: "/dashboard", search: { tab: BOARD_TAB } });
   };
 
   const hasFilters = search || status !== "all";

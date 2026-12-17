@@ -1,9 +1,7 @@
-"use client";
-
 import { Image } from "@unpic/react";
 import { UploadButton } from "@uploadthing/react";
 import { CheckCircle, Loader2, Upload, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,8 +33,23 @@ export function CoverImageUploader({
   disabled = false,
 }: CoverImageUploaderProps) {
   const [isUploading, setIsUploading] = useState(false);
-  const [uploadTimeout, setUploadTimeout] = useState<NodeJS.Timeout | null>(
-    null
+  // A ref, not state: the UploadThing callbacks close over the render that
+  // started the upload, so they could never see a timer stored in state.
+  const uploadTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearUploadTimeout = () => {
+    if (uploadTimeoutRef.current) {
+      clearTimeout(uploadTimeoutRef.current);
+      uploadTimeoutRef.current = null;
+    }
+  };
+  // Clear a pending timer on unmount so its toast can't fire after the modal closes.
+  useEffect(
+    () => () => {
+      if (uploadTimeoutRef.current) {
+        clearTimeout(uploadTimeoutRef.current);
+      }
+    },
+    []
   );
   const [imageUrl, setImageUrl] = useState("");
   const [mode, setMode] = useState<ImageInputMode>("upload");
@@ -164,16 +177,7 @@ export function CoverImageUploader({
                       }}
                       endpoint="projectImageUploader"
                       onClientUploadComplete={(res) => {
-                        console.log(
-                          "[CoverImageUploader] Client upload completed:",
-                          res
-                        );
-
-                        // Clear timeout since upload completed
-                        if (uploadTimeout) {
-                          clearTimeout(uploadTimeout);
-                          setUploadTimeout(null);
-                        }
+                        clearUploadTimeout();
 
                         setIsUploading(false);
                         onError("");
@@ -181,13 +185,9 @@ export function CoverImageUploader({
                         // Check if we have a valid response
                         if (res && Array.isArray(res) && res.length > 0) {
                           const [uploadResult] = res;
-                          const uploadedUrl = uploadResult.url;
+                          const uploadedUrl = uploadResult.ufsUrl;
 
                           if (uploadedUrl) {
-                            console.log(
-                              "[CoverImageUploader] Setting image URL:",
-                              uploadedUrl
-                            );
                             onChange(uploadedUrl);
                           } else {
                             onError(
@@ -200,36 +200,20 @@ export function CoverImageUploader({
                           );
                         }
                       }}
-                      onUploadBegin={(name) => {
-                        console.log(
-                          "[CoverImageUploader] Upload started for file:",
-                          name
-                        );
+                      onUploadBegin={() => {
                         setIsUploading(true);
                         onError("");
 
-                        // Clear existing timeout if any
-                        if (uploadTimeout) {
-                          clearTimeout(uploadTimeout);
-                        }
-
-                        // Set a fallback timeout to prevent stuck state (2 minutes)
-                        const timeoutId = setTimeout(() => {
-                          console.log(
-                            "[CoverImageUploader] Upload timeout - resetting state"
-                          );
+                        // Fallback timeout to prevent a stuck state (2 minutes)
+                        clearUploadTimeout();
+                        uploadTimeoutRef.current = setTimeout(() => {
+                          uploadTimeoutRef.current = null;
                           setIsUploading(false);
                           onError("Upload timed out. Please try again.");
                         }, 120_000);
-
-                        setUploadTimeout(timeoutId);
                       }}
                       onUploadError={(error: Error) => {
-                        // Clear timeout since upload failed
-                        if (uploadTimeout) {
-                          clearTimeout(uploadTimeout);
-                          setUploadTimeout(null);
-                        }
+                        clearUploadTimeout();
 
                         setIsUploading(false);
 

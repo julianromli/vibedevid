@@ -1,6 +1,4 @@
-"use client";
-
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation, useSearch } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import {
@@ -23,15 +21,19 @@ import {
   DEFAULT_DASHBOARD_TAB,
   resolveDashboardTab,
 } from "@/lib/admin/dashboard-tabs";
-import { usePathname, useSearchParams } from "@/lib/navigation";
 import { Badge } from "../ui/badge";
 import type { NavGroup as NavGroupProps, NavItem } from "./types";
 
 export function NavGroup({ title, items }: NavGroupProps) {
   const { setOpenMobile } = useSidebar();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const dashboardTab = resolveDashboardTab(searchParams.get("tab"));
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const tab = useSearch({
+    strict: false,
+    select: (search) => (search as { tab?: unknown }).tab,
+  });
+  const dashboardTab = resolveDashboardTab(
+    typeof tab === "string" ? tab : null
+  );
 
   return (
     <SidebarGroup>

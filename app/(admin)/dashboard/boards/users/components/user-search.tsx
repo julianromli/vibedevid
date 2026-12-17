@@ -1,6 +1,5 @@
-"use client";
-
 import { IconFilter, IconSearch } from "@tabler/icons-react";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,24 +11,23 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { DashboardTabValue } from "@/lib/admin/dashboard-tabs";
-import { useNavigate, useSearchParams } from "@/lib/navigation";
 
 const BOARD_TAB: DashboardTabValue = "users";
 
 export function UserSearch() {
   const navigate = useNavigate();
-  const searchParams = useSearchParams();
+  const searchParams = useSearch({ from: "/_admin/dashboard" });
 
-  const [search, setSearch] = useState(searchParams.get("search") || "");
-  const [role, setRole] = useState(searchParams.get("role") || "all");
-  const [status, setStatus] = useState(searchParams.get("status") || "all");
+  const [search, setSearch] = useState(searchParams.search || "");
+  const [role, setRole] = useState(searchParams.role || "all");
+  const [status, setStatus] = useState(searchParams.status || "all");
 
   // Sync state with URL params when they change
   useEffect(() => {
-    setSearch(searchParams.get("search") || "");
-    setRole(searchParams.get("role") || "all");
-    setStatus(searchParams.get("status") || "all");
-  }, [searchParams]);
+    setSearch(searchParams.search || "");
+    setRole(searchParams.role || "all");
+    setStatus(searchParams.status || "all");
+  }, [searchParams.search, searchParams.role, searchParams.status]);
 
   const applyFilters = () => {
     navigate({

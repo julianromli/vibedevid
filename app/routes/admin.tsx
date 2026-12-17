@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { VideoVibeCodingManager } from "@/components/ui/video-vibe-coding-manager";
-import { resolveAdminUser } from "@/lib/auth/admin-gate";
+import { resolveStaffUser } from "@/lib/auth/admin-gate";
 import { NOINDEX_META } from "@/lib/seo/site-url";
 
 export const Route = createFileRoute("/admin")({
-  beforeLoad: async () => resolveAdminUser(),
+  beforeLoad: async () => resolveStaffUser(),
   head: () => ({
     meta: [{ title: "Admin Dashboard | VibeDev ID" }, NOINDEX_META],
   }),

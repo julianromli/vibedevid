@@ -90,17 +90,7 @@
     "watch": "Watch",
     "videoLabel": "Video",
     "views": "views",
-    "error": "Failed to load videos. Please try refreshing the page!",
-    "fallbackVideos": {
-      "0": {
-        "title": "Next.js Tutorial: Full Stack App Development",
-        "description": "Learn to build a full stack web app with Next.js, Prisma, and PostgreSQL from scratch to deployment."
-      },
-      "1": {
-        "title": "Live Coding: Building Modern Dashboard",
-        "description": "Live coding session to build a modern admin dashboard with React and Tailwind CSS."
-      }
-    }
+    "error": "Failed to load videos. Please try refreshing the page!"
   },
   "features": {
     "title": "Why Join VibeDev ID?",

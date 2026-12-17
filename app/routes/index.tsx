@@ -29,29 +29,6 @@ function resolveInitialFilter(
 }
 
 async function getVibeVideos(): Promise<VibeVideo[]> {
-  const fallbackVideos: VibeVideo[] = [
-    {
-      title: "Next.js Tutorial: Full Stack App Development",
-      description:
-        "Learn to build a full stack web app with Next.js, Prisma, and PostgreSQL from scratch to deployment.",
-      thumbnail: "https://img.youtube.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
-      videoId: "dQw4w9WgXcQ",
-      publishedAt: "2024-12-20",
-      viewCount: "12.5K",
-      iconKey: "code",
-    },
-    {
-      title: "Live Coding: Building Modern Dashboard",
-      description:
-        "Live coding session to build a modern admin dashboard with React and Tailwind CSS.",
-      thumbnail: "https://img.youtube.com/vi/9bZkp7q19f0/maxresdefault.jpg",
-      videoId: "9bZkp7q19f0",
-      publishedAt: "2024-12-15",
-      viewCount: "8.3K",
-      iconKey: "play",
-    },
-  ];
-
   try {
     const cached = await getCachedJson<VibeVideo[]>(
       SHORT_TTL_CACHE_KEYS.vibeVideos
@@ -67,7 +44,9 @@ async function getVibeVideos(): Promise<VibeVideo[]> {
       .orderBy(asc(vibeVideos.position));
 
     if (!data || data.length === 0) {
-      return fallbackVideos;
+      // No videos yet: the home page hides the section instead of showing
+      // placeholder content.
+      return [];
     }
 
     const videos = data.map((video) => ({
@@ -88,7 +67,7 @@ async function getVibeVideos(): Promise<VibeVideo[]> {
       "[getVibeVideos] failed:",
       err instanceof Error ? err.message : String(err)
     );
-    return fallbackVideos;
+    return [];
   }
 }
 
@@ -189,33 +168,13 @@ export const Route = createFileRoute("/")({
   },
   // Consolidate `?filter`/`?sort` variants onto the clean homepage URL so
   // crawlers don't treat each combination as a separate duplicate page.
-  head: () => {
-    const page = publicPageHead({
+  head: () =>
+    publicPageHead({
       title: "VibeDev ID — Komunitas Vibe Coding No. 1 di Indonesia",
       description:
         "Komunitas vibe coding Indonesia. Showcase project, event, blog, dan belajar coding dengan AI.",
       path: "/",
-    });
-    return {
-      meta: page.meta,
-      links: [
-        ...page.links,
-        // Preload the LCP hero image (desktop AVIF breakpoint) so the browser
-        // fetches it before discovering it in the rendered DOM. Matches the
-        // `sizes` used by the hero <picture>.
-        {
-          rel: "preload",
-          as: "image",
-          href: "/optimized/hero-vibedevid-showcase-1200.avif",
-          type: "image/avif",
-          imageSrcSet:
-            "/optimized/hero-vibedevid-showcase-640.avif 640w, /optimized/hero-vibedevid-showcase-960.avif 960w, /optimized/hero-vibedevid-showcase-1200.avif 1200w, /optimized/hero-vibedevid-showcase-1600.avif 1600w, /optimized/hero-vibedevid-showcase-2400.avif 2400w",
-          imageSizes: "(min-width: 1024px) 1200px, 100vw",
-          fetchPriority: "high",
-        },
-      ],
-    };
-  },
+    }),
   component: HomeRoute,
 });
 

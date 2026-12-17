@@ -1,5 +1,3 @@
-"use client";
-
 import { Image } from "@unpic/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
