@@ -25,11 +25,12 @@ export const ProjectIdSchema = z
 // Post ID validation - UUID format
 export const PostIdSchema = z.string().uuid("Invalid post ID format");
 
-// User ID validation. Legacy migrated users have UUIDs; better-auth signups get
-// 32-char alphanumeric IDs, so a UUID check would reject every new user.
+// User ID validation. Legacy migrated users have UUIDs, better-auth signups get
+// 32-char alphanumeric IDs, and local seed users use short ids like
+// "seed-admin", so a UUID or fixed-length check would reject real users.
 export const UserIdSchema = z
   .string()
-  .regex(/^[A-Za-z0-9-]{20,64}$/u, "Invalid user ID format");
+  .regex(/^[A-Za-z0-9_-]{1,64}$/u, "Invalid user ID format");
 
 // Comment ID validation - UUID format
 export const CommentIdSchema = z.string().uuid("Invalid comment ID format");
