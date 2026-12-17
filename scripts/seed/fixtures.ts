@@ -5,115 +5,115 @@ export function seedUuid(n: number): string {
   return `00000000-0000-4000-8000-${n.toString(16).padStart(12, "0")}`;
 }
 
-export type SeedUser = {
-  id: string;
-  email: string;
-  name: string;
-  username: string;
-  displayName: string;
+export interface SeedUser {
   bio: string;
-  location: string;
-  website: string;
+  displayName: string;
+  email: string;
   githubUrl: string;
+  id: string;
+  location: string;
+  name: string;
   role: 0 | 1 | 2;
-};
+  username: string;
+  website: string;
+}
 
-export type SeedCategory = {
+export interface SeedCategory {
+  color: string;
+  description: string;
+  displayName: string;
+  icon: string;
   id: string;
   name: string;
-  displayName: string;
-  description: string;
-  icon: string;
-  color: string;
   sortOrder: number;
-};
+}
 
-export type SeedProject = {
-  slug: string;
-  title: string;
-  tagline: string;
-  description: string;
+export interface SeedProject {
+  authorId: string;
   category: string;
-  websiteUrl: string;
-  authorId: string;
+  description: string;
   featured: boolean;
-  tags: string[];
-};
-
-export type SeedPost = {
-  id: string;
   slug: string;
-  title: string;
-  excerpt: string;
-  authorId: string;
-  status: "published" | "draft";
-  featured: boolean;
-  readTimeMinutes: number;
+  tagline: string;
   tags: string[];
-  content: { type: "doc"; content: unknown[] };
-};
+  title: string;
+  websiteUrl: string;
+}
 
-export type SeedParentRef = {
+export interface SeedPost {
+  authorId: string;
+  content: { type: "doc"; content: unknown[] };
+  excerpt: string;
+  featured: boolean;
   id: string;
-  userId: string;
-  projectSlug?: string;
+  readTimeMinutes: number;
+  slug: string;
+  status: "published" | "draft";
+  tags: string[];
+  title: string;
+}
+
+export interface SeedParentRef {
+  id: string;
   postSlug?: string;
-};
+  projectSlug?: string;
+  userId: string;
+}
 
 export type SeedComment = SeedParentRef & {
   content: string;
   authorName?: string;
 };
 
-export type SeedEvent = {
-  id: string;
-  slug: string;
-  name: string;
-  description: string;
+export interface SeedEvent {
+  approved: boolean;
+  category: "workshop" | "meetup" | "conference" | "hackathon";
   date: string;
-  time: string;
-  locationType: "online" | "offline" | "hybrid";
+  description: string;
+  id: string;
   locationDetail: string;
+  locationType: "online" | "offline" | "hybrid";
+  name: string;
   organizer: string;
   registrationUrl: string;
-  category: "workshop" | "meetup" | "conference" | "hackathon";
+  slug: string;
   status: "upcoming" | "past";
-  approved: boolean;
   submittedBy: string;
-};
+  time: string;
+}
 
-export type SeedFaq = {
+export interface SeedFaq {
+  answer: string;
   id: string;
   question: string;
-  answer: string;
   sortOrder: number;
-};
+}
 
-export type SeedVideo = {
-  id: string;
-  title: string;
+export interface SeedVideo {
   description: string;
-  videoId: string;
-  publishedAt: string;
-  viewCount: string;
+  id: string;
   position: number;
-};
+  publishedAt: string;
+  title: string;
+  videoId: string;
+  viewCount: string;
+}
 
-export type SeedTestimonial = {
-  id: string;
-  fullName: string;
-  role: string;
+export interface SeedTestimonial {
   body: string;
-  status: "pending" | "approved" | "rejected";
-};
-
-export type SeedReport = {
+  fullName: string;
   id: string;
+  role: string;
+  status: "pending" | "approved" | "rejected";
+}
+
+export interface SeedReport {
   commentId: string;
-  reporterId: string;
+  id: string;
   reason: string;
+  reporterId: string;
   status: string;
-};
+}
 
 export const SEED_USERS: SeedUser[] = [
   {

@@ -13,11 +13,11 @@ import {
 
 export type UsernameStatus = "available" | "taken" | UsernameError;
 
-export type UsernameAvailability = {
+export interface UsernameAvailability {
   available: boolean;
   reason?: UsernameAvailabilityReason;
   suggestions?: string[];
-};
+}
 
 const MAX_SUGGESTIONS = 3;
 

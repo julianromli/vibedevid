@@ -68,7 +68,7 @@ export function PostEditDialog({
       } else {
         toast.error(result.error || "Failed to update post");
       }
-    } catch (error) {
+    } catch {
       toast.error("An error occurred");
     } finally {
       setIsLoading(false);

@@ -43,16 +43,16 @@ export interface DigitalWavesOptions {
 }
 
 export interface DigitalWaves {
-  capture(): string;
-  destroy(): void;
-  drop(x: number, y: number, strength?: number): void;
+  capture: () => string;
+  destroy: () => void;
+  drop: (x: number, y: number, strength?: number) => void;
   readonly mode: DigitalWaveMode;
-  pause(): void;
+  pause: () => void;
   readonly paused: boolean;
-  play(): void;
-  render(): void;
-  seek(seconds: number): void;
-  setMode(value: DigitalWaveMode): void;
+  play: () => void;
+  render: () => void;
+  seek: (seconds: number) => void;
+  setMode: (value: DigitalWaveMode) => void;
   readonly time: number;
 }
 

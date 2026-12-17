@@ -3,11 +3,11 @@
 import { InfiniteSlider } from "@/components/ui/infinite-slider";
 import { cn } from "@/lib/utils";
 
-export type LogoItem = {
+export interface LogoItem {
+  icon?: React.ElementType;
   name: string;
   url?: string;
-  icon?: React.ElementType;
-};
+}
 
 const logos: LogoItem[] = [
   // AI LLMs

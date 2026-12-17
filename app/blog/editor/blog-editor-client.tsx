@@ -187,7 +187,7 @@ export default function BlogEditorClient({
         } else {
           toast.error(result.error ?? "Failed to save");
         }
-      } catch (_error) {
+      } catch {
         toast.error("Something went wrong");
       } finally {
         setSaving(false);

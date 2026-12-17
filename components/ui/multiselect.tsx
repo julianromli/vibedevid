@@ -476,7 +476,7 @@ function MultipleSelector({
               onMouseUp={() => inputRef?.current?.focus()}
             >
               {isLoading ? (
-                <>{loadingIndicator}</>
+                loadingIndicator
               ) : (
                 <>
                   {EmptyItem()}
@@ -490,37 +490,35 @@ function MultipleSelector({
                       heading={key}
                       key={key}
                     >
-                      <>
-                        {dropdowns.map((option) => (
-                          <CommandItem
-                            className={cn(
-                              "cursor-pointer",
-                              option.disable && "cursor-not-allowed opacity-50"
-                            )}
-                            disabled={option.disable}
-                            key={option.value}
-                            onMouseDown={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                            }}
-                            onSelect={() => {
-                              if (selected.length >= maxSelected) {
-                                onMaxSelected?.(selected.length);
-                                return;
-                              }
-                              setInputValue("");
-                              const newOptions = [...selected, option];
-                              setSelected(newOptions);
-                              onChange?.(newOptions);
-                              setOpen(false);
-                              inputRef?.current?.blur();
-                            }}
-                            value={option.value}
-                          >
-                            {option.label}
-                          </CommandItem>
-                        ))}
-                      </>
+                      {dropdowns.map((option) => (
+                        <CommandItem
+                          className={cn(
+                            "cursor-pointer",
+                            option.disable && "cursor-not-allowed opacity-50"
+                          )}
+                          disabled={option.disable}
+                          key={option.value}
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}
+                          onSelect={() => {
+                            if (selected.length >= maxSelected) {
+                              onMaxSelected?.(selected.length);
+                              return;
+                            }
+                            setInputValue("");
+                            const newOptions = [...selected, option];
+                            setSelected(newOptions);
+                            onChange?.(newOptions);
+                            setOpen(false);
+                            inputRef?.current?.blur();
+                          }}
+                          value={option.value}
+                        >
+                          {option.label}
+                        </CommandItem>
+                      ))}
                     </CommandGroup>
                   ))}
                 </>

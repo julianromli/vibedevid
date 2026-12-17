@@ -2,7 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import AuthPage from "@/app/user/auth/page";
 import { NOINDEX_META } from "@/lib/seo/site-url";
 
-export type AuthSearch = { redirectTo?: string; step?: "code" };
+export interface AuthSearch {
+  redirectTo?: string;
+  step?: "code";
+}
 
 export const Route = createFileRoute("/user/auth")({
   validateSearch: (search: Record<string, unknown>): AuthSearch => ({

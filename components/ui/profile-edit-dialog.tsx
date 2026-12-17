@@ -148,7 +148,7 @@ export default function ProfileEditDialog({
     const error = usernameErrorMessage(formData.username, originalUsername);
     setUsernameError(error);
     if (error) {
-      document.getElementById("username")?.focus();
+      document.querySelector<HTMLElement>("#username")?.focus();
       return;
     }
 

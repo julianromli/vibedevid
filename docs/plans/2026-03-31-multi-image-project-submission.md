@@ -138,17 +138,17 @@ Currently, the `projects` table stores a single `image_url TEXT` column, and the
 
 ## Files Summary
 
-| Phase | Action             | Files                                      |
-| ----- | ------------------ | ------------------------------------------ |
-| 1     | Migration          | `scripts/22_add_project_images.sql`        |
-| 2     | UploadThing Config | `lib/uploadthing.ts`                       |
-| 3     | Submit Actions     | `lib/actions/projects.ts`                  |
-| 4     | Edit Actions       | `lib/actions.ts`                           |
-| 5     | Carousel Component | `components/ui/project-image-carousel.tsx` |
-| 6     | Submit Form        | `components/ui/submit-project-form.tsx`    |
+| Phase | Action             | Files                                        |
+| ----- | ------------------ | -------------------------------------------- |
+| 1     | Migration          | `scripts/22_add_project_images.sql`          |
+| 2     | UploadThing Config | `lib/uploadthing.ts`                         |
+| 3     | Submit Actions     | `lib/actions/projects.ts`                    |
+| 4     | Edit Actions       | `lib/actions.ts`                             |
+| 5     | Carousel Component | `components/ui/project-image-carousel.tsx`   |
+| 6     | Submit Form        | `components/ui/submit-project-form.tsx`      |
 | 7     | Edit Form          | `components/project/project-edit-client.tsx` |
-| 8     | Display Page       | `app/project/[slug]/page.tsx`              |
-| 9     | Data Fetching      | `lib/actions.ts`                           |
+| 8     | Display Page       | `app/project/[slug]/page.tsx`                |
+| 9     | Data Fetching      | `lib/actions.ts`                             |
 
 ---
 

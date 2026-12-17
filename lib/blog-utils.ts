@@ -47,7 +47,7 @@ export function contentToHtmlRecursive(node: any): string {
   if (typeof node === "string") {
     return node;
   }
-  if (!(node && node.type)) {
+  if (!node?.type) {
     return "";
   }
 

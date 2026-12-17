@@ -72,7 +72,7 @@ export function AvatarUploader({
       setIsPending(true);
       try {
         const croppedImg = await getCroppedImg(photo?.url, croppedAreaPixels);
-        if (!(croppedImg && croppedImg.file)) {
+        if (!croppedImg?.file) {
           throw new Error("Failed to crop image");
         }
 
@@ -192,10 +192,10 @@ function rotateSize(
   };
 }
 
-type Flip = {
+interface Flip {
   horizontal: boolean;
   vertical: boolean;
-};
+}
 
 async function getCroppedImg(
   imageSrc: string,

@@ -34,13 +34,13 @@ function useModalContext() {
   return context;
 }
 
-type ModalProps = {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  defaultOpen?: boolean;
+interface ModalProps {
   children: React.ReactNode;
+  defaultOpen?: boolean;
   drawerDismissible?: boolean;
-};
+  onOpenChange: (open: boolean) => void;
+  open: boolean;
+}
 
 function Modal({
   open,

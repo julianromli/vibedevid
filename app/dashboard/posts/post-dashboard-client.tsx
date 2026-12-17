@@ -78,7 +78,7 @@ export function PostDashboardClient({
       } else {
         toast.error(result.error || "Failed to delete");
       }
-    } catch (error) {
+    } catch {
       toast.error("An error occurred");
     } finally {
       setDeleteId(null);

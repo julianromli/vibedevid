@@ -63,7 +63,7 @@ interface HomePageClientProps {
 
 function scrollToShowcase() {
   document
-    .getElementById("projects")
+    .querySelector("#projects")
     ?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 

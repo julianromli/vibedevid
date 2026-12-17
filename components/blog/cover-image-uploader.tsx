@@ -24,7 +24,7 @@ interface CoverImageUploaderProps {
   value: string;
 }
 
-function parseHttpOrHttpsUrl(
+function _parseHttpOrHttpsUrl(
   rawUrl: string
 ): { url: string; isHttp: boolean } | null {
   try {

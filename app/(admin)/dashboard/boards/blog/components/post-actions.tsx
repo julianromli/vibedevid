@@ -57,7 +57,7 @@ export function PostActions({ post, onEdit }: PostActionsProps) {
       } else {
         toast.error(result.error || "Failed to update post");
       }
-    } catch (error) {
+    } catch {
       toast.error("An error occurred");
     } finally {
       setIsLoading(false);
@@ -74,7 +74,7 @@ export function PostActions({ post, onEdit }: PostActionsProps) {
       } else {
         toast.error(result.error || "Failed to delete post");
       }
-    } catch (error) {
+    } catch {
       toast.error("An error occurred");
     } finally {
       setIsLoading(false);

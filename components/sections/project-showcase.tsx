@@ -22,8 +22,8 @@ import { ScrollReveal } from "@/components/ui/motion-wrapper";
 import { OptimizedAvatar } from "@/components/ui/optimized-avatar";
 import { UserDisplayName } from "@/components/ui/user-display-name";
 import { ViewCountDisplay } from "@/components/ui/view-count-display";
-import { useMediaQuery } from "@/hooks/use-media-query";
 import { useClickOutside } from "@/hooks/use-click-outside";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import type { Project, SortBy } from "@/types/homepage";
 import { useProjectShowcase } from "./project-showcase/project-showcase-context";
 

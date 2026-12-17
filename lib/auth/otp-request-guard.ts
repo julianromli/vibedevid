@@ -6,24 +6,24 @@ import {
   checkOtpVerifyAllowed,
 } from "@/lib/auth/otp-guards";
 
-export type OtpGuardError = {
-  status: "BAD_REQUEST" | "TOO_MANY_REQUESTS" | "SERVICE_UNAVAILABLE";
+export interface OtpGuardError {
   code: string;
+  domain?: string;
   message: string;
   retryAfterSeconds?: number;
-  domain?: string;
-};
+  status: "BAD_REQUEST" | "TOO_MANY_REQUESTS" | "SERVICE_UNAVAILABLE";
+}
 
-type GuardInput = {
-  path: string | undefined;
-  body: unknown;
-  ip: string;
-  emailConfigured: boolean;
-  userExists: (email: string) => Promise<boolean>;
-  consume: ConsumeRateLimit;
+interface GuardInput {
   /** Exact addresses allowed to create an account outside the domain list. */
   allowedEmails?: ReadonlySet<string>;
-};
+  body: unknown;
+  consume: ConsumeRateLimit;
+  emailConfigured: boolean;
+  ip: string;
+  path: string | undefined;
+  userExists: (email: string) => Promise<boolean>;
+}
 
 function readString(body: unknown, key: string): string | undefined {
   if (!body || typeof body !== "object") {

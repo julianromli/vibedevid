@@ -94,7 +94,7 @@ export function extractJsonFromHtml(html: string, key: string): any | null {
 
     for (const pattern of patterns) {
       const match = html.match(pattern);
-      if (match && match[1]) {
+      if (match?.[1]) {
         return JSON.parse(match[1]);
       }
     }
@@ -111,13 +111,13 @@ export function extractJsonFromHtml(html: string, key: string): any | null {
  */
 export function formatViewCount(views: number): string {
   if (views >= 1_000_000_000) {
-    return (views / 1_000_000_000).toFixed(1) + "B";
+    return `${(views / 1_000_000_000).toFixed(1)}B`;
   }
   if (views >= 1_000_000) {
-    return (views / 1_000_000).toFixed(1) + "M";
+    return `${(views / 1_000_000).toFixed(1)}M`;
   }
   if (views >= 1000) {
-    return (views / 1000).toFixed(1) + "K";
+    return `${(views / 1000).toFixed(1)}K`;
   }
   return views.toString();
 }
@@ -165,6 +165,6 @@ export function cleanDescription(description: string, maxLength = 200): string {
   const lastSpace = truncated.lastIndexOf(" ");
 
   return lastSpace > maxLength * 0.8
-    ? truncated.substring(0, lastSpace) + "..."
-    : truncated + "...";
+    ? `${truncated.substring(0, lastSpace)}...`
+    : `${truncated}...`;
 }

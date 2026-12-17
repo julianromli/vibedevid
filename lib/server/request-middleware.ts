@@ -15,11 +15,11 @@ import { users } from "@/lib/db/schema";
 import { LOCALE_COOKIE_MAX_AGE, LOCALE_COOKIE_NAME } from "@/lib/locale";
 import { canonicalHostRedirectResponse } from "@/lib/seo/site-url";
 
-type CookieRecord = {
+interface CookieRecord {
   name: string;
-  value: string;
   options?: CookieSerializeOptions;
-};
+  value: string;
+}
 
 function parseRequestCookies(request: Request): CookieRecord[] {
   const header = request.headers.get("cookie");

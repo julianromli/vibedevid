@@ -44,7 +44,7 @@ export function CommentPreview({
       } else {
         toast.error(result.error || "Failed to process report");
       }
-    } catch (error) {
+    } catch {
       toast.error("An error occurred");
     }
   };

@@ -51,7 +51,7 @@ export function UserSuspendDialog({
       } else {
         toast.error(result.error || "Failed to update suspension status");
       }
-    } catch (error) {
+    } catch {
       toast.error("An error occurred");
     } finally {
       setIsLoading(false);

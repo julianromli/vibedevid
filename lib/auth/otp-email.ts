@@ -37,16 +37,16 @@ export function resolveEmailLocale(
   return isLocale(preferred) ? preferred : DEFAULT_LOCALE;
 }
 
-type EmailCopy = {
-  subject: string;
-  preheader: (minutes: number) => string;
-  heading: string;
-  intro: (email: string) => string;
+interface EmailCopy {
   expiry: (minutes: number) => string;
-  noShare: string;
-  ignore: string;
   footer: string;
-};
+  heading: string;
+  ignore: string;
+  intro: (email: string) => string;
+  noShare: string;
+  preheader: (minutes: number) => string;
+  subject: string;
+}
 
 // The code is never in the subject or preheader: both show on lock screens.
 const COPY: Record<Locale, EmailCopy> = {

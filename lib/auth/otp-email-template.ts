@@ -1,18 +1,18 @@
 // Sign-in code email. Table layout and inline styles for Gmail and Outlook.
 // Every value passed in must already be HTML-escaped.
 
-export type OtpEmailTemplateValues = {
-  lang: string;
-  subject: string;
-  preheader: string;
-  heading: string;
-  intro: string;
+export interface OtpEmailTemplateValues {
   code: string;
   expiry: string;
-  noShare: string;
-  ignore: string;
   footer: string;
-};
+  heading: string;
+  ignore: string;
+  intro: string;
+  lang: string;
+  noShare: string;
+  preheader: string;
+  subject: string;
+}
 
 export function renderOtpEmailHtml(v: OtpEmailTemplateValues): string {
   return `<!doctype html>

@@ -45,7 +45,7 @@ export function ReportActions({ report, onView }: ReportActionsProps) {
       } else {
         toast.error(result.error || "Failed to process report");
       }
-    } catch (error) {
+    } catch {
       toast.error("An error occurred");
     } finally {
       setIsLoading(false);

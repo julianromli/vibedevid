@@ -6,13 +6,13 @@ import { authUser, users } from "@/lib/db/schema";
 import { requireUser } from "@/lib/server/auth";
 import { ROLES, RoleSchema, UserIdSchema } from "./schemas";
 
-type UserProfileRow = {
-  id: string;
-  username: string;
-  display_name: string;
+interface UserProfileRow {
   avatar_url: string | null;
+  display_name: string;
+  id: string;
   role: number | null;
-};
+  username: string;
+}
 
 export interface PrivilegedUser {
   avatar_url: string | null;

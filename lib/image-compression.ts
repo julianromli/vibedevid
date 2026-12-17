@@ -73,7 +73,7 @@ async function decodeImage(
 }
 
 function renameToWebp(name: string): string {
-  return name.replace(/\.[^.]+$/, "") + ".webp";
+  return `${name.replace(/\.[^.]+$/, "")}.webp`;
 }
 
 /**

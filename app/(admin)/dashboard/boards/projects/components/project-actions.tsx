@@ -59,7 +59,7 @@ export function ProjectActions({ project, onEdit }: ProjectActionsProps) {
       } else {
         toast.error(result.error || "Failed to update project");
       }
-    } catch (error) {
+    } catch {
       toast.error("An error occurred");
     } finally {
       setIsLoading(false);
@@ -78,7 +78,7 @@ export function ProjectActions({ project, onEdit }: ProjectActionsProps) {
       } else {
         toast.error(result.error || "Failed to delete project");
       }
-    } catch (error) {
+    } catch {
       toast.error("An error occurred");
     } finally {
       setIsLoading(false);

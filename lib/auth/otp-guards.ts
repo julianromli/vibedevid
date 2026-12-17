@@ -7,10 +7,10 @@ export type ConsumeRateLimit = (
   windowMs: number
 ) => Promise<{ allowed: boolean; retryAfterSeconds: number }>;
 
-export type OtpLimitError = {
+export interface OtpLimitError {
   code: "OTP_RESEND_COOLDOWN" | "OTP_SEND_LIMIT" | "OTP_VERIFY_LIMIT";
   retryAfterSeconds: number;
-};
+}
 
 function blocked(
   code: OtpLimitError["code"],

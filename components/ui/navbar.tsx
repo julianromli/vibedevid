@@ -344,7 +344,7 @@ export function Navbar({
         toast.success(t("toast.signOutSuccess"));
         await router.refresh();
         router.navigate({ to: "/" });
-      } catch (_error) {
+      } catch {
         toast.error(t("toast.generalError"));
       }
     }

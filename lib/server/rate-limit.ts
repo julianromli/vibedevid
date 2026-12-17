@@ -95,10 +95,10 @@ export async function consumeRateLimit(
   }
 }
 
-export type WindowedLimitResult = {
+export interface WindowedLimitResult {
   allowed: boolean;
   retryAfterSeconds: number;
-};
+}
 
 const anchoredMemoryBuckets = new Map<string, BucketState>();
 

@@ -498,14 +498,14 @@ git commit -m "chore: format files after refactoring"
 
 ## Summary of Changes
 
-| Task | File                                          | Change                                                         |
-| ---- | --------------------------------------------- | -------------------------------------------------------------- |
-| 1    | `lib/actions/user.ts`                         | Add `updateUserProfile` server action with username validation |
-| 2    | `app/[username]/page.tsx`                     | Use server action, add toast notifications                     |
-| 3    | `app/[username]/page.tsx`                     | Replace `any` types with `User`, `ProfileUser`, `UserProject`  |
+| Task | File                                            | Change                                                         |
+| ---- | ----------------------------------------------- | -------------------------------------------------------------- |
+| 1    | `lib/actions/user.ts`                           | Add `updateUserProfile` server action with username validation |
+| 2    | `app/[username]/page.tsx`                       | Use server action, add toast notifications                     |
+| 3    | `app/[username]/page.tsx`                       | Replace `any` types with `User`, `ProfileUser`, `UserProject`  |
 | 4    | `components/project/project-edit-client.tsx`    | Replace `alert()` with `toast.error()`                         |
 | 5    | `components/project/project-actions-client.tsx` | Replace `alert()` with `toast.error()`                         |
-| 6    | `app/[username]/page.tsx`                     | Fix link from `/project/new` to `/project/submit`              |
+| 6    | `app/[username]/page.tsx`                       | Fix link from `/project/new` to `/project/submit`              |
 
 ## Files Modified
 

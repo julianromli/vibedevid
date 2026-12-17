@@ -249,7 +249,7 @@ export const NovelEditor = forwardRef<NovelEditorHandle, NovelEditorProps>(
     const handleFileInputChange = useCallback(
       (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
-        if (file && file.type.startsWith("image/")) {
+        if (file?.type.startsWith("image/")) {
           startUpload([file]);
         }
         // Reset input so same file can be selected again

@@ -47,7 +47,7 @@ export function UserRoleDialog({
       } else {
         toast.error(result.error || "Failed to update role");
       }
-    } catch (error) {
+    } catch {
       toast.error("An error occurred");
     } finally {
       setIsLoading(false);

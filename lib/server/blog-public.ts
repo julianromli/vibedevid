@@ -95,7 +95,7 @@ export async function fetchPostDetailBySlug(
     .where(eq(posts.slug, slug))
     .limit(1);
 
-  if (!row || row.post.status !== "published") {
+  if (row?.post.status !== "published") {
     return null;
   }
 

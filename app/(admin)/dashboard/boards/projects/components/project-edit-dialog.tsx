@@ -61,7 +61,7 @@ export function ProjectEditDialog({
       } else {
         toast.error(result.error || "Failed to update project");
       }
-    } catch (error) {
+    } catch {
       toast.error("An error occurred");
     } finally {
       setIsLoading(false);

@@ -8,9 +8,9 @@ import { flushSync } from "react-dom";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 
-type props = {
+interface props {
   className?: string;
-};
+}
 
 export const ThemeToggle = ({ className }: props) => {
   const { setTheme, resolvedTheme } = useTheme();

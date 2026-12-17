@@ -10,12 +10,12 @@
  */
 import type { FileRouter } from "uploadthing/types";
 
-export type UploadedFileMetadata = {
+export interface UploadedFileMetadata {
   key: string;
   name: string;
   uploadedBy: string;
   url: string;
-};
+}
 
 /**
  * Endpoint keys exposed by {@link import('./uploadthing').ourFileRouter}.

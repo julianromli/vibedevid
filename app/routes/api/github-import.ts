@@ -17,17 +17,17 @@ function importError(code: GitHubImportErrorCode, error: string): Response {
   return Response.json({ error, code }, { status: IMPORT_ERROR_STATUS[code] });
 }
 
-type GitHubRepo = {
-  name: string;
-  full_name: string;
+interface GitHubRepo {
   description: string | null;
+  full_name: string;
   homepage: string | null;
   html_url: string;
-  private?: boolean;
+  name: string;
   owner?: {
     login?: string | null;
   } | null;
-};
+  private?: boolean;
+}
 
 function parseRepoUrl(input: string): { owner: string; repo: string } | null {
   if (!input) {

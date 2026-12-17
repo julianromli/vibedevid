@@ -3,11 +3,11 @@ import { OTP_CONFIG } from "@/lib/auth/otp-config";
 /** Pending sign-in kept across refresh. Never in the URL: the email is PII. */
 export const OTP_PENDING_STORAGE_KEY = "vd-otp-pending";
 
-export type OtpPending = {
+export interface OtpPending {
   email: string;
   sentAt: string;
   wrongAttempts: number;
-};
+}
 
 type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -132,13 +132,13 @@ export type SendOutcome =
       domain?: string;
     };
 
-export type AuthApiError = {
+export interface AuthApiError {
   code?: string;
-  status?: number;
-  message?: string;
   domain?: string | null;
+  message?: string;
   retryAfterSeconds?: number;
-};
+  status?: number;
+}
 
 /** Maps the send-OTP response to what the email step shows. */
 export function toSendOutcome(

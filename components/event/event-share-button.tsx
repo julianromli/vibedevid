@@ -21,7 +21,7 @@ export function EventShareButton({
       toast.success("Link copied to clipboard!", {
         description: "Share this event with your friends",
       });
-    } catch (error) {
+    } catch {
       toast.error("Failed to copy link", {
         description: "Please try again",
       });

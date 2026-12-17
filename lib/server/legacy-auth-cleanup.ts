@@ -11,13 +11,15 @@ export type Query = (
   params: unknown[]
 ) => Promise<Record<string, unknown>[]>;
 
-export type CleanupArgs = { apply: boolean };
+export interface CleanupArgs {
+  apply: boolean;
+}
 
-export type CleanupCounts = {
-  total: number;
+export interface CleanupCounts {
   byProvider: Record<LegacyProvider, number>;
+  total: number;
   users: number;
-};
+}
 
 export function parseCleanupArgs(argv: readonly string[]): CleanupArgs {
   const unknown = argv.filter(
