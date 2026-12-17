@@ -6,10 +6,9 @@ import { fetchApprovedEvents } from "@/lib/server/events-public";
 
 // Server function: the loader also runs in the browser on client navigation,
 // and fetchApprovedEvents talks to the DB.
-const loadApprovedEvents = createServerFn({ method: "GET" }).handler(async () => {
-  const initialEvents = await fetchApprovedEvents();
-  return initialEvents || [];
-});
+const loadApprovedEvents = createServerFn({ method: "GET" }).handler(() =>
+  fetchApprovedEvents()
+);
 
 export const Route = createFileRoute("/event/list")({
   // Mirror the previous server-side 60s cache: keep loader data fresh for 60s

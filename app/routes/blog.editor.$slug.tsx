@@ -8,7 +8,8 @@ import { getCurrentUser } from "@/lib/server/auth";
 import type { User } from "@/types/homepage";
 
 export const Route = createFileRoute("/blog/editor/$slug")({
-  loader: async ({ params }) => loadBlogEditorEditData({ data: { slug: params.slug } }),
+  loader: async ({ params }) =>
+    loadBlogEditorEditData({ data: { slug: params.slug } }),
   head: () => ({
     meta: [{ title: "Edit Post | VibeDev ID" }, NOINDEX_META],
   }),
@@ -21,7 +22,10 @@ const loadBlogEditorEditData = createServerFn({ method: "GET" })
     const currentUser = await getCurrentUser();
 
     if (!currentUser) {
-      throw redirect({ to: "/user/auth", search: { redirectTo: `/blog/editor/${slug}` } });
+      throw redirect({
+        to: "/user/auth",
+        search: { redirectTo: `/blog/editor/${slug}` },
+      });
     }
 
     const [postResult] = await Promise.all([getPostForEdit(slug)]);
@@ -36,10 +40,13 @@ const loadBlogEditorEditData = createServerFn({ method: "GET" })
     };
 
     if (!userData.username) {
-      throw redirect({ to: "/user/auth", search: { redirectTo: `/blog/editor/${slug}` } });
+      throw redirect({
+        to: "/user/auth",
+        search: { redirectTo: `/blog/editor/${slug}` },
+      });
     }
 
-    if (!postResult.success || !postResult.data) {
+    if (!(postResult.success && postResult.data)) {
       throw redirect({ to: "/dashboard/posts" });
     }
 
@@ -52,5 +59,5 @@ const loadBlogEditorEditData = createServerFn({ method: "GET" })
 function BlogEditorEditRoute() {
   const { user, initialData } = Route.useLoaderData();
 
-  return <BlogEditorClient user={user} initialData={initialData} mode="edit" />;
+  return <BlogEditorClient initialData={initialData} mode="edit" user={user} />;
 }

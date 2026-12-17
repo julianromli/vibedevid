@@ -8,33 +8,39 @@ type PostsResult = Awaited<ReturnType<typeof getAllPosts>>;
 type TagsResult = Awaited<ReturnType<typeof getAllTags>>;
 
 export interface BlogBoardProps {
-  posts: PostsResult["posts"];
-  totalCount: PostsResult["totalCount"];
   error?: PostsResult["error"];
-  tags: TagsResult["tags"];
   page: number;
+  posts: PostsResult["posts"];
+  tags: TagsResult["tags"];
+  totalCount: PostsResult["totalCount"];
 }
 
-export default function BlogPage({ posts, totalCount, error, tags, page }: BlogBoardProps) {
+export default function BlogPage({
+  posts,
+  totalCount,
+  error,
+  tags,
+  page,
+}: BlogBoardProps) {
   if (error) {
     return (
       <div className="flex flex-col items-center justify-center py-12 text-center">
         <div className="text-destructive">Failed to load posts</div>
-        <div className="text-sm text-muted-foreground mt-1">{error}</div>
+        <div className="text-muted-foreground mt-1 text-sm">{error}</div>
       </div>
     );
   }
 
   return (
-    <Tabs defaultValue="posts" className="space-y-4">
+    <Tabs className="space-y-4" defaultValue="posts">
       <TabsList>
         <TabsTrigger value="posts">Posts</TabsTrigger>
         <TabsTrigger value="tags">Tags</TabsTrigger>
       </TabsList>
 
-      <TabsContent value="posts" className="space-y-4">
+      <TabsContent className="space-y-4" value="posts">
         <PostFilters />
-        <PostsTable posts={posts} totalCount={totalCount} currentPage={page} />
+        <PostsTable currentPage={page} posts={posts} totalCount={totalCount} />
       </TabsContent>
 
       <TabsContent value="tags">

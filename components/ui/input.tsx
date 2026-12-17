@@ -1,9 +1,10 @@
-import * as React from "react";
+import type * as React from "react";
 
 import { fieldClassName } from "@/components/ui/form-classes";
 import { cn } from "@/lib/utils";
 
-export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {}
+export interface InputProps
+  extends React.InputHTMLAttributes<HTMLInputElement> {}
 
 function Input({
   ref,
@@ -13,13 +14,13 @@ function Input({
 }: InputProps & { ref?: React.Ref<HTMLInputElement> }) {
   return (
     <input
-      type={type}
       className={cn(
         fieldClassName,
-        "flex h-10 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground",
-        className,
+        "file:text-foreground flex h-10 file:border-0 file:bg-transparent file:text-sm file:font-medium",
+        className
       )}
       ref={ref}
+      type={type}
       {...props}
     />
   );
@@ -41,14 +42,14 @@ function InputWithIcon({
     <div className="relative">
       {icon}
       <input
-        type={type}
         className={cn(
           fieldClassName,
-          "flex h-10 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground",
+          "file:text-foreground flex h-10 file:border-0 file:bg-transparent file:text-sm file:font-medium",
           "pr-3 pl-12",
-          className,
+          className
         )}
         ref={ref}
+        type={type}
         {...props}
       />
     </div>

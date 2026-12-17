@@ -1,7 +1,6 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import { useRouter } from "@/lib/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { CoverImageUploader } from "@/components/event/cover-image-uploader";
@@ -23,17 +22,26 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useEventForm } from "@/hooks/useEventForm";
+import { useEventForm } from "@/hooks/use-event-form";
 import { submitEventFn } from "@/lib/actions/events.functions";
+import { useRouter } from "@/lib/navigation";
 import type { EventFormData } from "@/types/events";
 
 interface SubmitEventModalProps {
-  open: boolean;
   onOpenChange: (open: boolean) => void;
+  open: boolean;
   userId: string;
 }
 
-export function SubmitEventModal({ open, onOpenChange, userId }: SubmitEventModalProps) {
+function FieldError({ message }: { message?: string }) {
+  return message ? <p className="text-destructive text-sm">{message}</p> : null;
+}
+
+export function SubmitEventModal({
+  open,
+  onOpenChange,
+  userId,
+}: SubmitEventModalProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -54,7 +62,9 @@ export function SubmitEventModal({ open, onOpenChange, userId }: SubmitEventModa
       const result = await submitEventFn({ data: formData as EventFormData });
 
       if (result.success) {
-        toast.success("Event berhasil disubmit! 🎉 Menunggu persetujuan admin.");
+        toast.success(
+          "Event berhasil disubmit! 🎉 Menunggu persetujuan admin."
+        );
         onOpenChange(false);
         resetForm();
         router.navigate({ to: "/event/list" });
@@ -72,75 +82,75 @@ export function SubmitEventModal({ open, onOpenChange, userId }: SubmitEventModa
   const isLoading = isSubmitting;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Submit Event AI</DialogTitle>
           <DialogDescription>
-            Kirimkan event AI kamu untuk ditampilkan di platform. Event akan direview oleh admin
-            sebelum dipublikasikan.
+            Kirimkan event AI kamu untuk ditampilkan di platform. Event akan
+            direview oleh admin sebelum dipublikasikan.
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={onSubmit} className="space-y-6">
+        <form className="space-y-6" onSubmit={onSubmit}>
           {/* Event Name */}
           <div className="space-y-2">
-            <Label htmlFor="name" className="form-label-enhanced">
+            <Label className="form-label-enhanced" htmlFor="name">
               Nama Event *
             </Label>
             <Input
+              className="form-input-enhanced"
+              disabled={isLoading}
               id="name"
+              onChange={(e) => setField("name", e.target.value)}
               placeholder="Contoh: AI Workshop Jakarta 2024"
               value={formData.name || ""}
-              onChange={(e) => setField("name", e.target.value)}
-              disabled={isLoading}
-              className="form-input-enhanced"
             />
-            {errors.name && <p className="text-destructive text-sm">{errors.name}</p>}
+            <FieldError message={errors.name} />
           </div>
 
           {/* Date and Time */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="date" className="form-label-enhanced">
+              <Label className="form-label-enhanced" htmlFor="date">
                 Tanggal *
               </Label>
               <Input
+                className="form-input-enhanced"
+                disabled={isLoading}
                 id="date"
+                onChange={(e) => setField("date", e.target.value)}
                 type="date"
                 value={formData.date || ""}
-                onChange={(e) => setField("date", e.target.value)}
-                disabled={isLoading}
-                className="form-input-enhanced"
               />
-              {errors.date && <p className="text-destructive text-sm">{errors.date}</p>}
+              <FieldError message={errors.date} />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="time" className="form-label-enhanced">
+              <Label className="form-label-enhanced" htmlFor="time">
                 Waktu *
               </Label>
               <Input
+                className="form-input-enhanced"
+                disabled={isLoading}
                 id="time"
+                onChange={(e) => setField("time", e.target.value)}
                 type="time"
                 value={formData.time || ""}
-                onChange={(e) => setField("time", e.target.value)}
-                disabled={isLoading}
-                className="form-input-enhanced"
               />
-              {errors.time && <p className="text-destructive text-sm">{errors.time}</p>}
+              <FieldError message={errors.time} />
             </div>
           </div>
 
           {/* Location Type */}
           <div className="space-y-2">
-            <Label htmlFor="locationType" className="form-label-enhanced">
+            <Label className="form-label-enhanced" htmlFor="locationType">
               Tipe Lokasi *
             </Label>
             <Select
-              value={formData.locationType || ""}
-              onValueChange={(value) => setField("locationType", value)}
               disabled={isLoading}
+              onValueChange={(value) => setField("locationType", value)}
+              value={formData.locationType || ""}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Pilih tipe lokasi" />
@@ -151,38 +161,34 @@ export function SubmitEventModal({ open, onOpenChange, userId }: SubmitEventModa
                 <SelectItem value="hybrid">Hybrid</SelectItem>
               </SelectContent>
             </Select>
-            {errors.locationType && (
-              <p className="text-destructive text-sm">{errors.locationType}</p>
-            )}
+            <FieldError message={errors.locationType} />
           </div>
 
           {/* Location Detail */}
           <div className="space-y-2">
-            <Label htmlFor="locationDetail" className="form-label-enhanced">
+            <Label className="form-label-enhanced" htmlFor="locationDetail">
               Detail Lokasi *
             </Label>
             <Input
+              className="form-input-enhanced"
+              disabled={isLoading}
               id="locationDetail"
+              onChange={(e) => setField("locationDetail", e.target.value)}
               placeholder="Contoh: Zoom Meeting atau Jakarta Convention Center"
               value={formData.locationDetail || ""}
-              onChange={(e) => setField("locationDetail", e.target.value)}
-              disabled={isLoading}
-              className="form-input-enhanced"
             />
-            {errors.locationDetail && (
-              <p className="text-destructive text-sm">{errors.locationDetail}</p>
-            )}
+            <FieldError message={errors.locationDetail} />
           </div>
 
           {/* Category */}
           <div className="space-y-2">
-            <Label htmlFor="category" className="form-label-enhanced">
+            <Label className="form-label-enhanced" htmlFor="category">
               Kategori *
             </Label>
             <Select
-              value={formData.category || ""}
-              onValueChange={(value) => setField("category", value)}
               disabled={isLoading}
+              onValueChange={(value) => setField("category", value)}
+              value={formData.category || ""}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Pilih kategori event" />
@@ -194,88 +200,86 @@ export function SubmitEventModal({ open, onOpenChange, userId }: SubmitEventModa
                 <SelectItem value="hackathon">Hackathon</SelectItem>
               </SelectContent>
             </Select>
-            {errors.category && <p className="text-destructive text-sm">{errors.category}</p>}
+            <FieldError message={errors.category} />
           </div>
 
           {/* Organizer */}
           <div className="space-y-2">
-            <Label htmlFor="organizer" className="form-label-enhanced">
+            <Label className="form-label-enhanced" htmlFor="organizer">
               Penyelenggara *
             </Label>
             <Input
+              className="form-input-enhanced"
+              disabled={isLoading}
               id="organizer"
+              onChange={(e) => setField("organizer", e.target.value)}
               placeholder="Contoh: AI Indonesia Community"
               value={formData.organizer || ""}
-              onChange={(e) => setField("organizer", e.target.value)}
-              disabled={isLoading}
-              className="form-input-enhanced"
             />
-            {errors.organizer && <p className="text-destructive text-sm">{errors.organizer}</p>}
+            <FieldError message={errors.organizer} />
           </div>
 
           {/* Description */}
           <div className="space-y-2">
-            <Label htmlFor="description" className="form-label-enhanced">
+            <Label className="form-label-enhanced" htmlFor="description">
               Deskripsi *
             </Label>
             <Textarea
-              id="description"
-              placeholder="Jelaskan tentang event ini, topik yang akan dibahas, dan apa yang akan dipelajari peserta"
-              value={formData.description || ""}
-              onChange={(e) => setField("description", e.target.value)}
-              disabled={isLoading}
               className="form-input-enhanced"
+              disabled={isLoading}
+              id="description"
+              onChange={(e) => setField("description", e.target.value)}
+              placeholder="Jelaskan tentang event ini, topik yang akan dibahas, dan apa yang akan dipelajari peserta"
               rows={4}
+              value={formData.description || ""}
             />
-            {errors.description && <p className="text-destructive text-sm">{errors.description}</p>}
+            <FieldError message={errors.description} />
           </div>
 
           {/* Registration URL */}
           <div className="space-y-2">
-            <Label htmlFor="registrationUrl" className="form-label-enhanced">
+            <Label className="form-label-enhanced" htmlFor="registrationUrl">
               URL Registrasi *
             </Label>
             <Input
-              id="registrationUrl"
-              type="url"
-              placeholder="https://example.com/register"
-              value={formData.registrationUrl || ""}
-              onChange={(e) => setField("registrationUrl", e.target.value)}
-              disabled={isLoading}
               className="form-input-enhanced"
+              disabled={isLoading}
+              id="registrationUrl"
+              onChange={(e) => setField("registrationUrl", e.target.value)}
+              placeholder="https://example.com/register"
+              type="url"
+              value={formData.registrationUrl || ""}
             />
-            {errors.registrationUrl && (
-              <p className="text-destructive text-sm">{errors.registrationUrl}</p>
-            )}
+            <FieldError message={errors.registrationUrl} />
           </div>
 
           {/* Cover Image */}
           <CoverImageUploader
-            value={formData.coverImage || ""}
+            disabled={isLoading}
             onChange={(url) => setField("coverImage", url)}
             onError={(error) => {
               if (error) {
                 toast.error(error);
               }
             }}
-            disabled={isLoading}
+            value={formData.coverImage || ""}
           />
-          {errors.coverImage && <p className="text-destructive text-sm">{errors.coverImage}</p>}
+          <FieldError message={errors.coverImage} />
 
           {/* Submit Button */}
           <div className="flex justify-end gap-4">
             <Button
-              type="button"
-              variant="outline"
+              disabled={isLoading}
               onClick={() => {
                 onOpenChange(false);
                 resetForm();
               }}
-              disabled={isLoading}
+              type="button"
+              variant="outline"
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isLoading}>
+            <Button disabled={isLoading} type="submit">
               {isLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />

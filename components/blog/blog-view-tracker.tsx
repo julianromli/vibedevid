@@ -10,12 +10,14 @@ interface BlogViewTrackerProps {
 function generateSessionId(): string {
   // Generate a unique session ID for view tracking
   const timestamp = Date.now().toString(36);
-  const randomPart = Math.random().toString(36).substring(2, 10);
+  const randomPart = Math.random().toString(36).slice(2, 10);
   return `blog-${timestamp}-${randomPart}`;
 }
 
 function getOrCreateSessionId(): string {
-  if (typeof window === "undefined") return "";
+  if (typeof window === "undefined") {
+    return "";
+  }
 
   const storageKey = "vibedev-blog-session-id";
   let sessionId = sessionStorage.getItem(storageKey);
@@ -33,7 +35,9 @@ export function BlogViewTracker({ postId }: BlogViewTrackerProps) {
 
   useEffect(() => {
     // Prevent double tracking in development (StrictMode)
-    if (trackedPostId.current === postId) return;
+    if (trackedPostId.current === postId) {
+      return;
+    }
     trackedPostId.current = postId;
 
     const trackView = async () => {

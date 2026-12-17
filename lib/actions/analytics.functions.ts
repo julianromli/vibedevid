@@ -13,11 +13,15 @@ import {
   getUsersByRole as getUsersByRoleAction,
 } from "@/lib/actions/analytics";
 
-const daysSchema = z.object({ days: z.number().int().positive().max(365).default(30) });
-const limitSchema = z.object({ limit: z.number().int().positive().max(100).default(10) });
+const daysSchema = z.object({
+  days: z.number().int().positive().max(365).default(30),
+});
+const limitSchema = z.object({
+  limit: z.number().int().positive().max(100).default(10),
+});
 
-export const getPlatformStatsFn = createServerFn({ method: "GET" }).handler(async () =>
-  getPlatformStatsAction(),
+export const getPlatformStatsFn = createServerFn({ method: "GET" }).handler(
+  async () => getPlatformStatsAction()
 );
 
 export const getMostViewedProjectsFn = createServerFn({ method: "GET" })
@@ -44,14 +48,14 @@ export const getProjectsByCategoryFn = createServerFn({ method: "GET" })
   .validator(limitSchema)
   .handler(async ({ data }) => getProjectsByCategoryAction(data.limit));
 
-export const getUsersByRoleFn = createServerFn({ method: "GET" }).handler(async () =>
-  getUsersByRoleAction(),
+export const getUsersByRoleFn = createServerFn({ method: "GET" }).handler(
+  async () => getUsersByRoleAction()
 );
 
-export const getPostsByStatusFn = createServerFn({ method: "GET" }).handler(async () =>
-  getPostsByStatusAction(),
+export const getPostsByStatusFn = createServerFn({ method: "GET" }).handler(
+  async () => getPostsByStatusAction()
 );
 
-export const getCommunityHealthCountsFn = createServerFn({ method: "GET" }).handler(async () =>
-  getCommunityHealthCountsAction(),
-);
+export const getCommunityHealthCountsFn = createServerFn({
+  method: "GET",
+}).handler(async () => getCommunityHealthCountsAction());

@@ -1,35 +1,41 @@
-import { normalizeProfileSocialUrl, normalizeProfileWebsiteUrl } from "@/lib/profile-social-links";
+import { and, eq, ne } from "drizzle-orm";
 import { getDb } from "@/lib/db";
-import { users } from "@/lib/db/schema";
 import { toUserProfile } from "@/lib/db/mappers";
-import { validateUsername } from "@/lib/username";
+import { users } from "@/lib/db/schema";
+import {
+  normalizeProfileSocialUrl,
+  normalizeProfileWebsiteUrl,
+} from "@/lib/profile-social-links";
 import { getServerSession, requireUser } from "@/lib/server/auth";
-import { eq, and, ne } from "drizzle-orm";
+import { validateUsername } from "@/lib/username";
 import type { User } from "@/types/homepage";
 
 interface UpdateProfileData {
-  username: string;
-  displayName: string;
-  bio: string;
   avatar_url: string;
-  location: string;
-  website: string;
+  bio: string;
+  displayName: string;
   github_url: string;
-  x_url: string;
   instagram_url: string;
+  location: string;
   threads_url: string;
   twitter_url?: string;
+  username: string;
+  website: string;
+  x_url: string;
 }
 
 interface UpdateProfileResult {
-  success: boolean;
-  error?: string;
   data?: UpdateProfileData;
-  usernameChanged?: boolean;
+  error?: string;
   newUsername?: string;
+  success: boolean;
+  usernameChanged?: boolean;
 }
 
-export async function getCurrentUser(): Promise<{ user: User | null; error?: string }> {
+export async function getCurrentUser(): Promise<{
+  user: User | null;
+  error?: string;
+}> {
   try {
     const session = await getServerSession();
 
@@ -38,7 +44,11 @@ export async function getCurrentUser(): Promise<{ user: User | null; error?: str
     }
 
     const db = getDb();
-    const [userData] = await db.select().from(users).where(eq(users.id, session.user.id)).limit(1);
+    const [userData] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, session.user.id))
+      .limit(1);
 
     if (!userData) {
       return { user: null, error: "User not found" };
@@ -66,7 +76,7 @@ export async function getCurrentUser(): Promise<{ user: User | null; error?: str
 
 export async function updateUserProfile(
   currentUsername: string,
-  profileData: UpdateProfileData,
+  profileData: UpdateProfileData
 ): Promise<UpdateProfileResult> {
   try {
     const sessionUser = await requireUser();
@@ -106,7 +116,12 @@ export async function updateUserProfile(
       const [existingUser] = await db
         .select({ id: users.id })
         .from(users)
-        .where(and(eq(users.username, profileData.username), ne(users.id, currentUser.id)))
+        .where(
+          and(
+            eq(users.username, profileData.username),
+            ne(users.id, currentUser.id)
+          )
+        )
         .limit(1);
 
       if (existingUser) {
@@ -118,9 +133,18 @@ export async function updateUserProfile(
       ...profileData,
       website: normalizeProfileWebsiteUrl(profileData.website),
       github_url: normalizeProfileSocialUrl("github", profileData.github_url),
-      x_url: normalizeProfileSocialUrl("x", profileData.x_url || profileData.twitter_url),
-      instagram_url: normalizeProfileSocialUrl("instagram", profileData.instagram_url),
-      threads_url: normalizeProfileSocialUrl("threads", profileData.threads_url),
+      x_url: normalizeProfileSocialUrl(
+        "x",
+        profileData.x_url || profileData.twitter_url
+      ),
+      instagram_url: normalizeProfileSocialUrl(
+        "instagram",
+        profileData.instagram_url
+      ),
+      threads_url: normalizeProfileSocialUrl(
+        "threads",
+        profileData.threads_url
+      ),
     };
 
     await db

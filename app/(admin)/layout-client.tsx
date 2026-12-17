@@ -21,13 +21,13 @@ export default function DashboardLayoutClient({ children, user }: Props) {
         <SidebarProvider>
           <AppSidebar user={user} />
           <div
-            id="content"
             className={cn(
               "flex h-full w-full flex-col",
               "has-[div[data-layout=fixed]]:h-svh",
               "group-data-[scroll-locked=1]/body:h-full",
-              "has-[data-layout=fixed]:group-data-[scroll-locked=1]/body:h-svh",
+              "has-[data-layout=fixed]:group-data-[scroll-locked=1]/body:h-svh"
             )}
+            id="content"
           >
             {children}
           </div>

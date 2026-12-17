@@ -28,23 +28,23 @@ const reportCommentSchema = z.object({
 
 export const createCommentFn = createServerFn({ method: "POST" })
   .validator(createCommentSchema)
-  .handler(async ({ data }) => {
-    return createCommentAction({
+  .handler(async ({ data }) =>
+    createCommentAction({
       entityType: data.entityType as CommentEntityType,
       entityId: data.entityId,
       content: data.content,
       guestName: data.guestName,
-    });
-  });
+    })
+  );
 
 export const getCommentsFn = createServerFn({ method: "GET" })
   .validator(getCommentsSchema)
-  .handler(async ({ data }) => {
-    return getCommentsAction(data.entityType as CommentEntityType, data.entityId);
-  });
+  .handler(async ({ data }) =>
+    getCommentsAction(data.entityType as CommentEntityType, data.entityId)
+  );
 
 export const reportCommentFn = createServerFn({ method: "POST" })
   .validator(reportCommentSchema)
-  .handler(async ({ data }) => {
-    return reportCommentAction(data.commentId, data.reason);
-  });
+  .handler(async ({ data }) =>
+    reportCommentAction(data.commentId, data.reason)
+  );

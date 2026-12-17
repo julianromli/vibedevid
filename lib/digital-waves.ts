@@ -29,43 +29,43 @@
 export type DigitalWaveMode = "sequence" | "random" | "manual";
 
 export interface DigitalWavesOptions {
-  mode?: DigitalWaveMode;
-  time?: number;
-  paused?: boolean;
-  interactive?: boolean;
-  seed?: number;
-  cellWidth?: number;
   cellHeight?: number;
-  fontSize?: number;
+  cellWidth?: number;
   fontFamily?: string;
+  fontSize?: number;
+  interactive?: boolean;
   maxPixelRatio?: number;
+  mode?: DigitalWaveMode;
+  paused?: boolean;
   scale?: number;
+  seed?: number;
+  time?: number;
 }
 
 export interface DigitalWaves {
-  drop(x: number, y: number, strength?: number): void;
-  seek(seconds: number): void;
-  render(): void;
-  capture(): string;
-  pause(): void;
-  play(): void;
-  setMode(value: DigitalWaveMode): void;
-  readonly time: number;
-  readonly paused: boolean;
+  capture: () => string;
+  destroy: () => void;
+  drop: (x: number, y: number, strength?: number) => void;
   readonly mode: DigitalWaveMode;
-  destroy(): void;
+  pause: () => void;
+  readonly paused: boolean;
+  play: () => void;
+  render: () => void;
+  seek: (seconds: number) => void;
+  setMode: (value: DigitalWaveMode) => void;
+  readonly time: number;
 }
 
 // [x, y, start time, strength]. Sequence drops use CSS pixels, manual drops use 0–1 canvas fractions.
 type Drop = [number, number, number, number];
 
 interface Resources {
-  field: WebGLProgram;
-  draw: WebGLProgram;
-  buffer: WebGLBuffer;
-  texture: WebGLTexture;
   atlas: WebGLTexture;
+  buffer: WebGLBuffer;
+  draw: WebGLProgram;
+  field: WebGLProgram;
   framebuffer: WebGLFramebuffer;
+  texture: WebGLTexture;
 }
 
 const CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -75,7 +75,8 @@ const SEQUENCE: [number, number, number, number][] = [
   [3.6, 0.725, 0.75, 1],
   [5.12, 0.085, 0.195, 0.42],
 ];
-const VERT = `attribute vec2 position; void main(){gl_Position=vec4(position,0.,1.);}`;
+const VERT =
+  "attribute vec2 position; void main(){gl_Position=vec4(position,0.,1.);}";
 const NOISE = `
     float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
     float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
@@ -162,13 +163,15 @@ const DRAW = `${PRECISION}
     }`;
 
 function required<T>(value: T | null, what: string): T {
-  if (value === null) throw new Error(`Unable to create ${what}.`);
+  if (value === null) {
+    throw new Error(`Unable to create ${what}.`);
+  }
   return value;
 }
 
 export function createDigitalWaves(
   canvas: HTMLCanvasElement,
-  options: DigitalWavesOptions = {},
+  options: DigitalWavesOptions = {}
 ): DigitalWaves {
   const context = canvas.getContext("webgl", {
     alpha: false,
@@ -176,13 +179,19 @@ export function createDigitalWaves(
     powerPreference: "low-power",
     preserveDrawingBuffer: false,
   });
-  if (!context)
-    throw new Error("WebGL is unavailable. Enable hardware acceleration to display the water.");
+  if (!context) {
+    throw new Error(
+      "WebGL is unavailable. Enable hardware acceleration to display the water."
+    );
+  }
   const gl: WebGLRenderingContext = context;
   // WebGL 1 only promises 16 fragment uniform vectors; the field shader needs ~8 besides the drops.
   const maxDrops = Math.max(
     4,
-    Math.min(24, (gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) as number) - 8),
+    Math.min(
+      24,
+      (gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) as number) - 8
+    )
   );
 
   let mode: DigitalWaveMode = options.mode || "sequence";
@@ -201,10 +210,16 @@ export function createDigitalWaves(
   let manual: Drop[] = [];
   let resources: Resources;
   let flowOffset = 0;
-  const cell: [number, number] = [options.cellWidth || 8.5, options.cellHeight || 17];
+  const cell: [number, number] = [
+    options.cellWidth || 8.5,
+    options.cellHeight || 17,
+  ];
   const seed = options.seed ?? 7;
   const programs: WebGLProgram[] = [];
-  const locations = new Map<WebGLProgram, Record<string, WebGLUniformLocation | null>>();
+  const locations = new Map<
+    WebGLProgram,
+    Record<string, WebGLUniformLocation | null>
+  >();
 
   function shader(type: number, source: string): WebGLShader {
     const s = required(gl.createShader(type), "shader");
@@ -227,8 +242,9 @@ export function createDigitalWaves(
     gl.linkProgram(p);
     gl.deleteShader(v);
     gl.deleteShader(f);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS))
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
       throw new Error(gl.getProgramInfoLog(p) ?? "Program link failed");
+    }
     programs.push(p);
     return p;
   }
@@ -236,7 +252,9 @@ export function createDigitalWaves(
   function loc(p: WebGLProgram, name: string): WebGLUniformLocation | null {
     const cache = locations.get(p) ?? {};
     locations.set(p, cache);
-    if (!(name in cache)) cache[name] = gl.getUniformLocation(p, name);
+    if (!(name in cache)) {
+      cache[name] = gl.getUniformLocation(p, name);
+    }
     return cache[name];
   }
 
@@ -262,15 +280,26 @@ export function createDigitalWaves(
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
     ctx.font = `${(options.fontSize || 12.5) * atlasRatio}px ${options.fontFamily || "Digital Mono, ui-monospace, Menlo, Consolas, monospace"}`;
-    for (let i = 0; i < CHARS.length; i++) {
-      ctx.fillText(CHARS[i], ((i % 16) + 0.5) * tw, Math.floor(i / 16) * th + th * 0.63);
+    for (let i = 0; i < CHARS.length; i += 1) {
+      ctx.fillText(
+        CHARS[i],
+        ((i % 16) + 0.5) * tw,
+        Math.floor(i / 16) * th + th * 0.63
+      );
     }
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, resources.atlas);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCanvas);
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.RGBA,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      atlasCanvas
+    );
   }
 
   function init() {
@@ -281,7 +310,7 @@ export function createDigitalWaves(
     gl.bufferData(
       gl.ARRAY_BUFFER,
       new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
-      gl.STATIC_DRAW,
+      gl.STATIC_DRAW
     );
     resources = {
       field: program(field(maxDrops)),
@@ -298,8 +327,13 @@ export function createDigitalWaves(
     const rect = canvas.getBoundingClientRect();
     const w = Math.max(1, rect.width);
     const h = Math.max(1, rect.height);
-    const ratio = Math.min(options.maxPixelRatio || 2, window.devicePixelRatio || 1);
-    if (!force && w === width && h === height && dpr === ratio) return;
+    const ratio = Math.min(
+      options.maxPixelRatio || 2,
+      window.devicePixelRatio || 1
+    );
+    if (!force && w === width && h === height && dpr === ratio) {
+      return;
+    }
     width = w;
     height = h;
     dpr = ratio;
@@ -309,14 +343,24 @@ export function createDigitalWaves(
     rows = Math.ceil(h / cell[1]);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, resources.texture);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cols, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.RGBA,
+      cols,
+      rows,
+      0,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      null
+    );
     gl.bindFramebuffer(gl.FRAMEBUFFER, resources.framebuffer);
     gl.framebufferTexture2D(
       gl.FRAMEBUFFER,
       gl.COLOR_ATTACHMENT0,
       gl.TEXTURE_2D,
       resources.texture,
-      0,
+      0
     );
     if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
       throw new Error("Unable to allocate the wave field.");
@@ -334,21 +378,27 @@ export function createDigitalWaves(
   }
 
   function draw() {
-    if (disposed || lost) return;
+    if (disposed || lost) {
+      return;
+    }
     resize();
     const t = mode === "sequence" ? ((time % 10) + 10) % 10 : time;
     const active: Drop[] =
       mode === "sequence"
         ? SEQUENCE.filter((d) => d[0] <= t).map(
-            (d): Drop => [d[1] * width, d[2] * height, d[0], d[3]],
+            (d): Drop => [d[1] * width, d[2] * height, d[0], d[3]]
           )
         : [];
     manual = manual.filter((d) => {
-      if (time - d[2] < 3.4) return true;
+      if (time - d[2] < 3.4) {
+        return true;
+      }
       flowOffset += 0.36;
       return false;
     });
-    for (const d of manual) active.push([d[0] * width, d[1] * height, t - (time - d[2]), d[3]]);
+    for (const d of manual) {
+      active.push([d[0] * width, d[1] * height, t - (time - d[2]), d[3]]);
+    }
     const data = new Float32Array(maxDrops * 4);
     active.slice(-maxDrops).forEach((d, i) => {
       data.set(d, i * 4);
@@ -363,7 +413,10 @@ export function createDigitalWaves(
     gl.uniform1f(loc(p, "time"), t);
     gl.uniform1f(loc(p, "seed"), seed);
     gl.uniform1f(loc(p, "flowOffset"), flowOffset);
-    gl.uniform1f(loc(p, "scale"), options.scale || Math.min(width / 866, height / 734));
+    gl.uniform1f(
+      loc(p, "scale"),
+      options.scale || Math.min(width / 866, height / 734)
+    );
     gl.uniform1i(loc(p, "count"), Math.min(maxDrops, active.length));
     gl.uniform4fv(loc(p, "drops[0]"), data);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
@@ -388,13 +441,18 @@ export function createDigitalWaves(
   }
 
   function loop(now: number) {
-    if (disposed) return;
+    if (disposed) {
+      return;
+    }
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
-    if (!paused && !document.hidden && !lost) {
+    if (!(paused || document.hidden || lost)) {
       time += dt;
       if (mode === "random" && time >= nextDrip) {
-        drop(width * (0.08 + Math.random() * 0.84), height * (0.08 + Math.random() * 0.84));
+        drop(
+          width * (0.08 + Math.random() * 0.84),
+          height * (0.08 + Math.random() * 0.84)
+        );
         nextDrip = time + 1.1 + Math.random() * 2.4;
       }
       draw();
@@ -403,17 +461,32 @@ export function createDigitalWaves(
   }
 
   function drop(x: number, y: number, strength = 1) {
-    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(strength)) return;
-    manual.push([x / width, y / height, time - 0.016, Math.max(0, Math.min(2, strength))]);
+    if (
+      !(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(strength))
+    ) {
+      return;
+    }
+    manual.push([
+      x / width,
+      y / height,
+      time - 0.016,
+      Math.max(0, Math.min(2, strength)),
+    ]);
     if (manual.length > 24) {
       const old = manual.shift();
-      if (old) flowOffset += 0.36 * (1 - Math.exp(-Math.max(0, time - old[2]) * 1.4));
+      if (old) {
+        flowOffset += 0.36 * (1 - Math.exp(-Math.max(0, time - old[2]) * 1.4));
+      }
     }
-    if (paused) draw();
+    if (paused) {
+      draw();
+    }
   }
 
   function seek(t: number) {
-    if (!Number.isFinite(t)) return;
+    if (!Number.isFinite(t)) {
+      return;
+    }
     time = Math.max(0, t);
     manual = [];
     flowOffset = 0;
@@ -423,7 +496,9 @@ export function createDigitalWaves(
   }
 
   function pointer(e: PointerEvent) {
-    if (options.interactive === false) return;
+    if (options.interactive === false) {
+      return;
+    }
     const r = canvas.getBoundingClientRect();
     drop(e.clientX - r.left, e.clientY - r.top);
   }
@@ -440,7 +515,9 @@ export function createDigitalWaves(
   }
 
   const observer = new ResizeObserver(() => {
-    if (!lost && !disposed) draw();
+    if (!(lost || disposed)) {
+      draw();
+    }
   });
 
   init();
@@ -467,7 +544,9 @@ export function createDigitalWaves(
       last = performance.now();
     },
     setMode(value: DigitalWaveMode) {
-      if (!["sequence", "random", "manual"].includes(value)) throw new Error("Unknown wave mode");
+      if (!["sequence", "random", "manual"].includes(value)) {
+        throw new Error("Unknown wave mode");
+      }
       mode = value;
       seek(0);
     },
@@ -487,9 +566,9 @@ export function createDigitalWaves(
       canvas.removeEventListener("pointerdown", pointer);
       canvas.removeEventListener("webglcontextlost", onLost);
       canvas.removeEventListener("webglcontextrestored", onRestored);
-      programs.forEach((p) => {
+      for (const p of programs) {
         gl.deleteProgram(p);
-      });
+      }
       gl.deleteTexture(resources.texture);
       gl.deleteTexture(resources.atlas);
       gl.deleteFramebuffer(resources.framebuffer);

@@ -2,20 +2,25 @@ import { useState } from "react";
 import { generateEventSlug, validateEventForm } from "@/lib/event-form-utils";
 import type { EventFormData } from "@/types/events";
 
+/** Any value an `EventFormData` field can hold (string or boolean). */
+type EventFormFieldValue = EventFormData[keyof EventFormData];
+
 export interface UseEventFormReturn {
-  formData: Partial<EventFormData>;
   errors: Record<string, string>;
+  formData: Partial<EventFormData>;
   isValid: boolean;
-  setField: (field: keyof EventFormData, value: any) => void;
-  validateForm: () => boolean;
   resetForm: () => void;
+  setField: (field: keyof EventFormData, value: EventFormFieldValue) => void;
+  validateForm: () => boolean;
 }
 
 interface UseEventFormProps {
   userId: string;
 }
 
-export function useEventForm({ userId }: UseEventFormProps): UseEventFormReturn {
+export function useEventForm({
+  userId,
+}: UseEventFormProps): UseEventFormReturn {
   const [formData, setFormData] = useState<Partial<EventFormData>>({
     status: "upcoming",
     approved: false,
@@ -23,7 +28,7 @@ export function useEventForm({ userId }: UseEventFormProps): UseEventFormReturn 
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const setField = (field: keyof EventFormData, value: any) => {
+  const setField = (field: keyof EventFormData, value: EventFormFieldValue) => {
     setFormData((prev) => {
       const updated = { ...prev, [field]: value };
 

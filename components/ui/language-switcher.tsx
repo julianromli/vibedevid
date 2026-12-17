@@ -1,7 +1,6 @@
 "use client";
 
 import { Globe } from "lucide-react";
-import { usePathname, useRouter } from "@/lib/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,7 +9,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { type Locale, routing } from "@/i18n";
+import type { Locale } from "@/i18n";
+import { routing } from "@/i18n";
+import { usePathname, useRouter } from "@/lib/navigation";
 
 const localeLabels: Record<Locale, { label: string; flag: string }> = {
   id: { label: "Bahasa Indonesia", flag: "🇮🇩" },
@@ -27,9 +28,9 @@ function getLocaleFromPathname(pathname: string): Locale {
 }
 
 export function LanguageSwitcher() {
-  const router = useRouter();
+  const _router = useRouter();
   const pathname = usePathname();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, _startTransition] = useTransition();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -42,7 +43,7 @@ export function LanguageSwitcher() {
   // Prevent hydration mismatch - render placeholder during SSR
   if (!mounted) {
     return (
-      <Button variant="ghost" size="icon" className="h-9 w-9" disabled>
+      <Button className="h-9 w-9" disabled size="icon" variant="ghost">
         <Globe className="h-4 w-4" />
         <span className="sr-only">Switch language</span>
       </Button>
@@ -50,7 +51,9 @@ export function LanguageSwitcher() {
   }
 
   const handleLocaleChange = (newLocale: Locale) => {
-    if (newLocale === locale) return;
+    if (newLocale === locale) {
+      return;
+    }
 
     // Remove current locale prefix if present
     let newPath = pathname;
@@ -64,7 +67,8 @@ export function LanguageSwitcher() {
     }
 
     // Add new locale prefix (except for default locale which uses root)
-    const finalPath = newLocale === routing.defaultLocale ? newPath : `/${newLocale}${newPath}`;
+    const finalPath =
+      newLocale === routing.defaultLocale ? newPath : `/${newLocale}${newPath}`;
 
     // Force hard navigation to ensure middleware runs and cookies are set correctly
     // This resolves the issue where page content doesn't update immediately on language switch
@@ -74,7 +78,12 @@ export function LanguageSwitcher() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="h-9 w-9" disabled={isPending}>
+        <Button
+          className="h-9 w-9"
+          disabled={isPending}
+          size="icon"
+          variant="ghost"
+        >
           <Globe className="h-4 w-4" />
           <span className="sr-only">Switch language</span>
         </Button>
@@ -82,9 +91,9 @@ export function LanguageSwitcher() {
       <DropdownMenuContent align="end">
         {routing.locales.map((loc) => (
           <DropdownMenuItem
+            className={loc === locale ? "bg-accent" : ""}
             key={loc}
             onClick={() => handleLocaleChange(loc)}
-            className={loc === locale ? "bg-accent" : ""}
           >
             <span className="mr-2">{localeLabels[loc].flag}</span>
             {localeLabels[loc].label}

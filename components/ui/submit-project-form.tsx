@@ -1,16 +1,8 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import {
-  type Dispatch,
-  type FormEvent,
-  type SetStateAction,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import type { Dispatch, FormEvent, SetStateAction } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -24,7 +16,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+} from "@/components/ui/card";
 import { authPrimaryButtonClassName } from "@/components/ui/form-classes";
 import type { Option } from "@/components/ui/multiselect";
 import { Stepper } from "@/components/ui/stepper";
@@ -42,37 +39,39 @@ import { submitProjectFn } from "@/lib/actions/projects.functions";
 import type { Category } from "@/lib/categories";
 import type { GitHubImportErrorCode } from "@/lib/github-import";
 import { useRouter } from "@/lib/navigation";
+import type {
+  ProjectFieldErrors,
+  ProjectFormFieldName,
+  ProjectSubmissionInput,
+} from "@/lib/project-submission";
 import {
   buildProjectFieldErrors,
   buildProjectSubmissionSchema,
   PROJECT_FORM_FIELDS,
   PROJECT_LIMITS,
-  type ProjectFieldErrors,
-  type ProjectFormFieldName,
-  type ProjectSubmissionInput,
 } from "@/lib/project-submission";
 import { cn } from "@/lib/utils";
 
 interface SubmitProjectFormProps {
-  userId: string;
   categories: Category[];
+  userId: string;
 }
 
 interface GitHubImportData {
-  title?: string;
-  tagline?: string;
   description?: string;
-  website_url?: string;
   favicon_url?: string;
-  preview_image_url?: string;
   image_url?: string;
-  tags?: string[];
+  preview_image_url?: string;
   repo?: {
     name?: string;
     full_name?: string;
     html_url?: string;
     owner?: string;
   };
+  tagline?: string;
+  tags?: string[];
+  title?: string;
+  website_url?: string;
 }
 
 type StepIndex = 0 | 1 | 2 | 3;
@@ -103,37 +102,56 @@ function stepOfField(field: ProjectFormFieldName): 1 | 2 {
   return STEP_FIELDS[1].includes(field) ? 1 : 2;
 }
 
-function firstErrorField(errors: FieldErrors): ProjectFormFieldName | undefined {
+function firstErrorField(
+  errors: FieldErrors
+): ProjectFormFieldName | undefined {
   return [...STEP_FIELDS[1], ...STEP_FIELDS[2]].find((field) => errors[field]);
 }
 
 function focusField(field: ProjectFormFieldName) {
-  const element = document.getElementById(FIELD_FOCUS_ID[field] ?? field);
-  if (!element) return;
-  const target = element instanceof HTMLDivElement ? element.querySelector("input") : element;
+  const element = document.querySelector<HTMLElement>(
+    `#${FIELD_FOCUS_ID[field] ?? field}`
+  );
+  if (!element) {
+    return;
+  }
+  const target =
+    element instanceof HTMLDivElement
+      ? element.querySelector("input")
+      : element;
   (target ?? element).focus();
   element.scrollIntoView?.({ block: "center" });
 }
 
 function formatImportedTagLabel(value: string): string {
-  return value.replace(/(^|\s|[-_])(\w)/g, (_match, prefix: string, letter: string) => {
-    return (prefix || "") + letter.toUpperCase();
-  });
+  return value.replace(
+    /(?<prefix>^|\s|[-_])(?<letter>\w)/gu,
+    (_match, prefix: string, letter: string) =>
+      (prefix || "") + letter.toUpperCase()
+  );
 }
 
-function applyImportedValue(current: string, imported: string | undefined): string {
-  if (current.trim()) return current;
+function applyImportedValue(
+  current: string,
+  imported: string | undefined
+): string {
+  if (current.trim()) {
+    return current;
+  }
   return imported?.trim() || current;
 }
 
 function mergeImportedTextState(
   setState: Dispatch<SetStateAction<string>>,
-  imported: string | undefined,
+  imported: string | undefined
 ): void {
   setState((current) => applyImportedValue(current, imported));
 }
 
-function mergeImportedTags(selectedTags: Option[], importedTags: string[] | undefined): Option[] {
+function mergeImportedTags(
+  selectedTags: Option[],
+  importedTags: string[] | undefined
+): Option[] {
   if (!Array.isArray(importedTags) || importedTags.length === 0) {
     return selectedTags;
   }
@@ -143,7 +161,9 @@ function mergeImportedTags(selectedTags: Option[], importedTags: string[] | unde
 
   for (const rawTag of importedTags) {
     const value = String(rawTag).toLowerCase();
-    if (existing.has(value)) continue;
+    if (existing.has(value)) {
+      continue;
+    }
     next.push({ value, label: formatImportedTagLabel(value) });
     existing.add(value);
   }
@@ -155,14 +175,23 @@ function toFormData(input: ProjectSubmissionInput, userId: string): FormData {
   const formData = new FormData();
   formData.set("userId", userId);
   formData.set(PROJECT_FORM_FIELDS.title, input.title);
-  if (input.tagline) formData.set(PROJECT_FORM_FIELDS.tagline, input.tagline);
+  if (input.tagline) {
+    formData.set(PROJECT_FORM_FIELDS.tagline, input.tagline);
+  }
   formData.set(PROJECT_FORM_FIELDS.description, input.description);
   formData.set(PROJECT_FORM_FIELDS.category, input.category);
-  if (input.websiteUrl) formData.set(PROJECT_FORM_FIELDS.websiteUrl, input.websiteUrl);
-  if (input.faviconUrl) formData.set(PROJECT_FORM_FIELDS.faviconUrl, input.faviconUrl);
+  if (input.websiteUrl) {
+    formData.set(PROJECT_FORM_FIELDS.websiteUrl, input.websiteUrl);
+  }
+  if (input.faviconUrl) {
+    formData.set(PROJECT_FORM_FIELDS.faviconUrl, input.faviconUrl);
+  }
   formData.set(PROJECT_FORM_FIELDS.imageUrls, JSON.stringify(input.imageUrls));
   if (input.imageKeys.length > 0) {
-    formData.set(PROJECT_FORM_FIELDS.imageKeys, JSON.stringify(input.imageKeys));
+    formData.set(
+      PROJECT_FORM_FIELDS.imageKeys,
+      JSON.stringify(input.imageKeys)
+    );
   }
   formData.set(PROJECT_FORM_FIELDS.tags, JSON.stringify(input.tags));
   return formData;
@@ -175,7 +204,10 @@ function visibleField(field: string): ProjectFormFieldName {
     : (field as ProjectFormFieldName);
 }
 
-export function SubmitProjectForm({ userId, categories }: SubmitProjectFormProps) {
+export function SubmitProjectForm({
+  userId,
+  categories,
+}: SubmitProjectFormProps) {
   const { t } = useTranslation("projectSubmit");
   const router = useRouter();
 
@@ -199,15 +231,18 @@ export function SubmitProjectForm({ userId, categories }: SubmitProjectFormProps
   const [githubRepoUrl, setGithubRepoUrl] = useState("");
   const [category, setCategory] = useState("");
   // A ref, not state: two clicks in one frame both see the old `isLoading`.
-  const submitLockRef = useRef(false);
+  const submitLockRef = useRef<boolean>(false);
   // Where focus goes after the next step change. Null means the default.
   const pendingFocusRef = useRef<string | null>(null);
-  const isFirstRenderRef = useRef(true);
+  const isFirstRenderRef = useRef<boolean>(true);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const uploads = useScreenshotUploads({ announce: setAnnouncement });
 
-  const categoryNames = useMemo(() => categories.map((item) => item.name), [categories]);
+  const categoryNames = useMemo(
+    () => categories.map((item) => item.name),
+    [categories]
+  );
 
   const input = useMemo<ProjectSubmissionInput>(
     () => ({
@@ -221,13 +256,24 @@ export function SubmitProjectForm({ userId, categories }: SubmitProjectFormProps
       imageKeys: uploads.images.imageKeys,
       tags: selectedTags.map((tag) => tag.value),
     }),
-    [title, tagline, description, category, websiteUrl, faviconUrl, uploads.images, selectedTags],
+    [
+      title,
+      tagline,
+      description,
+      category,
+      websiteUrl,
+      faviconUrl,
+      uploads.images,
+      selectedTags,
+    ]
   );
 
   /** Client-side errors for every field, in the user's language. */
   const validateAll = useCallback((): FieldErrors => {
     const result = buildProjectSubmissionSchema(categoryNames).safeParse(input);
-    if (result.success) return {};
+    if (result.success) {
+      return {};
+    }
     const found: FieldErrors = {};
     for (const field of Object.keys(buildProjectFieldErrors(result.error))) {
       const name = visibleField(field);
@@ -240,18 +286,24 @@ export function SubmitProjectForm({ userId, categories }: SubmitProjectFormProps
   useEffect(() => {
     setErrors((previous) => {
       const shown = Object.keys(previous) as ProjectFormFieldName[];
-      if (shown.length === 0) return previous;
+      if (shown.length === 0) {
+        return previous;
+      }
       const current = validateAll();
       const next: FieldErrors = {};
       for (const field of shown) {
-        if (current[field]) next[field] = previous[field];
+        if (current[field]) {
+          next[field] = previous[field];
+        }
       }
       return Object.keys(next).length === shown.length ? previous : next;
     });
   }, [validateAll]);
 
   useEffect(() => {
-    if (!uploads.isUploading) setUploadsBusy(false);
+    if (!uploads.isUploading) {
+      setUploadsBusy(false);
+    }
   }, [uploads.isUploading]);
 
   // Move focus after a step change: the first field with a fine pointer, else the heading.
@@ -268,9 +320,10 @@ export function SubmitProjectForm({ userId, categories }: SubmitProjectFormProps
     }
     const firstField = FIRST_FIELD_ID[currentStep];
     const finePointer =
-      typeof window !== "undefined" && window.matchMedia?.("(pointer: fine)").matches;
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(pointer: fine)").matches;
     if (firstField && finePointer) {
-      document.getElementById(firstField)?.focus();
+      document.querySelector<HTMLElement>(`#${firstField}`)?.focus();
     } else {
       headingRef.current?.focus();
     }
@@ -305,13 +358,20 @@ export function SubmitProjectForm({ userId, categories }: SubmitProjectFormProps
 
   const handleFieldBlur = (field: ProjectFormFieldName) => {
     // No judgement on a field the user has not filled in yet.
-    if (!fieldHasValue(field)) return;
+    if (!fieldHasValue(field)) {
+      return;
+    }
     const message = validateAll()[field];
     setErrors((previous) => {
-      if (previous[field] === message) return previous;
+      if (previous[field] === message) {
+        return previous;
+      }
       const next = { ...previous };
-      if (message) next[field] = message;
-      else delete next[field];
+      if (message) {
+        next[field] = message;
+      } else {
+        delete next[field];
+      }
       return next;
     });
   };
@@ -319,7 +379,9 @@ export function SubmitProjectForm({ userId, categories }: SubmitProjectFormProps
   const handleNext = () => {
     if (currentStep === 0) {
       // A late import response would pull the user back to Basics.
-      if (isImporting) return;
+      if (isImporting) {
+        return;
+      }
       goToStep(1);
       return;
     }
@@ -331,12 +393,16 @@ export function SubmitProjectForm({ userId, categories }: SubmitProjectFormProps
     const all = validateAll();
     const stepErrors: FieldErrors = {};
     for (const field of STEP_FIELDS[step]) {
-      if (all[field]) stepErrors[field] = all[field];
+      if (all[field]) {
+        stepErrors[field] = all[field];
+      }
     }
     const first = firstErrorField(stepErrors);
     setErrors((previous) => {
       const next = { ...previous };
-      for (const field of STEP_FIELDS[step]) delete next[field];
+      for (const field of STEP_FIELDS[step]) {
+        delete next[field];
+      }
       return { ...next, ...stepErrors };
     });
     if (first) {
@@ -347,13 +413,17 @@ export function SubmitProjectForm({ userId, categories }: SubmitProjectFormProps
   };
 
   const handleBack = () => {
-    if (currentStep > 0) goToStep((currentStep - 1) as StepIndex);
+    if (currentStep > 0) {
+      goToStep((currentStep - 1) as StepIndex);
+    }
   };
 
   const showFieldErrors = (fieldErrors: FieldErrors) => {
     setErrors(fieldErrors);
     const first = firstErrorField(fieldErrors);
-    if (!first) return;
+    if (!first) {
+      return;
+    }
     const step = stepOfField(first);
     if (step === currentStep) {
       focusField(first);
@@ -362,12 +432,16 @@ export function SubmitProjectForm({ userId, categories }: SubmitProjectFormProps
     }
   };
 
-  const handleSubmitResultError = (result: Awaited<ReturnType<typeof submitProjectFn>>) => {
+  const handleSubmitResultError = (
+    result: Awaited<ReturnType<typeof submitProjectFn>>
+  ) => {
     const serverErrors: ProjectFieldErrors = result?.fieldErrors ?? {};
     const mapped: FieldErrors = {};
     for (const [field, messages] of Object.entries(serverErrors)) {
       const message = messages?.[0];
-      if (message) mapped[visibleField(field)] = message;
+      if (message) {
+        mapped[visibleField(field)] = message;
+      }
     }
     if (firstErrorField(mapped)) {
       showFieldErrors(mapped);
@@ -377,7 +451,9 @@ export function SubmitProjectForm({ userId, categories }: SubmitProjectFormProps
   };
 
   const handleSubmit = async () => {
-    if (submitLockRef.current) return;
+    if (submitLockRef.current) {
+      return;
+    }
 
     // Final gate: every field, not just this step.
     const all = validateAll();
@@ -399,19 +475,26 @@ export function SubmitProjectForm({ userId, categories }: SubmitProjectFormProps
         toast.success(t("toast.success"));
         // Stay locked while the project page loads. A second submit would reuse
         // screenshots that now belong to the new project and fail.
-        router.navigate({ to: "/project/$slug", params: { slug: result.slug } });
+        router.navigate({
+          to: "/project/$slug",
+          params: { slug: result.slug },
+        });
         return;
       }
       handleSubmitResultError(result);
     } catch (err) {
-      setFormError(err instanceof Error && err.message ? err.message : t("toast.error"));
+      setFormError(
+        err instanceof Error && err.message ? err.message : t("toast.error")
+      );
     }
     uploads.resume();
     submitLockRef.current = false;
     setIsLoading(false);
   };
 
-  const importErrorMessage = (code: GitHubImportErrorCode | undefined): string | undefined => {
+  const importErrorMessage = (
+    code: GitHubImportErrorCode | undefined
+  ): string | undefined => {
     switch (code) {
       case "notFound":
         return t("form.importError.notFound");
@@ -448,7 +531,9 @@ export function SubmitProjectForm({ userId, categories }: SubmitProjectFormProps
         code?: GitHubImportErrorCode;
       };
       if (!response.ok) {
-        throw new Error(importErrorMessage(data.code) ?? data.error ?? t("form.importFailed"));
+        throw new Error(
+          importErrorMessage(data.code) ?? data.error ?? t("form.importFailed")
+        );
       }
 
       mergeImportedTextState(setTitle, data.title);
@@ -459,7 +544,9 @@ export function SubmitProjectForm({ userId, categories }: SubmitProjectFormProps
       // Leave the favicon field empty: the server fetches the icon for the submitted website.
 
       const previewUrl = data.preview_image_url || data.image_url;
-      if (previewUrl) uploads.setImported(previewUrl);
+      if (previewUrl) {
+        uploads.setImported(previewUrl);
+      }
 
       if (data.tags && data.tags.length > 0) {
         setSelectedTags((prev) => mergeImportedTags(prev, data.tags));
@@ -470,7 +557,11 @@ export function SubmitProjectForm({ userId, categories }: SubmitProjectFormProps
       goToStep(1);
     } catch (err) {
       setAnnouncement("");
-      setImportError(err instanceof Error && err.message ? err.message : t("form.importFailed"));
+      setImportError(
+        err instanceof Error && err.message
+          ? err.message
+          : t("form.importFailed")
+      );
     } finally {
       setIsImporting(false);
     }
@@ -485,7 +576,9 @@ export function SubmitProjectForm({ userId, categories }: SubmitProjectFormProps
     const hasWork =
       uploads.shots.length > 0 ||
       selectedTags.length > 0 ||
-      [title, tagline, description, category, websiteUrl, faviconUrl].some((value) => value.trim());
+      [title, tagline, description, category, websiteUrl, faviconUrl].some(
+        (value) => value.trim()
+      );
     if (hasWork) {
       setConfirmCancel(true);
       return;
@@ -495,7 +588,9 @@ export function SubmitProjectForm({ userId, categories }: SubmitProjectFormProps
 
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isLoading) return;
+    if (isLoading) {
+      return;
+    }
     if (currentStep === LAST_STEP) {
       void handleSubmit();
     } else {
@@ -505,165 +600,174 @@ export function SubmitProjectForm({ userId, categories }: SubmitProjectFormProps
 
   const steps = STEP_IDS.map((id) => ({ id, title: t(`steps.${id}`) }));
   const stepId = STEP_IDS[currentStep];
-  const fieldProps = { errors, onFieldBlur: handleFieldBlur, disabled: isLoading };
+  const fieldProps = {
+    errors,
+    onFieldBlur: handleFieldBlur,
+    disabled: isLoading,
+  };
   const isLastStep = currentStep === LAST_STEP;
 
   return (
     <>
-      <form noValidate onSubmit={handleFormSubmit} className="w-full">
+      <form className="w-full" noValidate onSubmit={handleFormSubmit}>
         <Card className="mx-auto w-full max-w-2xl gap-0 py-0">
           <CardHeader className="border-b pt-6 pb-6">
             <Stepper
-              steps={steps}
               currentStep={currentStep}
-              onSelect={(index) => goToStep(index as StepIndex)}
               locked={isLoading}
+              onSelect={(index) => goToStep(index as StepIndex)}
+              steps={steps}
             />
           </CardHeader>
 
           <CardContent className="pt-8 pb-8">
-            {formError && (
+            {formError ? (
               <div
+                className="border-destructive/40 bg-destructive/10 text-destructive mb-6 rounded-xl border p-3 text-sm"
                 role="alert"
-                className="mb-6 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
               >
                 {formError}
               </div>
-            )}
+            ) : null}
 
             <section
-              key={stepId}
               aria-labelledby="step-heading"
               className="animate-auth-step-in space-y-6"
+              key={stepId}
             >
               <h2
+                className="text-lg font-semibold outline-none"
                 id="step-heading"
                 ref={headingRef}
                 tabIndex={-1}
-                className="text-lg font-semibold outline-none"
               >
                 {t(`steps.headings.${stepId}`)}
               </h2>
 
               {currentStep === 0 && (
                 <SourceStep
-                  githubRepoUrl={githubRepoUrl}
-                  setGithubRepoUrl={setGithubRepoUrl}
                   disabled={isLoading}
-                  isImporting={isImporting}
+                  githubRepoUrl={githubRepoUrl}
                   importError={importError}
+                  isImporting={isImporting}
                   onImport={handleGitHubImport}
                   onSkip={() => goToStep(1)}
+                  setGithubRepoUrl={setGithubRepoUrl}
                 />
               )}
 
               {currentStep === 1 && (
                 <BasicsStep
-                  title={title}
+                  categories={categories}
+                  category={category}
+                  description={description}
+                  setCategory={setCategory}
+                  setDescription={setDescription}
+                  setTagline={setTagline}
                   setTitle={setTitle}
                   tagline={tagline}
-                  setTagline={setTagline}
-                  description={description}
-                  setDescription={setDescription}
-                  category={category}
-                  setCategory={setCategory}
-                  categories={categories}
+                  title={title}
                   {...fieldProps}
                 />
               )}
 
               {currentStep === 2 && (
                 <LinksMediaStep
-                  websiteUrl={websiteUrl}
-                  setWebsiteUrl={setWebsiteUrl}
                   faviconUrl={faviconUrl}
-                  setFaviconUrl={setFaviconUrl}
-                  selectedTags={selectedTags}
-                  setSelectedTags={setSelectedTags}
-                  shots={uploads.shots}
-                  uploadNotice={uploads.notice}
-                  uploadsBusyMessage={uploadsBusy ? t("form.uploadsBusy") : null}
                   onAddFiles={uploads.addFiles}
-                  onRetryShot={uploads.retry}
-                  onRemoveShot={uploads.remove}
                   onMakeCover={uploads.makeCover}
                   onMoveShot={uploads.move}
+                  onRemoveShot={uploads.remove}
+                  onRetryShot={uploads.retry}
+                  selectedTags={selectedTags}
+                  setFaviconUrl={setFaviconUrl}
+                  setSelectedTags={setSelectedTags}
+                  setWebsiteUrl={setWebsiteUrl}
+                  shots={uploads.shots}
+                  uploadNotice={uploads.notice}
+                  uploadsBusyMessage={
+                    uploadsBusy ? t("form.uploadsBusy") : null
+                  }
+                  websiteUrl={websiteUrl}
                   {...fieldProps}
                 />
               )}
 
               {currentStep === 3 && (
                 <ReviewStep
-                  title={title}
-                  tagline={tagline}
-                  description={description}
                   categoryLabel={
-                    categories.find((item) => item.name === category)?.display_name ?? category
+                    categories.find((item) => item.name === category)
+                      ?.display_name ?? category
                   }
-                  websiteUrl={websiteUrl}
+                  description={description}
+                  disabled={isLoading}
                   faviconUrl={faviconUrl}
-                  tags={selectedTags}
                   imageUrls={uploads.images.imageUrls}
                   onEdit={(step) => goToStep(step, FIRST_FIELD_ID[step])}
-                  disabled={isLoading}
+                  tagline={tagline}
+                  tags={selectedTags}
+                  title={title}
+                  websiteUrl={websiteUrl}
                 />
               )}
             </section>
           </CardContent>
 
-          <CardFooter className="sticky bottom-0 flex justify-between gap-3 border-t bg-background/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:static sm:bg-transparent sm:px-6 sm:pt-6 sm:pb-6 sm:backdrop-blur-none">
+          <CardFooter className="bg-background/95 sticky bottom-0 flex justify-between gap-3 border-t px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:static sm:bg-transparent sm:px-6 sm:pt-6 sm:pb-6 sm:backdrop-blur-none">
             {currentStep === 0 ? (
               <Button
+                className="h-11 px-5 text-base sm:h-10 sm:text-sm"
+                data-testid="cancel-button"
+                disabled={isLoading}
+                onClick={handleCancel}
+                ref={cancelButtonRef}
                 type="button"
                 variant="ghost"
-                data-testid="cancel-button"
-                ref={cancelButtonRef}
-                onClick={handleCancel}
-                disabled={isLoading}
-                className="h-11 px-5 text-base sm:h-10 sm:text-sm"
               >
                 {t("form.cancel")}
               </Button>
             ) : (
               <Button
+                className="h-11 px-5 text-base sm:h-10 sm:text-sm"
+                data-testid="prev-step-button"
+                disabled={isLoading}
+                onClick={handleBack}
                 type="button"
                 variant="outline"
-                data-testid="prev-step-button"
-                onClick={handleBack}
-                disabled={isLoading}
-                className="h-11 px-5 text-base sm:h-10 sm:text-sm"
               >
                 {t("form.back")}
               </Button>
             )}
             <Button
-              type="submit"
-              data-testid={isLastStep ? "submit-project-button" : "next-step-button"}
               aria-busy={isLoading || undefined}
               aria-disabled={isLoading || undefined}
               className={cn(
                 authPrimaryButtonClassName,
-                "h-11 w-auto px-5 text-base sm:h-10 sm:text-sm motion-reduce:active:scale-100",
+                "h-11 w-auto px-5 text-base motion-reduce:active:scale-100 sm:h-10 sm:text-sm"
               )}
+              data-testid={
+                isLastStep ? "submit-project-button" : "next-step-button"
+              }
+              type="submit"
             >
               <span className="grid place-items-center [&>*]:col-start-1 [&>*]:row-start-1">
                 <span className={cn(isLoading && isLastStep && "opacity-0")}>
                   {isLastStep ? t("form.submit") : t("form.next")}
                 </span>
-                {isLoading && isLastStep && (
-                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                )}
+                {isLoading && isLastStep ? (
+                  <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                ) : null}
               </span>
             </Button>
           </CardFooter>
         </Card>
       </form>
 
-      <p className="sr-only" aria-live="polite">
+      <p aria-live="polite" className="sr-only">
         {announcement}
       </p>
 
-      <AlertDialog open={confirmCancel} onOpenChange={setConfirmCancel}>
+      <AlertDialog onOpenChange={setConfirmCancel} open={confirmCancel}>
         <AlertDialogContent
           onCloseAutoFocus={(event) => {
             // Opened without a Trigger, so tell Radix where focus goes back to.
@@ -673,11 +777,15 @@ export function SubmitProjectForm({ userId, categories }: SubmitProjectFormProps
         >
           <AlertDialogHeader>
             <AlertDialogTitle>{t("form.confirmCancelTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("form.confirmCancelBody")}</AlertDialogDescription>
+            <AlertDialogDescription>
+              {t("form.confirmCancelBody")}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t("form.confirmCancelKeep")}</AlertDialogCancel>
-            <AlertDialogAction onClick={leave}>{t("form.confirmCancelDiscard")}</AlertDialogAction>
+            <AlertDialogAction onClick={leave}>
+              {t("form.confirmCancelDiscard")}
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

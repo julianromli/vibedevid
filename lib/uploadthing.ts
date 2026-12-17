@@ -1,5 +1,10 @@
-import { createUploadthing, type FileRouter, UploadThingError, UTApi } from "uploadthing/server";
-import { readFileBytes, SNIFFED_IMAGE_EXTENSION, sniffImageMime } from "@/lib/image-sniff";
+import type { FileRouter } from "uploadthing/server";
+import { createUploadthing, UploadThingError, UTApi } from "uploadthing/server";
+import {
+  readFileBytes,
+  SNIFFED_IMAGE_EXTENSION,
+  sniffImageMime,
+} from "@/lib/image-sniff";
 import { requireUser } from "@/lib/server/auth";
 import { recordProjectUpload } from "@/lib/server/project-uploads";
 import { getServerRuntimeSecrets } from "@/lib/server/runtime-secrets";
@@ -16,8 +21,11 @@ const f = createUploadthing();
 let utapiInstance: UTApi | null = null;
 let cachedUtApiToken: string | null = null;
 
-function withoutCacheFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  if (!init || !("cache" in init)) {
+function withoutCacheFetch(
+  input: RequestInfo | URL,
+  init?: RequestInit
+): Promise<Response> {
+  if (!(init && "cache" in init)) {
     return fetch(input, init);
   }
   const { cache: _cache, ...rest } = init;
@@ -31,7 +39,7 @@ function getUtApi() {
   }
   if (!isUploadthingTokenShape(token)) {
     throw new Error(
-      "UPLOADTHING_TOKEN is invalid. Use the base64 token from the UploadThing dashboard.",
+      "UPLOADTHING_TOKEN is invalid. Use the base64 token from the UploadThing dashboard."
     );
   }
 
@@ -48,8 +56,8 @@ function getUtApi() {
 export type { UploadedFileMetadata } from "./uploadthing-router";
 
 export interface UploadCleanupResult {
-  success: boolean;
   deletedCount: number;
+  success: boolean;
 }
 
 async function requireAuthenticatedUserId() {
@@ -58,12 +66,16 @@ async function requireAuthenticatedUserId() {
 }
 
 function getUfsUrl(file: unknown): string | undefined {
-  if (!file || typeof file !== "object") return undefined;
-  const ufsUrl = (file as Record<string, unknown>).ufsUrl;
+  if (!file || typeof file !== "object") {
+    return undefined;
+  }
+  const { ufsUrl } = file as Record<string, unknown>;
   return typeof ufsUrl === "string" ? ufsUrl : undefined;
 }
 
-export async function uploadAnonymousImage(file: File): Promise<{ url: string; key: string }> {
+export async function uploadAnonymousImage(
+  file: File
+): Promise<{ url: string; key: string }> {
   if (file.size > ANONYMOUS_IMAGE_MAX_BYTES) {
     throw new Error("Foto maksimal 2 MB");
   }
@@ -89,7 +101,7 @@ export async function uploadAnonymousImage(file: File): Promise<{ url: string; k
   }
 
   const url = payload.data.ufsUrl ?? payload.data.url;
-  if (!url || !payload.data.key) {
+  if (!(url && payload.data.key)) {
     throw new Error("Upload failed");
   }
 
@@ -97,7 +109,7 @@ export async function uploadAnonymousImage(file: File): Promise<{ url: string; k
 }
 
 export async function deleteUploadthingFiles(
-  fileKeys: string | string[],
+  fileKeys: string | string[]
 ): Promise<UploadCleanupResult> {
   const normalizedKeys = (Array.isArray(fileKeys) ? fileKeys : [fileKeys])
     .map((key) => key.trim())
@@ -112,7 +124,10 @@ export async function deleteUploadthingFiles(
 
   // UTApi returns a class instance; server functions can only serialize plain objects.
   const result = await getUtApi().deleteFiles(normalizedKeys);
-  return { success: Boolean(result.success), deletedCount: Number(result.deletedCount) || 0 };
+  return {
+    success: Boolean(result.success),
+    deletedCount: Number(result.deletedCount) || 0,
+  };
 }
 
 export const ourFileRouter = {
@@ -127,7 +142,7 @@ export const ourFileRouter = {
       // maxFileCount applies per MIME type above, so cap the request as a whole.
       if (files.length > PROJECT_IMAGE_LIMITS.maxFileCount) {
         throw new UploadThingError(
-          `Upload at most ${PROJECT_IMAGE_LIMITS.maxFileCount} screenshots at once`,
+          `Upload at most ${PROJECT_IMAGE_LIMITS.maxFileCount} screenshots at once`
         );
       }
       const userId = await requireAuthenticatedUserId();
@@ -139,7 +154,9 @@ export const ourFileRouter = {
 
       const sniffed = await fetch(url)
         .then(async (response) => {
-          if (!response.ok) return null;
+          if (!response.ok) {
+            return null;
+          }
           return sniffImageMime(new Uint8Array(await response.arrayBuffer()));
         })
         .catch(() => null);
@@ -170,7 +187,7 @@ export const ourFileRouter = {
       const userId = await requireAuthenticatedUserId();
       return { userId };
     })
-    .onUploadComplete(async ({ metadata, file }) => {
+    .onUploadComplete(({ metadata, file }) => {
       const ufsUrl = getUfsUrl(file);
       const url = ufsUrl ?? file.url;
 
@@ -189,7 +206,7 @@ export const ourFileRouter = {
       const userId = await requireAuthenticatedUserId();
       return { userId };
     })
-    .onUploadComplete(async ({ metadata, file }) => {
+    .onUploadComplete(({ metadata, file }) => {
       const ufsUrl = getUfsUrl(file);
       const url = ufsUrl ?? file.url;
       return {

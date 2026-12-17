@@ -449,7 +449,11 @@ USING ((select auth.uid()) = user_id);
 
 ```typescript
 // lib/actions.ts — ADD:
-export async function trackView(input: { projectId?: number; postId?: string; sessionId: string }) {
+export async function trackView(input: {
+  projectId?: number;
+  postId?: string;
+  sessionId: string;
+}) {
   const supabase = await createClient();
 
   const insertData: Record<string, unknown> = {

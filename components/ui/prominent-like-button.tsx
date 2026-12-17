@@ -18,11 +18,11 @@ import { getProjectLikeStatusFn, toggleLikeFn } from "@/lib/actions/likes";
 import { cn } from "@/lib/utils";
 
 export interface ProminentLikeButtonProps {
-  projectId: string;
-  initialLikes?: number;
   initialIsLiked?: boolean;
+  initialLikes?: number;
   isLoggedIn?: boolean;
   onLikeChange?: (likes: number, isLiked: boolean) => void;
+  projectId: string;
 }
 
 export function ProminentLikeButton({
@@ -36,13 +36,19 @@ export function ProminentLikeButton({
   const [likes, setLikes] = React.useState(initialLikes);
   const [isAnimating, setIsAnimating] = React.useState(false);
   const [showAuthDialog, setShowAuthDialog] = React.useState(false);
-  const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const prefersReducedMotion = useMediaQuery(
+    "(prefers-reduced-motion: reduce)"
+  );
   const hasClickedRef = React.useRef(false);
-  const toggleInFlightRef = React.useRef(false);
-  const animationTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const toggleInFlightRef = React.useRef<boolean>(false);
+  const animationTimeoutRef = React.useRef<ReturnType<
+    typeof setTimeout
+  > | null>(null);
 
   React.useEffect(() => {
-    if (!projectId) return;
+    if (!projectId) {
+      return;
+    }
 
     let isCurrentRequest = true;
 
@@ -62,18 +68,23 @@ export function ProminentLikeButton({
     };
   }, [projectId, isLoggedIn]);
 
-  React.useEffect(() => {
-    return () => {
-      if (animationTimeoutRef.current) clearTimeout(animationTimeoutRef.current);
-    };
-  }, []);
+  React.useEffect(
+    () => () => {
+      if (animationTimeoutRef.current) {
+        clearTimeout(animationTimeoutRef.current);
+      }
+    },
+    []
+  );
 
   const handleClick = async () => {
     if (!isLoggedIn) {
       setShowAuthDialog(true);
       return;
     }
-    if (toggleInFlightRef.current) return;
+    if (toggleInFlightRef.current) {
+      return;
+    }
     toggleInFlightRef.current = true;
     hasClickedRef.current = true;
 
@@ -88,7 +99,9 @@ export function ProminentLikeButton({
     onLikeChange?.(newLikes, newIsLiked);
 
     try {
-      const result = await toggleLikeFn({ data: { projectIdentifier: projectId } });
+      const result = await toggleLikeFn({
+        data: { projectIdentifier: projectId },
+      });
 
       if (result.error) {
         setIsLiked(previousIsLiked);
@@ -110,36 +123,41 @@ export function ProminentLikeButton({
       onLikeChange?.(previousLikes, previousIsLiked);
     } finally {
       toggleInFlightRef.current = false;
-      if (animationTimeoutRef.current) clearTimeout(animationTimeoutRef.current);
-      animationTimeoutRef.current = setTimeout(() => setIsAnimating(false), 300);
+      if (animationTimeoutRef.current) {
+        clearTimeout(animationTimeoutRef.current);
+      }
+      animationTimeoutRef.current = setTimeout(
+        () => setIsAnimating(false),
+        300
+      );
     }
   };
+
+  const likeActionLabel = isLiked ? "Unlike this project" : "Like this project";
 
   return (
     <>
       <Button
-        className="py-0 pe-0 transition-transform duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
-        variant="default"
-        onClick={handleClick}
+        aria-label={likeActionLabel}
         aria-pressed={isLiked}
-        aria-label={isLiked ? "Unlike this project" : "Like this project"}
-        title={
-          !isLoggedIn
-            ? "Sign in to like projects"
-            : isLiked
-              ? "Unlike this project"
-              : "Like this project"
-        }
+        className="py-0 pe-0 transition-transform duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
+        onClick={handleClick}
+        title={isLoggedIn ? likeActionLabel : "Sign in to like projects"}
+        variant="default"
       >
         <Heart
+          aria-hidden="true"
           className={cn(
             "me-2 transition-[color,fill,transform] duration-200 ease-out motion-reduce:transition-none",
-            isLiked ? "fill-red-500 text-red-500" : "text-primary-foreground opacity-80",
-            isAnimating && !prefersReducedMotion && "scale-105 animate-heart-beat",
+            isLiked
+              ? "fill-red-500 text-red-500"
+              : "text-primary-foreground opacity-80",
+            isAnimating &&
+              !prefersReducedMotion &&
+              "animate-heart-beat scale-105"
           )}
           size={16}
           strokeWidth={2}
-          aria-hidden="true"
         />
         Like
         <span className="text-primary-foreground/80 before:bg-primary-foreground/20 relative ms-3 inline-flex h-full items-center justify-center rounded-full px-3 text-xs font-medium before:absolute before:inset-0 before:left-0 before:w-px">
@@ -147,22 +165,22 @@ export function ProminentLikeButton({
         </span>
       </Button>
 
-      <AlertDialog open={showAuthDialog} onOpenChange={setShowAuthDialog}>
+      <AlertDialog onOpenChange={setShowAuthDialog} open={showAuthDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Masuk untuk Memberi Like</AlertDialogTitle>
             <AlertDialogDescription>
-              Kamu harus masuk untuk memberi like pada project ini. Yuk, gabung ke VibeDev
-              community!
+              Kamu harus masuk untuk memberi like pada project ini. Yuk, gabung
+              ke VibeDev community!
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Batal</AlertDialogCancel>
             <AlertDialogAction
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={() => {
                 window.location.href = "/user/auth";
               }}
-              className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
               Sign In
             </AlertDialogAction>

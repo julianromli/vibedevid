@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
 import { and, count, eq } from "drizzle-orm";
+import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { likes, projects } from "@/lib/db/schema";
 import { mutationBlockReason } from "@/lib/server/account-status";
@@ -37,7 +37,7 @@ export const getProjectLikeStatusFn = createServerFn({ method: "GET" })
 
     try {
       const projectId = await resolveProjectId(projectIdentifier);
-      if (projectId == null) {
+      if (projectId === null) {
         return { totalLikes: 0, isLiked: false, error: "Project not found" };
       }
 
@@ -51,7 +51,12 @@ export const getProjectLikeStatusFn = createServerFn({ method: "GET" })
         const [userLike] = await db
           .select({ id: likes.id })
           .from(likes)
-          .where(and(eq(likes.projectId, projectId), eq(likes.userId, session.user.id)))
+          .where(
+            and(
+              eq(likes.projectId, projectId),
+              eq(likes.userId, session.user.id)
+            )
+          )
           .limit(1);
 
         isLiked = !!userLike;
@@ -60,7 +65,11 @@ export const getProjectLikeStatusFn = createServerFn({ method: "GET" })
       return { totalLikes: countResult?.total ?? 0, isLiked, error: null };
     } catch (error) {
       console.error("Get like status error:", error);
-      return { totalLikes: 0, isLiked: false, error: "Failed to load like status" };
+      return {
+        totalLikes: 0,
+        isLiked: false,
+        error: "Failed to load like status",
+      };
     }
   });
 
@@ -81,14 +90,16 @@ export const toggleLikeFn = createServerFn({ method: "POST" })
 
     try {
       const projectId = await resolveProjectId(projectIdentifier);
-      if (projectId == null) {
+      if (projectId === null) {
         return { error: "Project not found" };
       }
 
       const [existingLike] = await db
         .select({ id: likes.id })
         .from(likes)
-        .where(and(eq(likes.projectId, projectId), eq(likes.userId, session.user.id)))
+        .where(
+          and(eq(likes.projectId, projectId), eq(likes.userId, session.user.id))
+        )
         .limit(1);
 
       if (existingLike) {

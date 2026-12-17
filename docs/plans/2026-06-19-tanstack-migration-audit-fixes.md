@@ -90,15 +90,15 @@ Impact: pages do not render. This is the user's reported "project details page" 
 
 Client components (`'use client'`) importing server-only mutation code from `lib/actions/*`:
 
-| Client component                              | Imports                                            |
-| --------------------------------------------- | -------------------------------------------------- |
-| `components/ui/submit-project-form.tsx`       | `submitProject`, `cleanupProjectProvisionalUpload` |
-| `components/project/ProjectEditClient.tsx`    | `editProject`                                      |
-| `components/project/ProjectActionsClient.tsx` | `deleteProject`                                    |
-| `components/ui/comment-section.tsx`           | `createComment`, `getComments`, `reportComment`    |
-| `components/event/submit-event-modal.tsx`     | `submitEvent`                                      |
-| `components/blog/blog-view-tracker.tsx`       | `incrementBlogPostViews`                           |
-| `app/[username]/page.tsx`                     | `updateUserProfile` (via `lib/actions/user`)       |
+| Client component                                | Imports                                            |
+| ----------------------------------------------- | -------------------------------------------------- |
+| `components/ui/submit-project-form.tsx`         | `submitProject`, `cleanupProjectProvisionalUpload` |
+| `components/project/project-edit-client.tsx`    | `editProject`                                      |
+| `components/project/project-actions-client.tsx` | `deleteProject`                                    |
+| `components/ui/comment-section.tsx`             | `createComment`, `getComments`, `reportComment`    |
+| `components/event/submit-event-modal.tsx`       | `submitEvent`                                      |
+| `components/blog/blog-view-tracker.tsx`         | `incrementBlogPostViews`                           |
+| `app/[username]/page.tsx`                       | `updateUserProfile` (via `lib/actions/user`)       |
 
 `lib/actions/*` import `lib/supabase/server` (server-only). These no longer carry `'use server'`, so they are bundled and executed on the client. Will fail.
 

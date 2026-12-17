@@ -1,20 +1,22 @@
 import { getRequest, getRequestHeaders } from "@tanstack/react-start/server";
 import { eq, lt } from "drizzle-orm";
+import { isAdminOrModerator } from "@/lib/auth/permissions";
 import { createUserProfile } from "@/lib/auth/profile";
 import { getAuth } from "@/lib/auth/server";
-import { isAdminOrModerator } from "@/lib/auth/permissions";
 import { getDb } from "@/lib/db";
 import { authSession, authVerification, users } from "@/lib/db/schema";
 
 export interface SessionUser {
-  id: string;
   email: string;
-  name: string;
   emailVerified: boolean;
+  id: string;
   image?: string | null;
+  name: string;
 }
 
-type ServerSession = Awaited<ReturnType<ReturnType<typeof getAuth>["api"]["getSession"]>>;
+type ServerSession = Awaited<
+  ReturnType<ReturnType<typeof getAuth>["api"]["getSession"]>
+>;
 
 /**
  * Request-scoped cache for the resolved session. The homepage (and most pages)
@@ -44,18 +46,21 @@ async function cleanupExpiredAuthRows() {
     const expiredBefore = new Date();
     await Promise.all([
       db.delete(authSession).where(lt(authSession.expiresAt, expiredBefore)),
-      db.delete(authVerification).where(lt(authVerification.expiresAt, expiredBefore)),
+      db
+        .delete(authVerification)
+        .where(lt(authVerification.expiresAt, expiredBefore)),
     ]);
   } catch (error) {
     console.error("Expired auth cleanup failed:", error);
   }
 }
 
-async function resolveSession(headers: Headers): Promise<ServerSession> {
+function resolveSession(headers: Headers): Promise<ServerSession> {
   const auth = getAuth();
   return auth.api.getSession({ headers });
 }
 
+// biome-ignore lint/suspicious/useAwait: keeps sync throws (getAuth, getRequestHeaders) as rejections for callers
 export async function getServerSession(requestHeaders?: Headers) {
   void cleanupExpiredAuthRows();
 
@@ -87,10 +92,16 @@ export async function getServerSession(requestHeaders?: Headers) {
 
 export async function getCurrentUser() {
   const session = await getServerSession();
-  if (!session?.user) return null;
+  if (!session?.user) {
+    return null;
+  }
 
   const db = getDb();
-  let [profile] = await db.select().from(users).where(eq(users.id, session.user.id)).limit(1);
+  let [profile] = await db
+    .select()
+    .from(users)
+    .where(eq(users.id, session.user.id))
+    .limit(1);
 
   if (!profile) {
     await createUserProfile({
@@ -99,10 +110,16 @@ export async function getCurrentUser() {
       name: session.user.name,
       image: session.user.image,
     });
-    [profile] = await db.select().from(users).where(eq(users.id, session.user.id)).limit(1);
+    [profile] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, session.user.id))
+      .limit(1);
 
     if (!profile) {
-      throw new Error(`Missing profile for authenticated user ${session.user.id}`);
+      throw new Error(
+        `Missing profile for authenticated user ${session.user.id}`
+      );
     }
   }
 
@@ -149,7 +166,10 @@ export async function requireAdminOrModeratorUser() {
   return user;
 }
 
-export async function checkProjectOwnership(authorUsername: string, userId: string) {
+export async function checkProjectOwnership(
+  authorUsername: string,
+  userId: string
+) {
   const db = getDb();
   const [row] = await db
     .select({ id: users.id })

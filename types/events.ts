@@ -3,24 +3,25 @@ export type EventLocationType = "online" | "offline" | "hybrid";
 export type EventStatus = "upcoming" | "ongoing" | "past";
 
 export interface AIEvent {
-  id: string;
-  slug: string;
-  name: string;
+  category: EventCategory;
+  coverImage: string;
   date: string;
-  time: string;
+  description: string;
   endDate?: string;
   endTime?: string;
-  locationType: EventLocationType;
+  id: string;
   locationDetail: string;
-  description: string;
+  locationType: EventLocationType;
+  name: string;
   organizer: string;
   registrationUrl: string;
-  coverImage: string;
-  category: EventCategory;
+  slug: string;
   status: EventStatus;
+  time: string;
 }
 
-export interface EventFormData extends Omit<AIEvent, "id" | "endDate" | "endTime"> {
+export interface EventFormData
+  extends Omit<AIEvent, "id" | "endDate" | "endTime"> {
   approved: boolean;
   submittedBy: string;
 }

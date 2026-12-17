@@ -5,11 +5,11 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
 interface EventShareButtonProps {
-  eventTitle: string;
   eventSlug: string;
+  eventTitle: string;
 }
 
-export function EventShareButton({ eventTitle, eventSlug }: EventShareButtonProps) {
+export function EventShareButton({ eventSlug }: EventShareButtonProps) {
   const handleShare = async () => {
     const url = `${window.location.origin}/event/${eventSlug}`;
 
@@ -18,7 +18,7 @@ export function EventShareButton({ eventTitle, eventSlug }: EventShareButtonProp
       toast.success("Link copied to clipboard!", {
         description: "Share this event with your friends",
       });
-    } catch (error) {
+    } catch {
       toast.error("Failed to copy link", {
         description: "Please try again",
       });
@@ -26,7 +26,7 @@ export function EventShareButton({ eventTitle, eventSlug }: EventShareButtonProp
   };
 
   return (
-    <Button onClick={handleShare} variant="outline" className="w-full gap-2">
+    <Button className="w-full gap-2" onClick={handleShare} variant="outline">
       <Share2 className="h-4 w-4" />
       Share Event
     </Button>

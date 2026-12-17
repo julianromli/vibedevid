@@ -82,7 +82,8 @@ Minimal safe approach:
 
 ```ts
 const safeContent = useMemo(() => {
-  if (content && typeof content === "object" && (content as any).type) return content;
+  if (content && typeof content === "object" && (content as any).type)
+    return content;
   return { type: "doc", content: [] };
 }, [content]);
 

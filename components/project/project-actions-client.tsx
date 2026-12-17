@@ -1,7 +1,6 @@
 "use client";
 
 import { Loader2, Trash2 } from "lucide-react";
-import { useRouter } from "@/lib/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -17,13 +16,17 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { deleteProjectFn } from "@/lib/actions/projects.functions";
+import { useRouter } from "@/lib/navigation";
 
 interface ProjectActionsClientProps {
   projectSlug: string;
   projectTitle: string;
 }
 
-export function ProjectActionsClient({ projectSlug, projectTitle }: ProjectActionsClientProps) {
+export function ProjectActionsClient({
+  projectSlug,
+  projectTitle,
+}: ProjectActionsClientProps) {
   const router = useRouter();
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -42,7 +45,7 @@ export function ProjectActionsClient({ projectSlug, projectTitle }: ProjectActio
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="destructive" className="w-full" disabled={isDeleting}>
+        <Button className="w-full" disabled={isDeleting} variant="destructive">
           {isDeleting ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none" />
@@ -60,16 +63,18 @@ export function ProjectActionsClient({ projectSlug, projectTitle }: ProjectActio
         <AlertDialogHeader>
           <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
           <AlertDialogDescription>
-            This action cannot be undone. This will permanently delete your project &quot;
-            {projectTitle}&quot; and remove all associated data from our servers.
+            This action cannot be undone. This will permanently delete your
+            project &quot;
+            {projectTitle}&quot; and remove all associated data from our
+            servers.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
           <AlertDialogAction
-            onClick={handleDelete}
-            disabled={isDeleting}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            disabled={isDeleting}
+            onClick={handleDelete}
           >
             {isDeleting ? (
               <>

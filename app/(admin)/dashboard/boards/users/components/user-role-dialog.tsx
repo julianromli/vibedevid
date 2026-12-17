@@ -14,16 +14,20 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { updateUserRoleFn } from "@/lib/actions/admin/users.functions";
 import type { AdminUser } from "@/lib/actions/admin/users";
+import { updateUserRoleFn } from "@/lib/actions/admin/users.functions";
 
 interface UserRoleDialogProps {
-  user: AdminUser;
-  open: boolean;
   onOpenChange: (open: boolean) => void;
+  open: boolean;
+  user: AdminUser;
 }
 
-export function UserRoleDialog({ user, open, onOpenChange }: UserRoleDialogProps) {
+export function UserRoleDialog({
+  user,
+  open,
+  onOpenChange,
+}: UserRoleDialogProps) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [selectedRole, setSelectedRole] = useState(String(user.role));
@@ -33,7 +37,7 @@ export function UserRoleDialog({ user, open, onOpenChange }: UserRoleDialogProps
 
     try {
       const result = await updateUserRoleFn({
-        data: { userId: user.id, role: parseInt(selectedRole) },
+        data: { userId: user.id, role: Number.parseInt(selectedRole, 10) },
       });
 
       if (result.success) {
@@ -43,7 +47,7 @@ export function UserRoleDialog({ user, open, onOpenChange }: UserRoleDialogProps
       } else {
         toast.error(result.error || "Failed to update role");
       }
-    } catch (error) {
+    } catch {
       toast.error("An error occurred");
     } finally {
       setIsLoading(false);
@@ -51,7 +55,7 @@ export function UserRoleDialog({ user, open, onOpenChange }: UserRoleDialogProps
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Edit User Role</DialogTitle>
@@ -61,36 +65,38 @@ export function UserRoleDialog({ user, open, onOpenChange }: UserRoleDialogProps
         </DialogHeader>
 
         <div className="py-4">
-          <RadioGroup value={selectedRole} onValueChange={setSelectedRole}>
+          <RadioGroup onValueChange={setSelectedRole} value={selectedRole}>
             <div className="flex items-center space-x-2 rounded-lg border p-4">
-              <RadioGroupItem value="0" id="admin" />
+              <RadioGroupItem id="admin" value="0" />
               <div className="flex-1">
-                <Label htmlFor="admin" className="font-medium">
+                <Label className="font-medium" htmlFor="admin">
                   Admin
                 </Label>
-                <p className="text-sm text-muted-foreground">Full access to all admin features</p>
+                <p className="text-muted-foreground text-sm">
+                  Full access to all admin features
+                </p>
               </div>
             </div>
 
             <div className="flex items-center space-x-2 rounded-lg border p-4">
-              <RadioGroupItem value="1" id="moderator" />
+              <RadioGroupItem id="moderator" value="1" />
               <div className="flex-1">
-                <Label htmlFor="moderator" className="font-medium">
+                <Label className="font-medium" htmlFor="moderator">
                   Moderator
                 </Label>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-muted-foreground text-sm">
                   Can moderate content and manage users
                 </p>
               </div>
             </div>
 
             <div className="flex items-center space-x-2 rounded-lg border p-4">
-              <RadioGroupItem value="2" id="user" />
+              <RadioGroupItem id="user" value="2" />
               <div className="flex-1">
-                <Label htmlFor="user" className="font-medium">
+                <Label className="font-medium" htmlFor="user">
                   User
                 </Label>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-muted-foreground text-sm">
                   Standard user with limited permissions
                 </p>
               </div>
@@ -99,10 +105,14 @@ export function UserRoleDialog({ user, open, onOpenChange }: UserRoleDialogProps
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isLoading}>
+          <Button
+            disabled={isLoading}
+            onClick={() => onOpenChange(false)}
+            variant="outline"
+          >
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={isLoading}>
+          <Button disabled={isLoading} onClick={handleSubmit}>
             {isLoading ? "Saving..." : "Save Changes"}
           </Button>
         </DialogFooter>

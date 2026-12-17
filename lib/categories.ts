@@ -2,21 +2,27 @@ import { asc, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { toCategoryDto } from "@/lib/db/mappers";
 import { categories } from "@/lib/db/schema";
-import { getCachedJson, setCachedJson, SHORT_TTL_CACHE_KEYS } from "@/lib/server/short-ttl-cache";
+import {
+  getCachedJson,
+  SHORT_TTL_CACHE_KEYS,
+  setCachedJson,
+} from "@/lib/server/short-ttl-cache";
 
 export interface Category {
-  id: string;
-  name: string;
-  display_name: string;
-  description?: string;
-  icon?: string;
   color?: string;
-  sort_order: number;
+  description?: string;
+  display_name: string;
+  icon?: string;
+  id: string;
   is_active: boolean;
+  name: string;
+  sort_order: number;
 }
 
 export async function getCategories(): Promise<Category[]> {
-  const cached = await getCachedJson<Category[]>(SHORT_TTL_CACHE_KEYS.categories);
+  const cached = await getCachedJson<Category[]>(
+    SHORT_TTL_CACHE_KEYS.categories
+  );
   if (cached) {
     return cached;
   }
@@ -50,7 +56,9 @@ export async function getCategories(): Promise<Category[]> {
   }
 }
 
-export async function getCategoryDisplayName(categoryName: string): Promise<string> {
+export async function getCategoryDisplayName(
+  categoryName: string
+): Promise<string> {
   const allCategories = await getCategories();
   const category = allCategories.find((cat) => cat.name === categoryName);
   return category?.display_name || categoryName;

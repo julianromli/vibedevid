@@ -9,12 +9,21 @@ import {
 describe("validateUsername", () => {
   it("accepts 3 to 30 lowercase letters, digits and underscores", () => {
     expect(validateUsername("abc")).toEqual({ ok: true, username: "abc" });
-    expect(validateUsername("vibe_dev_2026")).toEqual({ ok: true, username: "vibe_dev_2026" });
-    expect(validateUsername("a".repeat(30))).toEqual({ ok: true, username: "a".repeat(30) });
+    expect(validateUsername("vibe_dev_2026")).toEqual({
+      ok: true,
+      username: "vibe_dev_2026",
+    });
+    expect(validateUsername("a".repeat(30))).toEqual({
+      ok: true,
+      username: "a".repeat(30),
+    });
   });
 
   it("trims and lowercases input", () => {
-    expect(validateUsername("  FaizDev ")).toEqual({ ok: true, username: "faizdev" });
+    expect(validateUsername("  FaizDev ")).toEqual({
+      ok: true,
+      username: "faizdev",
+    });
   });
 
   it.each([
@@ -55,12 +64,15 @@ describe("usernameCandidates", () => {
     expect(names[0]).toBe("faiz_dev");
     expect(names).toContain("faiz550");
     expect(new Set(names).size).toBe(names.length);
-    for (const name of names) expect(validateUsername(name).ok).toBe(true);
+    for (const name of names) {
+      expect(validateUsername(name).ok).toBe(true);
+    }
   });
 
   it("stays within 30 characters", () => {
-    for (const name of usernameCandidates("a".repeat(30), seed))
+    for (const name of usernameCandidates("a".repeat(30), seed)) {
       expect(name.length).toBeLessThanOrEqual(30);
+    }
   });
 
   it("turns a reserved name into a claimable one", () => {

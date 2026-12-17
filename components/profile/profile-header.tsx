@@ -13,32 +13,34 @@ import { UserAvatar } from "@/components/ui/user-avatar";
 import { UserDisplayName } from "@/components/ui/user-display-name";
 
 interface ProfileHeaderUser {
-  id?: string;
-  username?: string | null;
-  display_name?: string | null;
-  name?: string | null;
-  bio?: string | null;
   avatar?: string | null;
   avatar_url?: string | null;
-  location?: string | null;
-  website?: string | null;
+  bio?: string | null;
+  display_name?: string | null;
   github_url?: string | null;
-  x_url?: string | null;
-  twitter_url?: string | null;
+  id?: string;
   instagram_url?: string | null;
-  threads_url?: string | null;
   joined_at: string | number | Date;
+  location?: string | null;
+  name?: string | null;
   role?: number | null;
+  threads_url?: string | null;
+  twitter_url?: string | null;
+  username?: string | null;
+  website?: string | null;
+  x_url?: string | null;
 }
 
 interface ProfileHeaderProps {
-  user: ProfileHeaderUser | null;
   isOwner: boolean;
   onEdit: () => void;
+  user: ProfileHeaderUser | null;
 }
 
 export function ProfileHeader({ user, isOwner, onEdit }: ProfileHeaderProps) {
-  if (!user) return null;
+  if (!user) {
+    return null;
+  }
 
   const socialLinks = [
     { label: "Website", href: user.website, Icon: IconWorld },
@@ -62,24 +64,31 @@ export function ProfileHeader({ user, isOwner, onEdit }: ProfileHeaderProps) {
       <div className="flex flex-col gap-6 md:flex-row">
         <div className="flex flex-col items-center gap-4 md:items-start">
           <UserAvatar
-            user={avatarUser}
+            className="border-background h-32 w-32 border-4 shadow-xl"
             size="xl"
-            className="h-32 w-32 border-4 border-background shadow-xl"
+            user={avatarUser}
           />
-          {isOwner && (
-            <Button onClick={onEdit} variant="outline" size="sm" className="w-full md:w-auto">
+          {isOwner ? (
+            <Button
+              className="w-full md:w-auto"
+              onClick={onEdit}
+              size="sm"
+              variant="outline"
+            >
               <Edit className="mr-2 h-4 w-4" />
               Edit Profile
             </Button>
-          )}
+          ) : null}
         </div>
 
         <div className="flex-1 text-center md:text-left">
           <div className="mb-2">
-            <h1 className="text-3xl font-bold leading-tight">
+            <h1 className="text-3xl leading-tight font-bold">
               <UserDisplayName name={displayName} role={user.role} />
             </h1>
-            <p className="text-muted-foreground text-lg font-medium">@{user.username}</p>
+            <p className="text-muted-foreground text-lg font-medium">
+              @{user.username}
+            </p>
           </div>
 
           <p className="text-foreground/90 mb-6 max-w-2xl text-base leading-relaxed">
@@ -105,12 +114,18 @@ export function ProfileHeader({ user, isOwner, onEdit }: ProfileHeaderProps) {
 
           <div className="flex flex-wrap justify-center gap-3 md:justify-start">
             {socialLinks.map(({ label, href, Icon }) => (
-              <Button key={label} variant="outline" size="icon" className="h-9 w-9" asChild>
+              <Button
+                asChild
+                className="h-9 w-9"
+                key={label}
+                size="icon"
+                variant="outline"
+              >
                 <a
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   aria-label={label}
+                  href={href}
+                  rel="noopener noreferrer"
+                  target="_blank"
                   title={label}
                 >
                   <Icon className="h-4 w-4" />

@@ -5,7 +5,11 @@ import type { AIEvent, EventCategory, EventLocationType } from "@/types/events";
  */
 export function formatEventDate(dateString: string): string {
   const date = new Date(dateString);
-  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 /**
@@ -22,7 +26,7 @@ export function formatEventDateRange(
   startDate: string,
   startTime: string,
   endDate?: string,
-  endTime?: string,
+  endTime?: string
 ): string {
   const formattedStartDate = formatEventDate(startDate);
   const formattedStartTime = formatEventTime(startTime);
@@ -46,8 +50,13 @@ export function formatEventDateRange(
 /**
  * Filter events by category
  */
-export function filterByCategory(events: AIEvent[], category: EventCategory | "All"): AIEvent[] {
-  if (category === "All") return events;
+export function filterByCategory(
+  events: AIEvent[],
+  category: EventCategory | "All"
+): AIEvent[] {
+  if (category === "All") {
+    return events;
+  }
   return events.filter((event) => event.category === category);
 }
 
@@ -56,9 +65,11 @@ export function filterByCategory(events: AIEvent[], category: EventCategory | "A
  */
 export function filterByLocation(
   events: AIEvent[],
-  locationType: EventLocationType | "All",
+  locationType: EventLocationType | "All"
 ): AIEvent[] {
-  if (locationType === "All") return events;
+  if (locationType === "All") {
+    return events;
+  }
   return events.filter((event) => event.locationType === locationType);
 }
 
@@ -68,9 +79,11 @@ export function filterByLocation(
 export function filterByDateRange(
   events: AIEvent[],
   startDate?: string,
-  endDate?: string,
+  endDate?: string
 ): AIEvent[] {
-  if (!startDate && !endDate) return events;
+  if (!(startDate || endDate)) {
+    return events;
+  }
 
   return events.filter((event) => {
     const eventDate = new Date(event.date);
@@ -127,7 +140,9 @@ export function sortByNearestDate(events: AIEvent[]): AIEvent[] {
 export function sortByLatestDate(events: AIEvent[]): AIEvent[] {
   return [...events].sort((a, b) => {
     const dateCompare = b.date.localeCompare(a.date);
-    if (dateCompare !== 0) return dateCompare;
+    if (dateCompare !== 0) {
+      return dateCompare;
+    }
     return b.time.localeCompare(a.time);
   });
 }
@@ -137,13 +152,16 @@ export function sortByLatestDate(events: AIEvent[]): AIEvent[] {
  */
 export interface EventFilters {
   category?: EventCategory | "All";
-  locationType?: EventLocationType | "All";
-  startDate?: string;
   endDate?: string;
+  locationType?: EventLocationType | "All";
   sort?: "nearest" | "latest";
+  startDate?: string;
 }
 
-export function applyFilters(events: AIEvent[], filters: EventFilters): AIEvent[] {
+export function applyFilters(
+  events: AIEvent[],
+  filters: EventFilters
+): AIEvent[] {
   let filtered = events;
 
   if (filters.category) {

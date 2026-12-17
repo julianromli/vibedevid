@@ -1,8 +1,12 @@
 "use client";
 
-import { IconSearch, IconShield, IconShieldOff, IconUserPlus } from "@tabler/icons-react";
+import {
+  IconSearch,
+  IconShield,
+  IconShieldOff,
+  IconUserPlus,
+} from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
-import { useRouter } from "@/lib/navigation";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -18,7 +22,13 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Table,
@@ -28,27 +38,28 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import type { PrivilegedUser } from "@/lib/actions/admin/admins";
 import {
   grantAdminAccessFn,
   grantModeratorAccessFn,
   revokePrivilegedAccessFn,
   searchUsersForAdminGrantFn,
 } from "@/lib/actions/admin/admins.functions";
-import type { PrivilegedUser } from "@/lib/actions/admin/admins";
 import { ROLES } from "@/lib/actions/admin/schemas";
+import { useRouter } from "@/lib/navigation";
 
 interface SearchUser {
-  id: string;
-  username: string;
+  avatar_url: string | null;
   display_name: string;
   email: string;
-  avatar_url: string | null;
+  id: string;
   role: number;
+  username: string;
 }
 
 interface AdminManagementBoardProps {
-  initialUsers: PrivilegedUser[];
   adminCount: number;
+  initialUsers: PrivilegedUser[];
   moderatorCount: number;
 }
 
@@ -80,7 +91,9 @@ export function AdminManagementBoard({
 
     setSearching(true);
     try {
-      const result = await searchUsersForAdminGrantFn({ data: { query: searchQuery } });
+      const result = await searchUsersForAdminGrantFn({
+        data: { query: searchQuery },
+      });
       if (result.success && result.users) {
         setSearchResults(result.users);
         if (result.users.length === 0) {
@@ -99,7 +112,7 @@ export function AdminManagementBoard({
   const runRoleAction = async (
     userId: string,
     action: () => Promise<{ success: boolean; error?: string }>,
-    successMessage: string,
+    successMessage: string
   ) => {
     setPendingUserId(userId);
     try {
@@ -120,11 +133,14 @@ export function AdminManagementBoard({
   };
 
   const handleRevokeConfirm = () => {
-    if (!confirmAction) return;
+    if (!confirmAction) {
+      return;
+    }
     runRoleAction(
       confirmAction.userId,
-      () => revokePrivilegedAccessFn({ data: { userId: confirmAction.userId } }),
-      "Access updated",
+      () =>
+        revokePrivilegedAccessFn({ data: { userId: confirmAction.userId } }),
+      "Access updated"
     );
   };
 
@@ -139,22 +155,28 @@ export function AdminManagementBoard({
   };
 
   const canRevokeAdmin = (user: PrivilegedUser) => {
-    if (user.role !== ROLES.ADMIN) return true;
-    if (user.is_current_user) return false;
-    if (adminCount <= 1) return false;
+    if (user.role !== ROLES.ADMIN) {
+      return true;
+    }
+    if (user.is_current_user) {
+      return false;
+    }
+    if (adminCount <= 1) {
+      return false;
+    }
     return true;
   };
 
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="flex items-center gap-2 font-semibold text-lg">
+        <h2 className="flex items-center gap-2 text-lg font-semibold">
           <IconShield className="h-5 w-5" />
           Admin management
         </h2>
         <p className="text-muted-foreground text-sm">
-          Grant or revoke admin and moderator access. Admins have full dashboard control; moderators
-          can approve events.
+          Grant or revoke admin and moderator access. Admins have full dashboard
+          control; moderators can approve events.
         </p>
       </div>
 
@@ -182,21 +204,27 @@ export function AdminManagementBoard({
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Add admin or moderator</CardTitle>
-          <CardDescription>Search any user by username, display name, or email</CardDescription>
+          <CardDescription>
+            Search any user by username, display name, or email
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-col gap-2 sm:flex-row">
             <div className="relative flex-1">
               <IconSearch className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
               <Input
-                placeholder="Username, display name, or email..."
-                value={searchQuery}
+                className="pl-10"
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                className="pl-10"
+                placeholder="Username, display name, or email..."
+                value={searchQuery}
               />
             </div>
-            <Button onClick={handleSearch} disabled={searching} className="shrink-0">
+            <Button
+              className="shrink-0"
+              disabled={searching}
+              onClick={handleSearch}
+            >
               {searching ? "Searching..." : "Search"}
             </Button>
           </div>
@@ -205,12 +233,15 @@ export function AdminManagementBoard({
             <div className="divide-y rounded-lg border">
               {searchResults.map((user) => (
                 <div
-                  key={user.id}
                   className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                  key={user.id}
                 >
                   <div className="flex items-center gap-3">
                     <Avatar className="h-10 w-10">
-                      <AvatarImage src={user.avatar_url || ""} alt={user.display_name} />
+                      <AvatarImage
+                        alt={user.display_name}
+                        src={user.avatar_url || ""}
+                      />
                       <AvatarFallback>{user.display_name[0]}</AvatarFallback>
                     </Avatar>
                     <div>
@@ -218,8 +249,14 @@ export function AdminManagementBoard({
                         <p className="font-medium">{user.display_name}</p>
                         {getRoleBadge(user.role)}
                       </div>
-                      <p className="text-muted-foreground text-sm">@{user.username}</p>
-                      {user.email && <p className="text-muted-foreground text-xs">{user.email}</p>}
+                      <p className="text-muted-foreground text-sm">
+                        @{user.username}
+                      </p>
+                      {user.email ? (
+                        <p className="text-muted-foreground text-xs">
+                          {user.email}
+                        </p>
+                      ) : null}
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -230,31 +267,39 @@ export function AdminManagementBoard({
                     ) : (
                       <>
                         <Button
-                          size="sm"
                           disabled={pendingUserId === user.id}
                           onClick={() =>
                             runRoleAction(
                               user.id,
-                              () => grantAdminAccessFn({ data: { userId: user.id } }),
-                              `${user.display_name} is now an admin`,
+                              () =>
+                                grantAdminAccessFn({
+                                  data: { userId: user.id },
+                                }),
+                              `${user.display_name} is now an admin`
                             )
                           }
+                          size="sm"
                         >
                           <IconUserPlus className="mr-1 h-4 w-4" />
-                          {user.role === ROLES.MODERATOR ? "Promote to admin" : "Make admin"}
+                          {user.role === ROLES.MODERATOR
+                            ? "Promote to admin"
+                            : "Make admin"}
                         </Button>
                         {user.role !== ROLES.MODERATOR && (
                           <Button
-                            size="sm"
-                            variant="secondary"
                             disabled={pendingUserId === user.id}
                             onClick={() =>
                               runRoleAction(
                                 user.id,
-                                () => grantModeratorAccessFn({ data: { userId: user.id } }),
-                                `${user.display_name} is now a moderator`,
+                                () =>
+                                  grantModeratorAccessFn({
+                                    data: { userId: user.id },
+                                  }),
+                                `${user.display_name} is now a moderator`
                               )
                             }
+                            size="sm"
+                            variant="secondary"
                           >
                             Make moderator
                           </Button>
@@ -271,9 +316,12 @@ export function AdminManagementBoard({
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Current admins & moderators</CardTitle>
+          <CardTitle className="text-base">
+            Current admins & moderators
+          </CardTitle>
           <CardDescription>
-            {initialUsers.length} privileged {initialUsers.length === 1 ? "account" : "accounts"}
+            {initialUsers.length} privileged{" "}
+            {initialUsers.length === 1 ? "account" : "accounts"}
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0 sm:p-0">
@@ -298,26 +346,33 @@ export function AdminManagementBoard({
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <Avatar className="h-9 w-9">
-                            <AvatarImage src={user.avatar_url || ""} alt={user.display_name} />
-                            <AvatarFallback>{user.display_name[0]}</AvatarFallback>
+                            <AvatarImage
+                              alt={user.display_name}
+                              src={user.avatar_url || ""}
+                            />
+                            <AvatarFallback>
+                              {user.display_name[0]}
+                            </AvatarFallback>
                           </Avatar>
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
                               <Link
-                                to="/$username"
-                                params={{ username: user.username }}
                                 className="font-medium hover:underline"
+                                params={{ username: user.username }}
                                 target="_blank"
+                                to="/$username"
                               >
                                 {user.display_name}
                               </Link>
-                              {user.is_current_user && (
-                                <Badge variant="outline" className="text-xs">
+                              {user.is_current_user ? (
+                                <Badge className="text-xs" variant="outline">
                                   You
                                 </Badge>
-                              )}
+                              ) : null}
                             </div>
-                            <p className="text-muted-foreground text-sm">@{user.username}</p>
+                            <p className="text-muted-foreground text-sm">
+                              @{user.username}
+                            </p>
                           </div>
                         </div>
                       </TableCell>
@@ -334,22 +389,23 @@ export function AdminManagementBoard({
                           {user.role === ROLES.MODERATOR && (
                             <>
                               <Button
-                                size="sm"
-                                variant="outline"
                                 disabled={pendingUserId === user.id}
                                 onClick={() =>
                                   runRoleAction(
                                     user.id,
-                                    () => grantAdminAccessFn({ data: { userId: user.id } }),
-                                    `${user.display_name} promoted to admin`,
+                                    () =>
+                                      grantAdminAccessFn({
+                                        data: { userId: user.id },
+                                      }),
+                                    `${user.display_name} promoted to admin`
                                   )
                                 }
+                                size="sm"
+                                variant="outline"
                               >
                                 Promote to admin
                               </Button>
                               <Button
-                                size="sm"
-                                variant="ghost"
                                 disabled={pendingUserId === user.id}
                                 onClick={() =>
                                   setConfirmAction({
@@ -358,6 +414,8 @@ export function AdminManagementBoard({
                                     action: "revoke-moderator",
                                   })
                                 }
+                                size="sm"
+                                variant="ghost"
                               >
                                 Remove moderator
                               </Button>
@@ -365,10 +423,11 @@ export function AdminManagementBoard({
                           )}
                           {user.role === ROLES.ADMIN && (
                             <Button
-                              size="sm"
-                              variant="ghost"
                               className="text-destructive hover:text-destructive"
-                              disabled={!canRevokeAdmin(user) || pendingUserId === user.id}
+                              disabled={
+                                !canRevokeAdmin(user) ||
+                                pendingUserId === user.id
+                              }
                               onClick={() =>
                                 setConfirmAction({
                                   userId: user.id,
@@ -376,6 +435,8 @@ export function AdminManagementBoard({
                                   action: "revoke-admin",
                                 })
                               }
+                              size="sm"
+                              variant="ghost"
                             >
                               <IconShieldOff className="mr-1 h-4 w-4" />
                               Remove admin
@@ -387,11 +448,13 @@ export function AdminManagementBoard({
                             Cannot remove your own access
                           </p>
                         )}
-                        {user.role === ROLES.ADMIN && !user.is_current_user && adminCount <= 1 && (
-                          <p className="text-muted-foreground mt-1 text-xs">
-                            At least one admin is required
-                          </p>
-                        )}
+                        {user.role === ROLES.ADMIN &&
+                          !user.is_current_user &&
+                          adminCount <= 1 && (
+                            <p className="text-muted-foreground mt-1 text-xs">
+                              At least one admin is required
+                            </p>
+                          )}
                       </TableCell>
                     </TableRow>
                   ))}
@@ -402,7 +465,10 @@ export function AdminManagementBoard({
         </CardContent>
       </Card>
 
-      <AlertDialog open={!!confirmAction} onOpenChange={(open) => !open && setConfirmAction(null)}>
+      <AlertDialog
+        onOpenChange={(open) => !open && setConfirmAction(null)}
+        open={!!confirmAction}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
@@ -419,8 +485,8 @@ export function AdminManagementBoard({
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={handleRevokeConfirm}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={handleRevokeConfirm}
             >
               Confirm
             </AlertDialogAction>

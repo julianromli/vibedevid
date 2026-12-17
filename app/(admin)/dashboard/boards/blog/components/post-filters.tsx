@@ -1,7 +1,6 @@
 "use client";
 
 import { IconFilter, IconSearch } from "@tabler/icons-react";
-import { useRouter, useSearchParams } from "@/lib/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,7 +11,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { buildDashboardBoardClearHref, type DashboardTabValue } from "@/lib/admin/dashboard-tabs";
+import type { DashboardTabValue } from "@/lib/admin/dashboard-tabs";
+import { buildDashboardBoardClearHref } from "@/lib/admin/dashboard-tabs";
+import { useRouter, useSearchParams } from "@/lib/navigation";
 
 const BOARD_TAB: DashboardTabValue = "blog";
 
@@ -27,11 +28,17 @@ export function PostFilters() {
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", BOARD_TAB);
 
-    if (search) params.set("search", search);
-    else params.delete("search");
+    if (search) {
+      params.set("search", search);
+    } else {
+      params.delete("search");
+    }
 
-    if (status !== "all") params.set("status", status);
-    else params.delete("status");
+    if (status === "all") {
+      params.delete("status");
+    } else {
+      params.set("status", status);
+    }
 
     params.delete("page");
 
@@ -48,19 +55,19 @@ export function PostFilters() {
 
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-      <div className="relative flex-1 max-w-sm">
-        <IconSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+      <div className="relative max-w-sm flex-1">
+        <IconSearch className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
         <Input
-          placeholder="Search posts..."
-          value={search}
+          className="pl-10"
           onChange={(e) => setSearch(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && applyFilters()}
-          className="pl-10"
+          placeholder="Search posts..."
+          value={search}
         />
       </div>
 
       <div className="flex items-center gap-2">
-        <Select value={status} onValueChange={setStatus}>
+        <Select onValueChange={setStatus} value={status}>
           <SelectTrigger className="w-[140px]">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
@@ -72,16 +79,16 @@ export function PostFilters() {
           </SelectContent>
         </Select>
 
-        <Button variant="secondary" size="sm" onClick={applyFilters}>
-          <IconFilter className="h-4 w-4 mr-1" />
+        <Button onClick={applyFilters} size="sm" variant="secondary">
+          <IconFilter className="mr-1 h-4 w-4" />
           Filter
         </Button>
 
-        {hasFilters && (
-          <Button variant="ghost" size="sm" onClick={clearFilters}>
+        {hasFilters ? (
+          <Button onClick={clearFilters} size="sm" variant="ghost">
             Clear
           </Button>
-        )}
+        ) : null}
       </div>
     </div>
   );

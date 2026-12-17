@@ -2,14 +2,22 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
 
 const siteUrl = process.env.DEPLOY_SITE_URL ?? "https://vibedeveloper.id";
-const checkOnly = process.argv.includes("--check") || process.argv.includes("--dry-run");
+const checkOnly =
+  process.argv.includes("--check") || process.argv.includes("--dry-run");
 
-function parseEnvFile(path: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const line of readFileSync(path, "utf8").split(/\r?\n/)) {
-    if (!line || line.startsWith("#")) continue;
+const LINE_BREAK = /\r?\n/u;
+
+/** Keys missing from the file read as `undefined`. */
+function parseEnvFile(path: string): Record<string, string | undefined> {
+  const out: Record<string, string | undefined> = {};
+  for (const line of readFileSync(path, "utf8").split(LINE_BREAK)) {
+    if (!line || line.startsWith("#")) {
+      continue;
+    }
     const i = line.indexOf("=");
-    if (i < 0) continue;
+    if (i < 0) {
+      continue;
+    }
     const key = line.slice(0, i).trim();
     let value = line.slice(i + 1).trim();
     if (
@@ -61,7 +69,9 @@ for (const key of requiredKeys) {
 }
 
 if (checkOnly) {
-  console.log(`All ${requiredKeys.length} required Worker secrets are present locally.`);
+  console.log(
+    `All ${requiredKeys.length} required Worker secrets are present locally.`
+  );
   process.exit(0);
 }
 

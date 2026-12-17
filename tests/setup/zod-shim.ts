@@ -12,8 +12,7 @@
  * parser surface) so the `z` namespace and named parsers behave exactly as
  * they do at runtime.
  */
-import * as z from "../../node_modules/zod/v4/classic/external.js";
-
 export * from "../../node_modules/zod/v4/classic/external.js";
-export { z };
-export default z;
+export * as z from "../../node_modules/zod/v4/classic/external.js";
+// zod's built entry default-exports the same namespace as `z`.
+export { default } from "../../node_modules/zod/v4/classic/index.js";

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
+import { isBotUserAgent } from "@/lib/bot-user-agent";
 import {
   decodeProjectCursor,
   encodeProjectCursor,
   PROJECT_PAGE_SIZE,
   trendingScore,
 } from "@/lib/project-page-cursor";
-import { isBotUserAgent } from "@/lib/bot-user-agent";
 
 describe("project page cursor", () => {
   it("round-trips a keyset cursor", () => {
@@ -39,6 +39,8 @@ describe("project page cursor", () => {
 describe("isBotUserAgent", () => {
   it("skips crawlers and keeps normal browsers", () => {
     expect(isBotUserAgent("Mozilla/5.0 Googlebot/2.1")).toBe(true);
-    expect(isBotUserAgent("Mozilla/5.0 (Macintosh) Chrome/120.0.0.0")).toBe(false);
+    expect(isBotUserAgent("Mozilla/5.0 (Macintosh) Chrome/120.0.0.0")).toBe(
+      false
+    );
   });
 });

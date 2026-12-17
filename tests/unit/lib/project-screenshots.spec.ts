@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import type { Shot } from "@/lib/project-screenshots";
 import {
   addQueuedShots,
   clampProgress,
@@ -10,7 +11,6 @@ import {
   patchShot,
   pickScreenshotFiles,
   removeShot,
-  type Shot,
   setImportedShot,
   submittedImages,
 } from "@/lib/project-screenshots";
@@ -29,7 +29,10 @@ function done(id: string): Shot {
 
 describe("project screenshots list", () => {
   it("puts the GitHub preview first so it becomes the cover", () => {
-    const shots = setImportedShot([done("a"), done("b")], "https://opengraph.githubassets.com/x");
+    const shots = setImportedShot(
+      [done("a"), done("b")],
+      "https://opengraph.githubassets.com/x"
+    );
     expect(shots[0]?.source).toBe("github");
     expect(submittedImages(shots).imageUrls).toEqual([
       "https://opengraph.githubassets.com/x",
@@ -46,7 +49,9 @@ describe("project screenshots list", () => {
   });
 
   it("drops the GitHub preview when the URL is cleared", () => {
-    expect(setImportedShot(setImportedShot([], "https://example.com/1.png"), null)).toEqual([]);
+    expect(
+      setImportedShot(setImportedShot([], "https://example.com/1.png"), null)
+    ).toEqual([]);
   });
 
   it("make cover moves a tile to index 0 and keeps the rest in order", () => {
@@ -56,8 +61,16 @@ describe("project screenshots list", () => {
 
   it("moves a tile left or right and ignores moves past the ends", () => {
     const shots = [done("a"), done("b"), done("c")];
-    expect(moveShot(shots, "b", -1).map((shot) => shot.id)).toEqual(["b", "a", "c"]);
-    expect(moveShot(shots, "b", 1).map((shot) => shot.id)).toEqual(["a", "c", "b"]);
+    expect(moveShot(shots, "b", -1).map((shot) => shot.id)).toEqual([
+      "b",
+      "a",
+      "c",
+    ]);
+    expect(moveShot(shots, "b", 1).map((shot) => shot.id)).toEqual([
+      "a",
+      "c",
+      "b",
+    ]);
     expect(moveShot(shots, "a", -1)).toBe(shots);
     expect(moveShot(shots, "c", 1)).toBe(shots);
   });
@@ -66,8 +79,21 @@ describe("project screenshots list", () => {
     const shots: Shot[] = [
       ...setImportedShot([], "https://example.com/og.png"),
       done("a"),
-      { id: "b", source: "upload", status: "uploading", previewUrl: "blob:b", progress: 40 },
-      { id: "c", source: "upload", status: "error", previewUrl: "blob:c", progress: 0, error: "x" },
+      {
+        id: "b",
+        source: "upload",
+        status: "uploading",
+        previewUrl: "blob:b",
+        progress: 40,
+      },
+      {
+        id: "c",
+        source: "upload",
+        status: "error",
+        previewUrl: "blob:c",
+        progress: 0,
+        error: "x",
+      },
     ];
     expect(submittedImages(shots)).toEqual({
       imageUrls: ["https://example.com/og.png", "https://x.ufs.sh/f/a"],
@@ -78,9 +104,15 @@ describe("project screenshots list", () => {
   });
 
   it("queues new uploads after existing tiles, patches and removes them", () => {
-    const queued = addQueuedShots([done("a")], [{ id: "n", previewUrl: "blob:n" }]);
+    const queued = addQueuedShots(
+      [done("a")],
+      [{ id: "n", previewUrl: "blob:n" }]
+    );
     expect(queued[1]).toMatchObject({ id: "n", status: "queued", progress: 0 });
-    const patched = patchShot(queued, "n", { status: "uploading", progress: 30 });
+    const patched = patchShot(queued, "n", {
+      status: "uploading",
+      progress: 30,
+    });
     expect(patched[1]).toMatchObject({ status: "uploading", progress: 30 });
     expect(removeShot(patched, "a").map((shot) => shot.id)).toEqual(["n"]);
   });
@@ -92,9 +124,18 @@ describe("pickScreenshotFiles", () => {
 
   it("accepts JPG, PNG and WebP under 4 MB", () => {
     const jpg = new File([new Uint8Array(10)], "a.jpg", { type: "image/jpeg" });
-    const webp = new File([new Uint8Array(10)], "a.webp", { type: "image/webp" });
-    const result = pickScreenshotFiles([png("a.png"), jpg, webp], MAX_SCREENSHOTS);
-    expect(result.accepted.map((file) => file.name)).toEqual(["a.png", "a.jpg", "a.webp"]);
+    const webp = new File([new Uint8Array(10)], "a.webp", {
+      type: "image/webp",
+    });
+    const result = pickScreenshotFiles(
+      [png("a.png"), jpg, webp],
+      MAX_SCREENSHOTS
+    );
+    expect(result.accepted.map((file) => file.name)).toEqual([
+      "a.png",
+      "a.jpg",
+      "a.webp",
+    ]);
     expect(result.rejected).toEqual([]);
   });
 
@@ -110,8 +151,14 @@ describe("pickScreenshotFiles", () => {
   });
 
   it("keeps only as many files as there are free slots", () => {
-    const result = pickScreenshotFiles([png("a.png"), png("b.png"), png("c.png")], 2);
-    expect(result.accepted.map((file) => file.name)).toEqual(["a.png", "b.png"]);
+    const result = pickScreenshotFiles(
+      [png("a.png"), png("b.png"), png("c.png")],
+      2
+    );
+    expect(result.accepted.map((file) => file.name)).toEqual([
+      "a.png",
+      "b.png",
+    ]);
     expect(result.overLimit).toBe(1);
   });
 });
@@ -129,12 +176,16 @@ describe("hasImageSignature", () => {
   const PNG_HEAD = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0];
 
   it("accepts a real PNG", async () => {
-    const file = new File([new Uint8Array(PNG_HEAD)], "a.png", { type: "image/png" });
+    const file = new File([new Uint8Array(PNG_HEAD)], "a.png", {
+      type: "image/png",
+    });
     expect(await hasImageSignature(file)).toBe(true);
   });
 
   it("rejects a text file renamed to .png", async () => {
-    const file = new File(["hello, this is not an image"], "fake.png", { type: "image/png" });
+    const file = new File(["hello, this is not an image"], "fake.png", {
+      type: "image/png",
+    });
     expect(await hasImageSignature(file)).toBe(false);
   });
 });

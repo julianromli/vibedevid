@@ -1,7 +1,7 @@
 import { and, eq, inArray, notInArray } from "drizzle-orm";
-import type { KnownProjectUpload } from "@/lib/project-images";
 import { getDb } from "@/lib/db";
 import { projectUploadFiles } from "@/lib/db/schema";
+import type { KnownProjectUpload } from "@/lib/project-images";
 
 export async function recordProjectUpload(input: {
   key: string;
@@ -11,7 +11,9 @@ export async function recordProjectUpload(input: {
   const key = input.key.trim();
   const url = input.url.trim();
   const userId = input.userId.trim();
-  if (!key || !url || !userId) return;
+  if (!(key && url && userId)) {
+    return;
+  }
 
   const db = getDb();
   await db
@@ -22,10 +24,14 @@ export async function recordProjectUpload(input: {
 
 export async function listOwnedProjectUploads(
   userId: string,
-  keys: string[],
+  keys: string[]
 ): Promise<KnownProjectUpload[]> {
-  const normalized = Array.from(new Set(keys.map((key) => key.trim()).filter(Boolean)));
-  if (!userId || normalized.length === 0) return [];
+  const normalized = Array.from(
+    new Set(keys.map((key) => key.trim()).filter(Boolean))
+  );
+  if (!userId || normalized.length === 0) {
+    return [];
+  }
 
   const db = getDb();
   const rows = await db
@@ -36,7 +42,12 @@ export async function listOwnedProjectUploads(
       projectId: projectUploadFiles.projectId,
     })
     .from(projectUploadFiles)
-    .where(and(eq(projectUploadFiles.userId, userId), inArray(projectUploadFiles.key, normalized)));
+    .where(
+      and(
+        eq(projectUploadFiles.userId, userId),
+        inArray(projectUploadFiles.key, normalized)
+      )
+    );
 
   return rows;
 }
@@ -47,19 +58,31 @@ export async function listOwnedProjectUploads(
  */
 export async function claimProvisionalUploadKey(
   userId: string,
-  imageKey: string,
+  imageKey: string
 ): Promise<string | null> {
   const key = imageKey.trim();
-  if (!userId || !key) return null;
+  if (!(userId && key)) {
+    return null;
+  }
 
   const db = getDb();
   const [row] = await db
-    .select({ key: projectUploadFiles.key, projectId: projectUploadFiles.projectId })
+    .select({
+      key: projectUploadFiles.key,
+      projectId: projectUploadFiles.projectId,
+    })
     .from(projectUploadFiles)
-    .where(and(eq(projectUploadFiles.key, key), eq(projectUploadFiles.userId, userId)))
+    .where(
+      and(
+        eq(projectUploadFiles.key, key),
+        eq(projectUploadFiles.userId, userId)
+      )
+    )
     .limit(1);
 
-  if (!row || row.projectId != null) return null;
+  if (!row || row.projectId !== null) {
+    return null;
+  }
   return row.key;
 }
 
@@ -71,10 +94,12 @@ export async function forgetProjectUpload(key: string): Promise<void> {
 export async function syncProjectUploadAttachments(
   userId: string,
   projectId: number,
-  keptKeys: string[],
+  keptKeys: string[]
 ): Promise<void> {
   const db = getDb();
-  const keys = Array.from(new Set(keptKeys.map((key) => key.trim()).filter(Boolean)));
+  const keys = Array.from(
+    new Set(keptKeys.map((key) => key.trim()).filter(Boolean))
+  );
 
   if (keys.length === 0) {
     await db
@@ -86,11 +111,19 @@ export async function syncProjectUploadAttachments(
       .update(projectUploadFiles)
       .set({ projectId: null })
       .where(
-        and(eq(projectUploadFiles.projectId, projectId), notInArray(projectUploadFiles.key, keys)),
+        and(
+          eq(projectUploadFiles.projectId, projectId),
+          notInArray(projectUploadFiles.key, keys)
+        )
       );
     await db
       .update(projectUploadFiles)
       .set({ projectId })
-      .where(and(eq(projectUploadFiles.userId, userId), inArray(projectUploadFiles.key, keys)));
+      .where(
+        and(
+          eq(projectUploadFiles.userId, userId),
+          inArray(projectUploadFiles.key, keys)
+        )
+      );
   }
 }

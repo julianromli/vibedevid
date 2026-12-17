@@ -5,7 +5,8 @@ import { handleUploadCleanupRequest } from "@/lib/project-upload-cleanup-request
 export const Route = createFileRoute("/api/project-uploads/cleanup")({
   server: {
     handlers: {
-      POST: ({ request }) => handleUploadCleanupRequest(request, cleanupProjectProvisionalUpload),
+      POST: ({ request }) =>
+        handleUploadCleanupRequest(request, cleanupProjectProvisionalUpload),
     },
   },
 });

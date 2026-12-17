@@ -1,14 +1,8 @@
 "use client";
 
-import { createContext, useContext } from "react";
 import { CommandMenu } from "./command-menu";
-
-interface SearchContextType {
-  open: boolean;
-  setOpen: React.Dispatch<React.SetStateAction<boolean>>;
-}
-
-const SearchContext = createContext<SearchContextType | null>(null);
+import type { SearchContextType } from "./search-context";
+import { SearchContext } from "./search-context";
 
 interface Props {
   children: React.ReactNode;
@@ -24,12 +18,4 @@ export default function SearchProvider({ children, value }: Props) {
   );
 }
 
-export const useSearch = () => {
-  const searchContext = useContext(SearchContext);
-
-  if (!searchContext) {
-    throw new Error("useSearch has to be used within <SearchContext.Provider>");
-  }
-
-  return searchContext;
-};
+export { useSearch } from "./search-context";

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   assertSeedFixtures,
   SEED_CATEGORIES,
-  SEED_DESCRIPTION_MARKER,
   SEED_COMMENTS,
+  SEED_DESCRIPTION_MARKER,
   SEED_EVENTS,
   SEED_LIKES,
   SEED_POSTS,
@@ -32,10 +32,18 @@ describe("seed fixtures", () => {
   });
 
   it("keeps slugs unique and categories known", () => {
-    const categoryNames = new Set(SEED_CATEGORIES.map((category) => category.name));
-    expect(new Set(SEED_PROJECTS.map((project) => project.slug)).size).toBe(SEED_PROJECTS.length);
-    expect(new Set(SEED_POSTS.map((post) => post.slug)).size).toBe(SEED_POSTS.length);
-    expect(new Set(SEED_EVENTS.map((event) => event.slug)).size).toBe(SEED_EVENTS.length);
+    const categoryNames = new Set(
+      SEED_CATEGORIES.map((category) => category.name)
+    );
+    expect(new Set(SEED_PROJECTS.map((project) => project.slug)).size).toBe(
+      SEED_PROJECTS.length
+    );
+    expect(new Set(SEED_POSTS.map((post) => post.slug)).size).toBe(
+      SEED_POSTS.length
+    );
+    expect(new Set(SEED_EVENTS.map((event) => event.slug)).size).toBe(
+      SEED_EVENTS.length
+    );
     for (const project of SEED_PROJECTS) {
       expect(categoryNames.has(project.category)).toBe(true);
     }

@@ -22,19 +22,19 @@ export function AuthCard({
 }) {
   const { t } = useTranslation("auth");
   return (
-    <div className="relative grid min-h-dvh place-items-center bg-grid-pattern px-4 py-8">
-      <div className="absolute inset-0 bg-gradient-to-b from-background/80 via-background/60 to-background/80" />
-      <div className="relative w-full max-w-[400px] rounded-3xl border bg-background/80 p-6 backdrop-blur-xl sm:p-8">
+    <div className="bg-grid-pattern relative grid min-h-dvh place-items-center px-4 py-8">
+      <div className="from-background/80 via-background/60 to-background/80 absolute inset-0 bg-gradient-to-b" />
+      <div className="bg-background/80 relative w-full max-w-[400px] rounded-3xl border p-6 backdrop-blur-xl sm:p-8">
         <div className="-mx-2 -mt-2 mb-4 flex items-center justify-between">
           <div>
             {onBack ? (
               <Button
-                type="button"
-                variant="ghost"
-                size="icon"
+                aria-label={backLabel ?? t("common.back")}
                 className="size-11 rounded-full"
                 onClick={onBack}
-                aria-label={backLabel ?? t("common.back")}
+                size="icon"
+                type="button"
+                variant="ghost"
               >
                 <ArrowLeft className="size-5" />
               </Button>
@@ -43,8 +43,13 @@ export function AuthCard({
           <div className="flex items-center gap-1">
             <ThemeToggle className="size-11 rounded-full" />
             {showClose ? (
-              <Button asChild variant="ghost" size="icon" className="size-11 rounded-full">
-                <Link to="/" aria-label={t("common.close")}>
+              <Button
+                asChild
+                className="size-11 rounded-full"
+                size="icon"
+                variant="ghost"
+              >
+                <Link aria-label={t("common.close")} to="/">
                   <X className="size-5" />
                 </Link>
               </Button>
@@ -59,20 +64,20 @@ export function AuthCard({
 
 export function AuthLogo() {
   return (
-    <div className="mb-5" aria-hidden="true">
+    <div aria-hidden="true" className="mb-5">
       <img
-        src="/V_vibedevid_black.svg"
         alt=""
-        width={28}
-        height={28}
         className="block h-auto w-7 dark:hidden"
+        height={28}
+        src="/V_vibedevid_black.svg"
+        width={28}
       />
       <img
-        src="/V_vibedevid_white.svg"
         alt=""
-        width={28}
-        height={28}
         className="hidden h-auto w-7 dark:block"
+        height={28}
+        src="/V_vibedevid_white.svg"
+        width={28}
       />
     </div>
   );
@@ -89,12 +94,14 @@ export function AuthHeading({
 }) {
   return (
     <h1
-      id={id}
-      tabIndex={-1}
-      ref={(node) => {
-        if (node && focusOnMount) node.focus();
-      }}
       className="text-2xl leading-8 font-semibold tracking-[-0.035em] outline-none"
+      id={id}
+      ref={(node) => {
+        if (node && focusOnMount) {
+          node.focus();
+        }
+      }}
+      tabIndex={-1}
     >
       {children}
     </h1>
@@ -102,10 +109,17 @@ export function AuthHeading({
 }
 
 export function AuthSubtitle({ children }: { children: ReactNode }) {
-  return <p className="mt-2 text-sm leading-[22px] text-muted-foreground">{children}</p>;
+  return (
+    <p className="text-muted-foreground mt-2 text-sm leading-[22px]">
+      {children}
+    </p>
+  );
 }
 
-export { authInputClassName, authPrimaryButtonClassName } from "@/components/ui/form-classes";
+export {
+  authInputClassName,
+  authPrimaryButtonClassName,
+} from "@/components/ui/form-classes";
 
 /** Primary button while a countdown runs: focusable, `aria-disabled`, visibly waiting. */
 export const authWaitingButtonClassName =

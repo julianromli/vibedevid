@@ -14,9 +14,7 @@ import type { EventFormData } from "@/types/events";
  */
 export const submitEventFn = createServerFn({ method: "POST" })
   .validator((data: EventFormData) => data)
-  .handler(async ({ data }) => {
-    return submitEventAction(data);
-  });
+  .handler(async ({ data }) => submitEventAction(data));
 
 const EventIdInput = z.object({ eventId: z.string().uuid() });
 

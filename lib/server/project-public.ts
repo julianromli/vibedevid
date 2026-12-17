@@ -1,3 +1,4 @@
+import type { SQL } from "drizzle-orm";
 import {
   and,
   count,
@@ -9,62 +10,61 @@ import {
   lt,
   or,
   sql,
-  type SQL,
 } from "drizzle-orm";
 import { getCategories, getCategoryDisplayName } from "@/lib/categories";
 import { getDb } from "@/lib/db";
 import { toProjectDto } from "@/lib/db/mappers";
 import { likes, projects, users, views } from "@/lib/db/schema";
+import type { ProjectPageCursor } from "@/lib/project-page-cursor";
 import {
   decodeProjectCursor,
   encodeProjectCursor,
   PROJECT_PAGE_SIZE,
   trendingScore,
-  type ProjectPageCursor,
 } from "@/lib/project-page-cursor";
 import { getServerSession } from "@/lib/server/auth";
 
 export interface ProjectCardAuthor {
-  name: string;
-  username: string;
-  role: number | null;
   avatar: string;
+  name: string;
+  role: number | null;
+  username: string;
 }
 
 export interface ProjectCard {
+  author: ProjectCardAuthor;
+  category: string;
+  createdAt: string;
+  description?: string;
   id: number | string;
+  image: string | null;
+  likes: number;
   slug: string;
   title: string;
-  description?: string;
-  image: string | null;
-  author: ProjectCardAuthor;
   url?: string;
-  category: string;
-  likes: number;
   views: number;
-  createdAt: string;
 }
 
 export interface ProjectDetail {
-  id: number | string;
-  slug: string;
-  title: string;
-  description: string;
-  fullDescription: string;
-  image: string | null;
-  imageUrls: string[];
   author: ProjectCardAuthor & { bio: string; location: string };
-  url: string | null;
   category: string;
   categoryRaw: string;
-  tagline: string;
-  faviconUrl: string;
-  tags: string[];
-  likes: number;
-  views: number;
-  uniqueViews: number;
-  todayViews: number;
   createdAt: string;
+  description: string;
+  faviconUrl: string;
+  fullDescription: string;
+  id: number | string;
+  image: string | null;
+  imageUrls: string[];
+  likes: number;
+  slug: string;
+  tagline: string;
+  tags: string[];
+  title: string;
+  todayViews: number;
+  uniqueViews: number;
+  url: string | null;
+  views: number;
 }
 
 /**
@@ -78,7 +78,9 @@ export interface ProjectDetail {
  *     "not found" for a genuine absence)
  */
 
-export async function getProjectBySlug(slug: string): Promise<ProjectDetail | null> {
+export async function getProjectBySlug(
+  slug: string
+): Promise<ProjectDetail | null> {
   if (!slug || slug.trim() === "") {
     return null;
   }
@@ -105,20 +107,27 @@ export async function getProjectBySlug(slug: string): Promise<ProjectDetail | nu
 
   const mapped = toProjectDto(row.project);
   const projectPk = mapped.id;
-  const today = new Date().toISOString().split("T")[0];
+  const [today] = new Date().toISOString().split("T");
 
-  const [likesResult, totalViewsResult, uniqueViewsResult, todayViewsResult] = await Promise.all([
-    db.select({ value: count() }).from(likes).where(eq(likes.projectId, projectPk)),
-    db.select({ value: count() }).from(views).where(eq(views.projectId, projectPk)),
-    db
-      .select({ value: countDistinct(views.sessionId) })
-      .from(views)
-      .where(and(eq(views.projectId, projectPk), isNotNull(views.sessionId))),
-    db
-      .select({ value: count() })
-      .from(views)
-      .where(and(eq(views.projectId, projectPk), eq(views.viewDate, today))),
-  ]);
+  const [likesResult, totalViewsResult, uniqueViewsResult, todayViewsResult] =
+    await Promise.all([
+      db
+        .select({ value: count() })
+        .from(likes)
+        .where(eq(likes.projectId, projectPk)),
+      db
+        .select({ value: count() })
+        .from(views)
+        .where(eq(views.projectId, projectPk)),
+      db
+        .select({ value: countDistinct(views.sessionId) })
+        .from(views)
+        .where(and(eq(views.projectId, projectPk), isNotNull(views.sessionId))),
+      db
+        .select({ value: count() })
+        .from(views)
+        .where(and(eq(views.projectId, projectPk), eq(views.viewDate, today))),
+    ]);
 
   const categoryDisplayName = await getCategoryDisplayName(mapped.category);
 
@@ -129,11 +138,7 @@ export async function getProjectBySlug(slug: string): Promise<ProjectDetail | nu
     description: mapped.description ?? "",
     fullDescription: mapped.description ?? "",
     image: getPrimaryProjectImage(mapped),
-    imageUrls: mapped.imageUrls?.length
-      ? mapped.imageUrls
-      : mapped.imageUrl
-        ? [mapped.imageUrl]
-        : [],
+    imageUrls: projectImageUrls(mapped),
     author: {
       name: row.authorDisplayName,
       username: row.authorUsername,
@@ -147,7 +152,7 @@ export async function getProjectBySlug(slug: string): Promise<ProjectDetail | nu
     categoryRaw: mapped.category,
     tagline: mapped.tagline || "",
     faviconUrl: mapped.faviconUrl || "/default-favicon.svg",
-    tags: mapped.tags || [],
+    tags: mapped.tags,
     likes: likesResult[0]?.value || 0,
     views: totalViewsResult[0]?.value || 0,
     uniqueViews: uniqueViewsResult[0]?.value || 0,
@@ -160,8 +165,13 @@ export async function getProjectBySlug(slug: string): Promise<ProjectDetail | nu
  * Screenshot keys for the signed-in owner only. Public detail reads do not
  * include keys, because a key is enough to ask UploadThing to delete the file.
  */
-export async function getOwnedProjectImageKeys(slug: string, userId: string): Promise<string[]> {
-  if (!slug.trim() || !userId) return [];
+export async function getOwnedProjectImageKeys(
+  slug: string,
+  userId: string
+): Promise<string[]> {
+  if (!(slug.trim() && userId)) {
+    return [];
+  }
 
   const db = getDb();
   const [row] = await db
@@ -170,8 +180,20 @@ export async function getOwnedProjectImageKeys(slug: string, userId: string): Pr
     .where(eq(projects.slug, slug.trim()))
     .limit(1);
 
-  if (!row || row.authorId !== userId) return [];
+  if (!row || row.authorId !== userId) {
+    return [];
+  }
   return row.imageKeys ?? [];
+}
+
+function projectImageUrls(project: {
+  imageUrl: string | null;
+  imageUrls: string[] | null;
+}): string[] {
+  if (project.imageUrls?.length) {
+    return project.imageUrls;
+  }
+  return project.imageUrl ? [project.imageUrl] : [];
 }
 
 const getPrimaryProjectImage = (project: {
@@ -193,13 +215,16 @@ const getPrimaryProjectImage = (project: {
  */
 async function getBatchLikeStatus(
   projectIds: number[],
-  userId?: string,
+  userId?: string
 ): Promise<Record<string, { totalLikes: number; isLiked: boolean }>> {
   if (projectIds.length === 0) {
     return {};
   }
 
-  const likesByProject = new Map<string, { totalLikes: number; isLiked: boolean }>();
+  const likesByProject = new Map<
+    string,
+    { totalLikes: number; isLiked: boolean }
+  >();
   for (const projectId of projectIds) {
     likesByProject.set(String(projectId), { totalLikes: 0, isLiked: false });
   }
@@ -211,14 +236,18 @@ async function getBatchLikeStatus(
       .select({
         projectId: likes.projectId,
         totalLikes: count(),
-        isLiked: userId ? sql<boolean>`bool_or(${likes.userId} = ${userId})` : sql<boolean>`false`,
+        isLiked: userId
+          ? sql<boolean>`bool_or(${likes.userId} = ${userId})`
+          : sql<boolean>`false`,
       })
       .from(likes)
       .where(inArray(likes.projectId, projectIds))
       .groupBy(likes.projectId);
 
     for (const row of likeRows) {
-      if (row.projectId == null) continue;
+      if (row.projectId === null) {
+        continue;
+      }
       likesByProject.set(String(row.projectId), {
         totalLikes: Number(row.totalLikes) || 0,
         isLiked: Boolean(row.isLiked),
@@ -257,35 +286,41 @@ function projectOrder(sortBy: "trending" | "top" | "newest") {
 
 function projectCursorCondition(
   sortBy: "trending" | "top" | "newest",
-  cursor: ProjectPageCursor,
+  cursor: ProjectPageCursor
 ): SQL {
   const createdAt = new Date(cursor.createdAt);
   if (sortBy === "top") {
     return or(
       sql`${likeCountSql} < ${cursor.likes}`,
-      and(sql`${likeCountSql} = ${cursor.likes}`, lt(projects.createdAt, createdAt)),
+      and(
+        sql`${likeCountSql} = ${cursor.likes}`,
+        lt(projects.createdAt, createdAt)
+      ),
       and(
         sql`${likeCountSql} = ${cursor.likes}`,
         eq(projects.createdAt, createdAt),
-        lt(projects.id, cursor.id),
-      ),
+        lt(projects.id, cursor.id)
+      )
     ) as SQL;
   }
   if (sortBy === "trending") {
     return or(
       sql`${trendingScoreSql} < ${cursor.score}`,
-      and(sql`${trendingScoreSql} = ${cursor.score}`, lt(projects.id, cursor.id)),
+      and(
+        sql`${trendingScoreSql} = ${cursor.score}`,
+        lt(projects.id, cursor.id)
+      )
     ) as SQL;
   }
   return or(
     lt(projects.createdAt, createdAt),
-    and(eq(projects.createdAt, createdAt), lt(projects.id, cursor.id)),
+    and(eq(projects.createdAt, createdAt), lt(projects.id, cursor.id))
   ) as SQL;
 }
 
 export interface ProjectPage {
-  projects: ProjectCard[];
   nextCursor: string | null;
+  projects: ProjectCard[];
 }
 
 export async function fetchProjectPage(options: {
@@ -306,19 +341,19 @@ export async function fetchProjectPage(options: {
   }
 
   const db = getDb();
-  const category = options.category;
+  const { category } = options;
 
   let categoryCondition: SQL | undefined;
   if (category && category !== "all") {
     const matchedCategory = categories.find(
-      (cat) => cat.name === category || cat.display_name === category,
+      (cat) => cat.name === category || cat.display_name === category
     );
     const candidateValues = Array.from(
       new Set(
         [category, matchedCategory?.name, matchedCategory?.display_name].filter(
-          (value): value is string => Boolean(value),
-        ),
-      ),
+          (value): value is string => Boolean(value)
+        )
+      )
     );
 
     categoryCondition =
@@ -334,9 +369,7 @@ export async function fetchProjectPage(options: {
     categoryCondition,
     authorCondition,
     cursor ? projectCursorCondition(sortBy, cursor) : undefined,
-  ].filter(
-    (filter): filter is SQL => Boolean(filter),
-  );
+  ].filter((filter): filter is SQL => Boolean(filter));
 
   const projectRows = await db
     .select({
@@ -368,7 +401,10 @@ export async function fetchProjectPage(options: {
 
   const session = await getServerSession();
   const projectIds = projectRows.map((row) => row.id);
-  const likesByProjectId = await getBatchLikeStatus(projectIds, session?.user?.id);
+  const likesByProjectId = await getBatchLikeStatus(
+    projectIds,
+    session?.user?.id
+  );
 
   const formattedProjects: ProjectCard[] = projectRows.map((row) => {
     const projectLikesData = likesByProjectId[String(row.id)] ?? {
@@ -376,7 +412,8 @@ export async function fetchProjectPage(options: {
       isLiked: false,
     };
     const categoryDisplayName = categoryMap.get(row.category) || row.category;
-    const createdAt = row.createdAt instanceof Date ? row.createdAt.toISOString() : "";
+    const createdAt =
+      row.createdAt instanceof Date ? row.createdAt.toISOString() : "";
 
     return {
       id: row.id,
@@ -398,7 +435,7 @@ export async function fetchProjectPage(options: {
     };
   });
 
-  const last = formattedProjects[formattedProjects.length - 1];
+  const last = formattedProjects.at(-1);
   const nextCursor =
     formattedProjects.length === limit && last
       ? encodeProjectCursor({
@@ -415,7 +452,7 @@ export async function fetchProjectPage(options: {
 export async function fetchProjectsWithSorting(
   sortBy: "trending" | "top" | "newest" = "newest",
   category?: string,
-  limit: number = PROJECT_PAGE_SIZE,
+  limit: number = PROJECT_PAGE_SIZE
 ): Promise<ProjectCard[]> {
   const page = await fetchProjectPage({ sortBy, category, limit });
   return page.projects;

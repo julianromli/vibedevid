@@ -17,7 +17,9 @@ import postgres from "postgres";
 
 function getConnectionUrl(): string {
   const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
-  if (!url) throw new Error("Set DATABASE_URL_UNPOOLED or DATABASE_URL");
+  if (!url) {
+    throw new Error("Set DATABASE_URL_UNPOOLED or DATABASE_URL");
+  }
   return url;
 }
 
@@ -28,7 +30,9 @@ async function applySchema(dryRun: boolean) {
     .sort();
 
   if (dryRun) {
-    for (const file of files) console.log(`[dry-run] Would apply ${file}`);
+    for (const file of files) {
+      console.log(`[dry-run] Would apply ${file}`);
+    }
     return;
   }
 
@@ -36,6 +40,7 @@ async function applySchema(dryRun: boolean) {
   try {
     for (const file of files) {
       console.log(`Applying ${file}...`);
+      // biome-ignore lint/performance/noAwaitInLoops: SQL files must be applied one at a time in sorted order; later files depend on earlier ones
       await db.unsafe(readFileSync(join(migrationDir, file), "utf-8"));
     }
   } finally {
@@ -45,7 +50,7 @@ async function applySchema(dryRun: boolean) {
 }
 
 async function main() {
-  const command = process.argv[2];
+  const [, , command] = process.argv;
   if (command !== "schema") {
     console.log("Usage: bun run scripts/migrate.ts schema [--dry-run]");
     process.exit(1);

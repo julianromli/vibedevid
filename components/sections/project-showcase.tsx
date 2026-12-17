@@ -18,12 +18,12 @@ import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Button } from "@/components/ui/button";
 import { FilterControls } from "@/components/ui/filter-controls";
 import { HeartButtonDisplay } from "@/components/ui/heart-button-display";
-import { ViewCountDisplay } from "@/components/ui/view-count-display";
 import { ScrollReveal } from "@/components/ui/motion-wrapper";
 import { OptimizedAvatar } from "@/components/ui/optimized-avatar";
 import { UserDisplayName } from "@/components/ui/user-display-name";
+import { ViewCountDisplay } from "@/components/ui/view-count-display";
+import { useClickOutside } from "@/hooks/use-click-outside";
 import { useMediaQuery } from "@/hooks/use-media-query";
-import { useClickOutside } from "@/hooks/useClickOutside";
 import type { Project, SortBy } from "@/types/homepage";
 import { useProjectShowcase } from "./project-showcase/project-showcase-context";
 
@@ -41,10 +41,10 @@ const skeletonKeys = [
 type TrendingDropdownPlacement = "mobile" | "desktop";
 
 interface TrendingDropdownProps {
-  selectedTrending: SortBy;
-  options: Array<{ value: SortBy; label: string }>;
   onChange: (value: SortBy) => void;
+  options: Array<{ value: SortBy; label: string }>;
   placement: TrendingDropdownPlacement;
+  selectedTrending: SortBy;
 }
 
 const TRENDING_PLACEMENT_CLASSES: Record<
@@ -75,86 +75,102 @@ function TrendingDropdown({
   useClickOutside(containerRef, close, isOpen);
 
   const classes = TRENDING_PLACEMENT_CLASSES[placement];
-  const selectedOption = options.find((option) => option.value === selectedTrending);
+  const selectedOption = options.find(
+    (option) => option.value === selectedTrending
+  );
 
   return (
     <div className={classes.container} ref={containerRef}>
       <Button
-        variant="outline"
-        onClick={() => setIsOpen(!isOpen)}
-        className={classes.button}
         aria-expanded={isOpen}
         aria-haspopup="menu"
+        className={classes.button}
+        onClick={() => setIsOpen(!isOpen)}
+        variant="outline"
       >
         {selectedOption?.label ?? options[0]?.label}
-        <ChevronDown className={`h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+        <ChevronDown
+          className={`h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""}`}
+        />
       </Button>
 
-      {isOpen && (
+      {isOpen ? (
         <div className={classes.menu}>
           <div className="p-2">
             {options.map((option) => (
               <button
-                key={option.value}
-                type="button"
-                onClick={() => {
-                  onChange(option.value);
-                  setIsOpen(false);
-                }}
                 className={`hover:bg-muted w-full rounded-md px-3 py-2 text-left text-sm transition-colors ${
                   selectedTrending === option.value
                     ? "bg-muted text-foreground"
                     : "text-muted-foreground"
                 }`}
+                key={option.value}
+                onClick={() => {
+                  onChange(option.value);
+                  setIsOpen(false);
+                }}
+                type="button"
               >
                 {option.label}
               </button>
             ))}
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
 
 interface ProjectCardProps {
-  project: Project;
   index: number;
   prefersReducedMotion: boolean;
+  project: Project;
 }
 
-function ProjectCard({ project, index, prefersReducedMotion }: ProjectCardProps) {
+function ProjectCard({
+  project,
+  index,
+  prefersReducedMotion,
+}: ProjectCardProps) {
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
 
   return (
     <MotionDiv
-      ref={ref}
+      animate={
+        prefersReducedMotion || isInView
+          ? { opacity: 1, y: 0 }
+          : { opacity: 0, y: 30 }
+      }
+      className="[contain-intrinsic-size:0_500px] [content-visibility:auto]"
       initial={prefersReducedMotion ? false : { opacity: 0, y: 30 }}
-      animate={prefersReducedMotion || isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 30 }}
+      ref={ref}
       transition={{
         duration: prefersReducedMotion ? 0 : 0.36,
         delay: prefersReducedMotion ? 0 : Math.min((index % 3) * 0.08, 0.24),
         ease: [0.2, 0, 0, 1],
       }}
       whileHover={prefersReducedMotion ? undefined : { y: -2 }}
-      className="[contain-intrinsic-size:0_500px] [content-visibility:auto]"
     >
       <div className="group my-4 cursor-pointer py-0">
-        <Link to="/project/$slug" params={{ slug: project.slug }} className="block">
+        <Link
+          className="block"
+          params={{ slug: project.slug }}
+          to="/project/$slug"
+        >
           {/* Thumbnail Preview Section */}
-          <div className="bg-background relative mb-4 overflow-hidden rounded-lg border border-border/60 shadow-sm transition-all duration-300 hover:shadow-md motion-reduce:transition-none">
+          <div className="bg-background border-border/60 relative mb-4 overflow-hidden rounded-lg border shadow-sm transition-all duration-300 hover:shadow-md motion-reduce:transition-none">
             <AspectRatio ratio={16 / 9}>
               <Image
-                src={project.image || "/vibedev-guest-avatar.png"}
                 alt={project.title}
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                decoding="async"
                 layout="fullWidth"
                 loading="lazy"
-                decoding="async"
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                 onError={(e) => {
                   e.currentTarget.src = "/vibedev-guest-avatar.png";
                 }}
+                src={project.image || "/vibedev-guest-avatar.png"}
               />
             </AspectRatio>
 
@@ -178,21 +194,21 @@ function ProjectCard({ project, index, prefersReducedMotion }: ProjectCardProps)
         <div className="mt-3 flex items-center justify-between py-0">
           <div className="flex items-center gap-2.5">
             <Link
-              to="/$username"
-              params={{ username: project.author.username }}
               className="relative z-10 flex cursor-pointer items-center gap-2.5 transition-opacity hover:opacity-80"
+              params={{ username: project.author.username }}
+              to="/$username"
             >
               <OptimizedAvatar
-                src={project.author.avatar}
                 alt={project.author.name}
-                size="sm"
                 className="ring-muted ring-2"
                 showSkeleton={false}
+                size="sm"
+                src={project.author.avatar}
               />
               <UserDisplayName
+                className="text-muted-foreground text-sm font-medium"
                 name={project.author.name}
                 role={project.author.role}
-                className="text-muted-foreground text-sm font-medium"
               />
             </Link>
           </div>
@@ -210,17 +226,31 @@ export function ProjectShowcase() {
   const { t } = useTranslation("projectShowcase");
   const { t: tCommon } = useTranslation("common");
   const {
-    state: { projects, loading, loadingMore, hasMore, error, selectedFilter, selectedTrending, filterOptions },
+    state: {
+      projects,
+      loading,
+      loadingMore,
+      hasMore,
+      error,
+      selectedFilter,
+      selectedTrending,
+      filterOptions,
+    },
     actions: { setSelectedFilter, setSelectedTrending, loadMore },
   } = useProjectShowcase();
 
-  const resolvedFilterOptions = [{ value: "all", label: tCommon("all") }, ...filterOptions];
+  const resolvedFilterOptions = [
+    { value: "all", label: tCommon("all") },
+    ...filterOptions,
+  ];
   const trendingOptions: Array<{ value: SortBy; label: string }> = [
     { value: "trending", label: t("trendingOptions.trending") },
     { value: "top", label: t("trendingOptions.top") },
     { value: "newest", label: t("trendingOptions.newest") },
   ];
-  const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const prefersReducedMotion = useMediaQuery(
+    "(prefers-reduced-motion: reduce)"
+  );
 
   return (
     <section className="bg-muted/20 py-14 sm:py-16" id="projects">
@@ -239,7 +269,10 @@ export function ProjectShowcase() {
           {/* Mobile Layout: stacked + balanced widths */}
           <div className="space-y-4 md:hidden">
             <div className="flex justify-center">
-              <Button asChild className="bg-primary hover:bg-primary/90 w-full max-w-sm">
+              <Button
+                asChild
+                className="bg-primary hover:bg-primary/90 w-full max-w-sm"
+              >
                 <Link to="/project/submit">
                   <Plus className="mr-2 h-4 w-4" />
                   {t("submitButton")}
@@ -256,10 +289,10 @@ export function ProjectShowcase() {
               />
 
               <TrendingDropdown
-                selectedTrending={selectedTrending}
-                options={trendingOptions}
                 onChange={setSelectedTrending}
+                options={trendingOptions}
                 placement="mobile"
+                selectedTrending={selectedTrending}
               />
             </div>
           </div>
@@ -284,22 +317,22 @@ export function ProjectShowcase() {
             </div>
 
             <TrendingDropdown
-              selectedTrending={selectedTrending}
-              options={trendingOptions}
               onChange={setSelectedTrending}
+              options={trendingOptions}
               placement="desktop"
+              selectedTrending={selectedTrending}
             />
           </div>
         </div>
 
         {error ? (
-          <p role="alert" className="mb-6 text-center text-destructive">
+          <p className="text-destructive mb-6 text-center" role="alert">
             {error}
           </p>
         ) : null}
 
         {!loading && projects.length === 0 && !error ? (
-          <p className="py-12 text-center text-muted-foreground text-lg">
+          <p className="text-muted-foreground py-12 text-center text-lg">
             {selectedFilter === "all"
               ? "No projects yet. Be the first to share one."
               : "No projects in this category."}
@@ -310,40 +343,43 @@ export function ProjectShowcase() {
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {loading
             ? skeletonKeys.map((skeletonKey) => (
-                <div key={skeletonKey} className="group my-4 cursor-pointer py-0">
+                <div
+                  className="group my-4 cursor-pointer py-0"
+                  key={skeletonKey}
+                >
                   <div className="bg-muted relative mb-4 animate-pulse overflow-hidden rounded-lg">
-                    <div className="bg-muted h-64 w-full"></div>
+                    <div className="bg-muted h-64 w-full" />
                   </div>
                   <div className="space-y-3">
-                    <div className="bg-muted h-6 animate-pulse rounded"></div>
+                    <div className="bg-muted h-6 animate-pulse rounded" />
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2.5">
-                        <div className="bg-muted h-8 w-8 animate-pulse rounded-full"></div>
-                        <div className="bg-muted h-4 w-24 animate-pulse rounded"></div>
+                        <div className="bg-muted h-8 w-8 animate-pulse rounded-full" />
+                        <div className="bg-muted h-4 w-24 animate-pulse rounded" />
                       </div>
-                      <div className="bg-muted h-8 w-16 animate-pulse rounded"></div>
+                      <div className="bg-muted h-8 w-16 animate-pulse rounded" />
                     </div>
                   </div>
                 </div>
               ))
             : projects.map((project, index) => (
-                  <ProjectCard
-                    key={project.id}
-                    project={project}
-                    index={index}
-                    prefersReducedMotion={prefersReducedMotion}
-                  />
-                ))}
+                <ProjectCard
+                  index={index}
+                  key={project.id}
+                  prefersReducedMotion={prefersReducedMotion}
+                  project={project}
+                />
+              ))}
         </div>
 
         {/* Load More button */}
         {!loading && hasMore && (
           <div className="mt-8 text-center">
             <Button
-              variant="outline"
-              onClick={loadMore}
-              disabled={loadingMore}
               className="px-8 py-2"
+              disabled={loadingMore}
+              onClick={loadMore}
+              variant="outline"
             >
               {t("loadMoreButton")}
             </Button>

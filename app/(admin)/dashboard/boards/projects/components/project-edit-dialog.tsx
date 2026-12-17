@@ -16,17 +16,43 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { adminUpdateProjectFn } from "@/lib/actions/admin/projects.functions";
 import type { AdminProject } from "@/lib/actions/admin/projects";
-import { isValidProjectWebsiteUrl, normalizeProjectWebsiteUrl } from "@/lib/project-url";
+import { adminUpdateProjectFn } from "@/lib/actions/admin/projects.functions";
+import {
+  isValidProjectWebsiteUrl,
+  normalizeProjectWebsiteUrl,
+} from "@/lib/project-url";
 
 interface ProjectEditDialogProps {
-  project: AdminProject;
-  open: boolean;
   onOpenChange: (open: boolean) => void;
+  open: boolean;
+  project: AdminProject;
 }
 
-export function ProjectEditDialog({ project, open, onOpenChange }: ProjectEditDialogProps) {
+function WebsiteUrlHint({ value }: { value: string }) {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return "Optional. You can paste a full URL or just type google.com and we’ll save it as https://google.com.";
+  }
+  const normalized = normalizeProjectWebsiteUrl(value);
+  if (normalized && normalized !== trimmed) {
+    return `Will be saved as ${normalized}`;
+  }
+  if (isValidProjectWebsiteUrl(value)) {
+    return "Looking good! ✨";
+  }
+  return (
+    <span className="text-destructive">
+      Enter a valid website URL or leave it empty
+    </span>
+  );
+}
+
+export function ProjectEditDialog({
+  project,
+  open,
+  onOpenChange,
+}: ProjectEditDialogProps) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -54,7 +80,7 @@ export function ProjectEditDialog({ project, open, onOpenChange }: ProjectEditDi
       } else {
         toast.error(result.error || "Failed to update project");
       }
-    } catch (error) {
+    } catch {
       toast.error("An error occurred");
     } finally {
       setIsLoading(false);
@@ -62,8 +88,8 @@ export function ProjectEditDialog({ project, open, onOpenChange }: ProjectEditDi
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+    <Dialog onOpenChange={onOpenChange} open={open}>
+      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Edit Project</DialogTitle>
           <DialogDescription>
@@ -71,14 +97,16 @@ export function ProjectEditDialog({ project, open, onOpenChange }: ProjectEditDi
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4 py-4">
+        <form className="space-y-4 py-4" onSubmit={handleSubmit}>
           <div className="space-y-2">
             <Label htmlFor="title">Title</Label>
             <Input
               id="title"
-              value={formData.title}
-              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, title: e.target.value })
+              }
               required
+              value={formData.title}
             />
           </div>
 
@@ -86,9 +114,11 @@ export function ProjectEditDialog({ project, open, onOpenChange }: ProjectEditDi
             <Label htmlFor="tagline">Tagline</Label>
             <Input
               id="tagline"
-              value={formData.tagline}
-              onChange={(e) => setFormData({ ...formData, tagline: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, tagline: e.target.value })
+              }
               placeholder="Short project tagline"
+              value={formData.tagline}
             />
           </div>
 
@@ -96,38 +126,31 @@ export function ProjectEditDialog({ project, open, onOpenChange }: ProjectEditDi
             <Label htmlFor="description">Description</Label>
             <Textarea
               id="description"
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, description: e.target.value })
+              }
               rows={4}
+              value={formData.description}
             />
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="website_url">Website URL</Label>
             <Input
-              id="website_url"
-              type="text"
-              inputMode="url"
               autoCapitalize="none"
               autoCorrect="off"
-              spellCheck={false}
-              value={formData.website_url}
-              onChange={(e) => setFormData({ ...formData, website_url: e.target.value })}
+              id="website_url"
+              inputMode="url"
+              onChange={(e) =>
+                setFormData({ ...formData, website_url: e.target.value })
+              }
               placeholder="your-project.com"
+              spellCheck={false}
+              type="text"
+              value={formData.website_url}
             />
-            <p className="text-xs text-muted-foreground mt-1">
-              {!formData.website_url.trim() ? (
-                "Optional. You can paste a full URL or just type google.com and we’ll save it as https://google.com."
-              ) : normalizeProjectWebsiteUrl(formData.website_url) &&
-                normalizeProjectWebsiteUrl(formData.website_url) !== formData.website_url.trim() ? (
-                `Will be saved as ${normalizeProjectWebsiteUrl(formData.website_url)}`
-              ) : isValidProjectWebsiteUrl(formData.website_url) ? (
-                "Looking good! ✨"
-              ) : (
-                <span className="text-destructive">
-                  Enter a valid website URL or leave it empty
-                </span>
-              )}
+            <p className="text-muted-foreground mt-1 text-xs">
+              <WebsiteUrlHint value={formData.website_url} />
             </p>
           </div>
 
@@ -135,37 +158,41 @@ export function ProjectEditDialog({ project, open, onOpenChange }: ProjectEditDi
             <Label htmlFor="image_url">Image URL</Label>
             <Input
               id="image_url"
+              onChange={(e) =>
+                setFormData({ ...formData, image_url: e.target.value })
+              }
+              placeholder="https://example.com/image.jpg"
               type="url"
               value={formData.image_url}
-              onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
-              placeholder="https://example.com/image.jpg"
             />
           </div>
 
           <div className="flex items-center justify-between rounded-lg border p-4">
             <div className="space-y-0.5">
               <Label htmlFor="featured">Featured Project</Label>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-muted-foreground text-sm">
                 Featured projects appear prominently on the homepage
               </p>
             </div>
             <Switch
-              id="featured"
               checked={formData.featured}
-              onCheckedChange={(checked) => setFormData({ ...formData, featured: checked })}
+              id="featured"
+              onCheckedChange={(checked) =>
+                setFormData({ ...formData, featured: checked })
+              }
             />
           </div>
 
           <DialogFooter>
             <Button
+              disabled={isLoading}
+              onClick={() => onOpenChange(false)}
               type="button"
               variant="outline"
-              onClick={() => onOpenChange(false)}
-              disabled={isLoading}
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isLoading}>
+            <Button disabled={isLoading} type="submit">
               {isLoading ? "Saving..." : "Save Changes"}
             </Button>
           </DialogFooter>

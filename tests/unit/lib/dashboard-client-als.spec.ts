@@ -13,12 +13,15 @@ const RED_SPECS = [
   "async_hooks",
 ];
 
-const IMPORT_RE = /(?:^|\n)\s*(?:import|export)\s+(type\s+)?([\s\S]*?)\s+from\s+['"]([^'"]+)['"]/g;
+const IMPORT_RE =
+  /(?:^|\n)\s*(?:import|export)\s+(?<typeKeyword>type\s+)?(?<clause>[\s\S]*?)\s+from\s+['"](?<spec>[^'"]+)['"]/gu;
 
 function isServerFnBoundary(file: string): boolean {
   return (
     file.endsWith(".functions.ts") ||
-    file.endsWith(`${join("app", "(admin)", "dashboard", "dashboard-data.ts")}`) ||
+    file.endsWith(
+      `${join("app", "(admin)", "dashboard", "dashboard-data.ts")}`
+    ) ||
     file.endsWith(`${join("lib", "auth", "admin-gate.ts")}`)
   );
 }
@@ -51,11 +54,20 @@ function resolveLocal(fromFile: string, spec: string): string | null {
   return null;
 }
 
-function isTypeOnlyImport(typeKeyword: string | undefined, clause: string): boolean {
-  if (typeKeyword) return true;
+function isTypeOnlyImport(
+  typeKeyword: string | undefined,
+  clause: string
+): boolean {
+  if (typeKeyword) {
+    return true;
+  }
   const trimmed = clause.trim();
-  if (trimmed.startsWith("type ")) return true;
-  if (!trimmed.startsWith("{")) return false;
+  if (trimmed.startsWith("type ")) {
+    return true;
+  }
+  if (!trimmed.startsWith("{")) {
+    return false;
+  }
   const inner = trimmed.slice(1, trimmed.lastIndexOf("}"));
   const parts = inner
     .split(",")
@@ -68,8 +80,11 @@ function collectSpecs(file: string): string[] {
   const source = readFileSync(file, "utf8");
   const specs: string[] = [];
   for (const match of source.matchAll(IMPORT_RE)) {
-    if (isTypeOnlyImport(match[1], match[2])) continue;
-    specs.push(match[3]);
+    const { typeKeyword, clause, spec } = match.groups ?? {};
+    if (isTypeOnlyImport(typeKeyword, clause)) {
+      continue;
+    }
+    specs.push(spec);
   }
   return specs;
 }
@@ -78,13 +93,17 @@ function rel(file: string): string {
   return file.startsWith(ROOT) ? file.slice(ROOT.length + 1) : file;
 }
 
-function findAlsLeak(entry = ENTRY): { spec: string; file: string; chain: string } | null {
+function findAlsLeak(
+  entry = ENTRY
+): { spec: string; file: string; chain: string } | null {
   const queue = [entry];
   const parent = new Map<string, string | null>([[entry, null]]);
 
   while (queue.length > 0) {
     const file = queue.shift();
-    if (!file || isServerFnBoundary(file)) continue;
+    if (!file || isServerFnBoundary(file)) {
+      continue;
+    }
     const ext = extname(file);
     if (ext !== ".ts" && ext !== ".tsx" && ext !== ".js" && ext !== ".mjs") {
       continue;
@@ -101,7 +120,9 @@ function findAlsLeak(entry = ENTRY): { spec: string; file: string; chain: string
         return { spec, file, chain: chain.reverse().join(" -> ") };
       }
       const resolved = resolveLocal(file, spec);
-      if (!resolved || parent.has(resolved)) continue;
+      if (!resolved || parent.has(resolved)) {
+        continue;
+      }
       parent.set(resolved, file);
       queue.push(resolved);
     }
@@ -113,6 +134,9 @@ function findAlsLeak(entry = ENTRY): { spec: string; file: string; chain: string
 describe("admin dashboard client import graph", () => {
   it("does not reach AsyncLocalStorage modules from the dashboard route", () => {
     const leak = findAlsLeak();
-    expect(leak, leak ? `client bundle leak: ${leak.chain}` : undefined).toBeNull();
+    expect(
+      leak,
+      leak ? `client bundle leak: ${leak.chain}` : undefined
+    ).toBeNull();
   });
 });

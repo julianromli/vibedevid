@@ -1,4 +1,9 @@
-import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import {
+  createRootRoute,
+  HeadContent,
+  Outlet,
+  Scripts,
+} from "@tanstack/react-router";
 import { I18nextProvider, useTranslation } from "react-i18next";
 import { AgentationProvider } from "@/components/agentation-provider";
 import { ClientThemeProvider } from "@/components/client-theme-provider";
@@ -35,25 +40,23 @@ export const Route = createRootRoute({
     console.error("Route error:", error);
   },
   errorComponent: DefaultRouteError,
-  head: () => {
-    return {
-      meta: [
-        { charSet: "utf-8" },
-        { name: "viewport", content: "width=device-width, initial-scale=1" },
-        { title: "VibeDev ID" },
-        { name: "description", content: "Komunitas vibe coding Indonesia." },
-        { property: "og:site_name", content: "VibeDev ID" },
-        { property: "og:locale", content: "id_ID" },
-        { name: "twitter:card", content: "summary_large_image" },
-        { name: "twitter:site", content: "@vibedevid" },
-        { name: "twitter:creator", content: "@vibedevid" },
-      ],
-      links: [
-        { rel: "stylesheet", href: appCss },
-        { rel: "icon", type: "image/svg+xml", href: "/default-favicon.svg" },
-      ],
-    };
-  },
+  head: () => ({
+    meta: [
+      { charSet: "utf-8" },
+      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { title: "VibeDev ID" },
+      { name: "description", content: "Komunitas vibe coding Indonesia." },
+      { property: "og:site_name", content: "VibeDev ID" },
+      { property: "og:locale", content: "id_ID" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:site", content: "@vibedevid" },
+      { name: "twitter:creator", content: "@vibedevid" },
+    ],
+    links: [
+      { rel: "stylesheet", href: appCss },
+      { rel: "icon", type: "image/svg+xml", href: "/default-favicon.svg" },
+    ],
+  }),
   notFoundComponent: NotFoundError,
   component: RootLayout,
 });
@@ -65,7 +68,11 @@ function RootLayout() {
   const siteUrl = getSiteUrl();
 
   return (
-    <html lang={locale} suppressHydrationWarning className="font-sans antialiased">
+    <html
+      className="font-sans antialiased"
+      lang={locale}
+      suppressHydrationWarning
+    >
       <head>
         <script
           // biome-ignore lint/security/noDangerouslySetInnerHtml: theme class must be set before first paint.
@@ -76,17 +83,24 @@ function RootLayout() {
           dangerouslySetInnerHTML={{ __html: ssrLocaleScript(locale) }}
         />
         <HeadContent />
-        {import.meta.env.DEV && (
-          <script src="//unpkg.com/react-grab/dist/index.global.js" crossOrigin="anonymous" />
-        )}
-        <link rel="dns-prefetch" href="//cdn.jsdelivr.net" />
-        <link rel="dns-prefetch" href="//utfs.io" />
+        {import.meta.env.DEV ? (
+          // biome-ignore lint/performance/noSyncScripts: dev-only react-grab overlay must load before the app hydrates; never shipped to production.
+          <script
+            crossOrigin="anonymous"
+            src="//unpkg.com/react-grab/dist/index.global.js"
+          />
+        ) : null}
+        <link href="//cdn.jsdelivr.net" rel="dns-prefetch" />
+        <link href="//utfs.io" rel="dns-prefetch" />
         <script type="application/ld+json">
           {JSON.stringify({
             "@context": "https://schema.org",
             "@type": "Organization",
             name: "VibeDev ID",
-            alternateName: ["Komunitas Vibe Coding Indonesia", "VibeDev Indonesia"],
+            alternateName: [
+              "Komunitas Vibe Coding Indonesia",
+              "VibeDev Indonesia",
+            ],
             url: siteUrl,
             logo: `${siteUrl}/vibedevid_final_black.svg`,
             description:
@@ -111,8 +125,8 @@ function RootLayout() {
       </head>
       <body suppressHydrationWarning>
         <a
-          href="#main-content"
           className="bg-background text-foreground focus:ring-ring sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[100] focus:rounded-md focus:px-4 focus:py-2 focus:ring-2"
+          href="#main-content"
         >
           {t("skipToMainContent")}
         </a>

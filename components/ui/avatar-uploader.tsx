@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import Cropper, { type Area, type Point } from "react-easy-crop";
+import type { Area, Point } from "react-easy-crop";
+import Cropper from "react-easy-crop";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -15,11 +16,11 @@ import {
 } from "@/components/ui/modal";
 
 interface Props {
-  children: React.ReactNode;
-  onUpload: (file: File) => Promise<{ success: boolean }>;
-  aspect?: number; // default 1 (square)
-  maxSizeMB?: number; // default 20
   acceptedTypes?: string[]; // default jpg, jpeg, png, webp
+  aspect?: number; // default 1 (square)
+  children: React.ReactNode;
+  maxSizeMB?: number; // default 20
+  onUpload: (file: File) => Promise<{ success: boolean }>;
 }
 
 export function AvatarUploader({
@@ -37,50 +38,59 @@ export function AvatarUploader({
     url: "",
     file: null,
   });
-  const [croppedAreaPixels, setCroppedAreaPixels] = React.useState<Area | null>(null);
+  const [croppedAreaPixels, setCroppedAreaPixels] = React.useState<Area | null>(
+    null
+  );
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file) {
+      return;
+    }
 
-    const img_ext = file.name.substring(file.name.lastIndexOf(".") + 1);
+    const img_ext = file.name.slice(file.name.lastIndexOf(".") + 1);
     const validExt = acceptedTypes.includes(img_ext);
 
-    if (!validExt) {
-      throw new Error("Selected file is not a supported image type");
-    } else {
-      if (parseFloat(String(file.size)) / (1024 * 1024) >= maxSizeMB) {
+    if (validExt) {
+      if (Number.parseFloat(String(file.size)) / (1024 * 1024) >= maxSizeMB) {
         throw new Error("Selected image is too large");
-      } else {
-        setPhoto({ url: URL.createObjectURL(file), file });
       }
+      setPhoto({ url: URL.createObjectURL(file), file });
+    } else {
+      throw new Error("Selected file is not a supported image type");
     }
   };
 
-  const handleCropComplete = (_: Area, croppedAreaPixels: Area) => {
-    setCroppedAreaPixels(croppedAreaPixels);
+  const handleCropComplete = (_: Area, areaPixels: Area) => {
+    setCroppedAreaPixels(areaPixels);
   };
 
   const [open, onOpenChange] = React.useState<boolean>(false);
 
   const handleUpdate = async () => {
-    if (photo?.file && croppedAreaPixels) {
+    if (photo.file && croppedAreaPixels) {
       setIsPending(true);
       try {
-        const croppedImg = await getCroppedImg(photo?.url, croppedAreaPixels);
-        if (!croppedImg || !croppedImg.file) {
+        const croppedImg = await getCroppedImg(photo.url, croppedAreaPixels);
+        if (!croppedImg?.file) {
           throw new Error("Failed to crop image");
         }
 
-        const file = new File([croppedImg.file], photo.file?.name ?? "cropped.jpeg", {
-          type: photo.file?.type ?? "image/jpeg",
-        });
+        const file = new File(
+          [croppedImg.file],
+          photo.file?.name ?? "cropped.jpeg",
+          {
+            type: photo.file?.type ?? "image/jpeg",
+          }
+        );
 
         await onUpload(file);
         setPhoto({ url: "", file: null });
         onOpenChange(false);
       } catch (error) {
-        throw error instanceof Error ? error : new Error("Failed to update image");
+        throw error instanceof Error
+          ? error
+          : new Error("Failed to update image");
       } finally {
         setIsPending(false);
       }
@@ -90,43 +100,59 @@ export function AvatarUploader({
   };
 
   return (
-    <Modal open={open} onOpenChange={onOpenChange} drawerDismissible={!photo?.file}>
+    <Modal
+      drawerDismissible={!photo.file}
+      onOpenChange={onOpenChange}
+      open={open}
+    >
       <ModalTrigger asChild>{children}</ModalTrigger>
       <ModalContent className="h-max md:max-w-md">
         <ModalHeader>
           <ModalTitle>Upload Image</ModalTitle>
         </ModalHeader>
         <ModalBody className="space-y-2">
-          <Input disabled={isPending} onChange={handleFileChange} type="file" accept="image/*" />
-          {photo?.file && (
+          <Input
+            accept="image/*"
+            disabled={isPending}
+            onChange={handleFileChange}
+            type="file"
+          />
+          {photo.file ? (
             <div className="bg-accent relative aspect-square w-full overflow-hidden rounded-lg">
               <Cropper
-                image={photo.url}
-                crop={crop}
-                zoom={zoom}
                 aspect={aspect}
-                onCropChange={setCrop}
-                onZoomChange={setZoom}
-                onCropComplete={handleCropComplete}
                 classes={{
-                  containerClassName: isPending ? "opacity-80 pointer-events-none" : "",
+                  containerClassName: isPending
+                    ? "opacity-80 pointer-events-none"
+                    : "",
                 }}
+                crop={crop}
+                image={photo.url}
+                onCropChange={setCrop}
+                onCropComplete={handleCropComplete}
+                onZoomChange={setZoom}
+                zoom={zoom}
               />
             </div>
-          )}
+          ) : null}
         </ModalBody>
 
         <ModalFooter className="grid w-full grid-cols-2">
           <Button
             className="w-full"
-            variant="outline"
             disabled={isPending}
             onClick={() => onOpenChange(false)}
+            variant="outline"
           >
             Cancel
           </Button>
 
-          <Button className="w-full" type="button" onClick={handleUpdate} disabled={isPending}>
+          <Button
+            className="w-full"
+            disabled={isPending}
+            onClick={handleUpdate}
+            type="button"
+          >
             {isPending ? "Uploading..." : "Update"}
           </Button>
         </ModalFooter>
@@ -154,26 +180,28 @@ function getRadianAngle(degreeValue: number): number {
 function rotateSize(
   width: number,
   height: number,
-  rotation: number,
+  rotation: number
 ): { width: number; height: number } {
   const rotRad = getRadianAngle(rotation);
 
   return {
-    width: Math.abs(Math.cos(rotRad) * width) + Math.abs(Math.sin(rotRad) * height),
-    height: Math.abs(Math.sin(rotRad) * width) + Math.abs(Math.cos(rotRad) * height),
+    width:
+      Math.abs(Math.cos(rotRad) * width) + Math.abs(Math.sin(rotRad) * height),
+    height:
+      Math.abs(Math.sin(rotRad) * width) + Math.abs(Math.cos(rotRad) * height),
   };
 }
 
-type Flip = {
+interface Flip {
   horizontal: boolean;
   vertical: boolean;
-};
+}
 
 async function getCroppedImg(
   imageSrc: string,
   pixelCrop: Area,
   rotation = 0,
-  flip: Flip = { horizontal: false, vertical: false },
+  flip: Flip = { horizontal: false, vertical: false }
 ): Promise<{ url: string; file: Blob | null } | null> {
   const image = await createImage(imageSrc);
   const canvas = document.createElement("canvas");
@@ -186,7 +214,11 @@ async function getCroppedImg(
   const rotRad = getRadianAngle(rotation);
 
   // calculate bounding box of the rotated image
-  const { width: bBoxWidth, height: bBoxHeight } = rotateSize(image.width, image.height, rotation);
+  const { width: bBoxWidth, height: bBoxHeight } = rotateSize(
+    image.width,
+    image.height,
+    rotation
+  );
 
   // set canvas size to match the bounding box
   canvas.width = bBoxWidth;
@@ -202,7 +234,12 @@ async function getCroppedImg(
   ctx.drawImage(image, 0, 0);
 
   // extract cropped image
-  const data = ctx.getImageData(pixelCrop.x, pixelCrop.y, pixelCrop.width, pixelCrop.height);
+  const data = ctx.getImageData(
+    pixelCrop.x,
+    pixelCrop.y,
+    pixelCrop.width,
+    pixelCrop.height
+  );
 
   // set canvas width to final desired crop size - this clears context
   canvas.width = pixelCrop.width;

@@ -60,7 +60,7 @@ _Indonesia's premier community for developers, vibe coders, and AI enthusiasts. 
 - **Charts**: Recharts
 - **Dates**: date-fns
 - **Testing**: Playwright (E2E) + Vitest (unit)
-- **Code Quality**: Biome (linter + formatter)
+- **Code Quality**: [Ultracite](https://docs.ultracite.ai) on Biome (lint + format), config in `biome.jsonc`
 - **Hosting**: Cloudflare Workers (Nitro `cloudflare_module` preset)
 - **Toast**: Sonner
 
@@ -202,13 +202,12 @@ bun run backfill:images
 # Start the production server
 bun run start
 
-# Type checking (required for type safety)
-bunx tsc --noEmit
+# Type checking
+bun run typecheck   # tsc --noEmit
 
-# Linting & Formatting (Biome)
-bun run lint        # changed files only
-bun run lint:all    # full repo
-bun run format
+# Linting & formatting (Ultracite + Biome)
+bun run lint        # ultracite check (full repo, same as CI)
+bun run lint:fix    # ultracite fix (safe fixes + formatting); alias: bun run format
 
 # Unit tests (Vitest)
 bun run test
@@ -468,7 +467,7 @@ Project list indexes: `scripts/migrations/08_project_list_indexes.sql` (`created
 ├── DESIGN.md               # Design system (tokens, themes, components)
 ├── docs/                   # Documentation (security, database, deployment)
 ├── plans/                  # Self-contained React improvement plans (improve-react)
-├── biome.json              # Biome configuration
+├── biome.jsonc             # Ultracite (Biome) lint + format config
 ├── vite.config.ts          # Vite + TanStack Start + Nitro configuration
 └── tsconfig.json           # TypeScript configuration
 ```
@@ -708,17 +707,20 @@ Kami welcome kontribusi dari semua developer! 🎉
 
 - Follow TypeScript strict mode
 - Use Tailwind CSS for styling
-- Biome will auto-format on commit
+- The pre-commit hook (`vp staged`) runs `ultracite fix` on staged files; the commit fails while lint errors remain
+- CI runs `bun run lint`, `bun run typecheck`, and `bun run test`
 - Write descriptive commit messages (Conventional Commits)
 - Test your changes on both desktop and mobile
 - Maintain the informal but professional Indonesian tone in UI copy
 
 ### Code Style
 
-- 2-space indentation, no semicolons, single quotes
-- Biome enforces unified linting + formatting
+- Ultracite's Biome presets (`core`, `react`, `tanstack`, `drizzle`, `vitest`, `playwright`): 2-space indentation, 80 columns, double quotes, semicolons, ES5 trailing commas
+- Imports, JSX attributes, interface members, and Tailwind classes are sorted automatically
+- Every rule is an error. A rule is turned off only in `biome.jsonc` with a comment (today: `noJsxPropsBind`). A single site is suppressed only when the code is intentional, with `// biome-ignore lint/<group>/<rule>: <reason>`
+- `public/`, `components/brainless/` (vendored), and `.pawbytes/` are excluded
 - `@/` prefix untuk absolute imports
-- Group imports: React → Third-party → Internal
+- `git config blame.ignoreRevsFile .git-blame-ignore-revs` hides the one-time reformat from `git blame`
 
 ### Security
 

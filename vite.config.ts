@@ -5,18 +5,9 @@ import { nitro } from "nitro/vite";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
+  // Pre-commit (vp staged): lint and format staged files with Ultracite (Biome).
   staged: {
-    "*": "vp check --fix",
-  },
-  fmt: {
-    options: {
-      ignorePath: ".oxfmtignore",
-    },
-  },
-  lint: {
-    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
-    rules: { "vite-plus/prefer-vite-plus-imports": "error" },
-    options: { typeAware: true, typeCheck: true },
+    "*": "ultracite fix",
   },
   server: {
     port: 3000,
@@ -52,8 +43,12 @@ export default defineConfig({
       // non-overlapping directory rules here — an extension rule like `/*.avif`
       // would also match `/optimized/...avif` and corrupt its cache-control header.
       routeRules: {
-        "/optimized/**": { headers: { "cache-control": "public, max-age=31536000, immutable" } },
-        "/fonts/**": { headers: { "cache-control": "public, max-age=31536000, immutable" } },
+        "/optimized/**": {
+          headers: { "cache-control": "public, max-age=31536000, immutable" },
+        },
+        "/fonts/**": {
+          headers: { "cache-control": "public, max-age=31536000, immutable" },
+        },
       },
     }),
   ],

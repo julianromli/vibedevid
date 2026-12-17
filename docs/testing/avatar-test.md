@@ -37,6 +37,7 @@ bun dev
 - Masih di edit profile dialog
 - Upload foto avatar yang berbeda
 - **Perhatikan console logs**:
+
   ```
   [v0] Starting avatar upload for file: new-avatar.jpg
   [v0] Scheduling deletion of old avatar: [OLD_URL]
@@ -49,10 +50,12 @@ bun dev
 
 - Tunggu 10 detik
 - Check console untuk message:
+
   ```
   [Avatar Utils] ✅ Old avatar deleted successfully: [FILE_PATH]
   ```
 - Atau jika gagal:
+
   ```
   [Avatar Utils] ❌ Failed to delete old avatar: [FILE_PATH]
   ```

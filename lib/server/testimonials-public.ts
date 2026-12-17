@@ -4,14 +4,16 @@ import { testimonials } from "@/lib/db/schema";
 import {
   getCachedJson,
   invalidateCached,
-  setCachedJson,
   SHORT_TTL_CACHE_KEYS,
+  setCachedJson,
 } from "@/lib/server/short-ttl-cache";
 import type { Testimonial } from "@/types/homepage";
 
 export async function getApprovedTestimonials(): Promise<Testimonial[]> {
   try {
-    const cached = await getCachedJson<Testimonial[]>(SHORT_TTL_CACHE_KEYS.testimonials);
+    const cached = await getCachedJson<Testimonial[]>(
+      SHORT_TTL_CACHE_KEYS.testimonials
+    );
     if (cached) {
       return cached;
     }
@@ -42,7 +44,7 @@ export async function getApprovedTestimonials(): Promise<Testimonial[]> {
   } catch (error) {
     console.error(
       "[getApprovedTestimonials] failed:",
-      error instanceof Error ? error.message : String(error),
+      error instanceof Error ? error.message : String(error)
     );
     return [];
   }

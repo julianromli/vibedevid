@@ -117,7 +117,7 @@ helper; events and project specs updated; new spec covers exhaustion.
 ## Phase 4 — Submission module: schema the typed input, drop the wire layer
 
 **Files:** `lib/project-submission.ts`, `lib/actions/projects.ts`,
-`components/ui/submit-project-form.tsx`, `components/project/ProjectEditClient.tsx`,
+`components/ui/submit-project-form.tsx`, `components/project/project-edit-client.tsx`,
 `lib/project-url.ts`, `tests/unit/lib/project-submission.spec.ts`.
 
 **Changes**
@@ -170,7 +170,7 @@ exactly one union member + one case.
 
 ## Phase 6 — Hardening / hygiene follow-ups
 
-**Files:** `lib/actions/projects.ts`, `components/project/ProjectEditClient.tsx`,
+**Files:** `lib/actions/projects.ts`, `components/project/project-edit-client.tsx`,
 `components/ui/submit-project-form.tsx`, `lib/project-submission.ts`.
 
 **Changes**
@@ -222,9 +222,9 @@ regressions.
   - 404 contract: missing `/project|/blog|/event/:slug` → 404 (not error envelopes).
   - `/project/submit`, `/dashboard` → 307 to `/user/auth` (auth gate intact).
 - [ ] Auth-requiring smoke: project submit + edit, admin dashboard boards, event
-  submit (incl. seeded slug-collision retry). Blocked: no seeded/demo auth
-  credentials in repo or `.env.local`; requires creating a real account on the
-  dev DB. _Left for the user (sign-up exists via Better Auth email flow)._
+      submit (incl. seeded slug-collision retry). Blocked: no seeded/demo auth
+      credentials in repo or `.env.local`; requires creating a real account on the
+      dev DB. _Left for the user (sign-up exists via Better Auth email flow)._
 
 ## Implemented deltas vs plan
 

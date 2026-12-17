@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import { useTheme } from "next-themes";
+import { useEffect, useRef } from "react";
 import { createDigitalWaves } from "@/lib/digital-waves";
 import { cn } from "@/lib/utils";
 
@@ -16,9 +16,13 @@ export function DigitalWater({ className }: DigitalWaterProps) {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || resolvedTheme !== "dark") return;
+    if (!canvas || resolvedTheme !== "dark") {
+      return;
+    }
 
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
     let waves: ReturnType<typeof createDigitalWaves> | undefined;
     let disposed = false;
     let visible = true;
@@ -26,9 +30,14 @@ export function DigitalWater({ className }: DigitalWaterProps) {
     // Skip the shader passes while the hero is scrolled out of view.
     const visibility = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      if (!waves || reducedMotion) return;
-      if (visible) waves.play();
-      else waves.pause();
+      if (!waves || reducedMotion) {
+        return;
+      }
+      if (visible) {
+        waves.play();
+      } else {
+        waves.pause();
+      }
     });
     visibility.observe(canvas);
 
@@ -36,7 +45,9 @@ export function DigitalWater({ className }: DigitalWaterProps) {
       .load('12.5px "Digital Mono"')
       .catch(() => undefined)
       .then(() => {
-        if (disposed) return;
+        if (disposed) {
+          return;
+        }
         try {
           waves = createDigitalWaves(canvas, {
             paused: reducedMotion || !visible,
@@ -54,5 +65,10 @@ export function DigitalWater({ className }: DigitalWaterProps) {
     };
   }, [resolvedTheme]);
 
-  return <canvas ref={canvasRef} className={cn("hidden h-full w-full dark:block", className)} />;
+  return (
+    <canvas
+      className={cn("hidden h-full w-full dark:block", className)}
+      ref={canvasRef}
+    />
+  );
 }

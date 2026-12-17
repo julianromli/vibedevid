@@ -11,7 +11,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "assets": {
     "binding": "ASSETS",
-    "directory": ".output/public",
+    "directory": ".output/public"
   },
   // Postgres 17 on the VPS (db.vibedeveloper.id, behind Cloudflare Tunnel + Access), via Hyperdrive.
   // Hyperdrive config with caching disabled (reads must see writes immediately).
@@ -20,24 +20,24 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "0bdd0350694b41589bbe89fa801db883",
-    },
+      "id": "0bdd0350694b41589bbe89fa801db883"
+    }
   ],
   // Run the Worker next to the DB (VPS in Jakarta) instead of at the visitor's edge colo.
   // Each request makes several serial DB round trips; Indonesian traffic was landing in
   // SJC/MRS/CDG, ~200 ms per round trip. Revert by deleting this block.
   "placement": {
-    "region": "gcp:asia-southeast2",
+    "region": "gcp:asia-southeast2"
   },
   "observability": {
     "enabled": true,
-    "head_sampling_rate": 1,
+    "head_sampling_rate": 1
   },
   "vars": {
     "EMAIL_FROM": "noreply@vibedeveloper.id",
     // NEW_ACCOUNT_ALLOWED_EMAILS is a Worker secret (scripts/sync-wrangler-secrets.ts),
     // so personal addresses stay out of the repo.
     // Preview URLs of this worker (<branch>-vibedevid...) trust their own origin for auth.
-    "AUTH_PREVIEW_HOST_SUFFIX": "-vibedevid.faizintifada.workers.dev",
-  },
+    "AUTH_PREVIEW_HOST_SUFFIX": "-vibedevid.faizintifada.workers.dev"
+  }
 }

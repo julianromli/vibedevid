@@ -8,7 +8,9 @@ import { createFileRoute } from "@tanstack/react-router";
  * deferred into the handlers so the module's top level stays client-safe.
  */
 async function getUploadthingHandlers() {
-  const { getServerRuntimeSecrets } = await import("@/lib/server/runtime-secrets");
+  const { getServerRuntimeSecrets } = await import(
+    "@/lib/server/runtime-secrets"
+  );
   const uploadthingToken = getServerRuntimeSecrets().uploadthingToken?.trim();
   if (!uploadthingToken) {
     return null;
@@ -33,14 +35,20 @@ export const Route = createFileRoute("/api/uploadthing")({
       GET: async ({ request }) => {
         const handlers = await getUploadthingHandlers();
         if (!handlers) {
-          return Response.json({ error: "Upload service not configured" }, { status: 503 });
+          return Response.json(
+            { error: "Upload service not configured" },
+            { status: 503 }
+          );
         }
         return handlers(request);
       },
       POST: async ({ request }) => {
         const handlers = await getUploadthingHandlers();
         if (!handlers) {
-          return Response.json({ error: "Upload service not configured" }, { status: 503 });
+          return Response.json(
+            { error: "Upload service not configured" },
+            { status: 503 }
+          );
         }
         return handlers(request);
       },

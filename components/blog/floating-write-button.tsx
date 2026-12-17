@@ -1,8 +1,8 @@
 "use client";
 
+import { Link } from "@tanstack/react-router";
 import { Upload } from "lucide-react";
 import { motion } from "motion/react";
-import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 
 interface FloatingWriteButtonProps {
@@ -22,9 +22,9 @@ export function FloatingWriteButton({ isLoggedIn }: FloatingWriteButtonProps) {
 
   return (
     <motion.div
+      animate={{ scale: 1, opacity: 1 }}
       className="fixed right-6 bottom-6 z-50 md:right-8 md:bottom-8"
       initial={{ scale: 0, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
       transition={{
         type: "spring",
         stiffness: 260,
@@ -36,9 +36,9 @@ export function FloatingWriteButton({ isLoggedIn }: FloatingWriteButtonProps) {
     >
       <Link to="/project/submit">
         <Button
-          size="lg"
-          className="h-14 w-14 rounded-full shadow-lg transition-shadow hover:shadow-xl"
           aria-label="Submit a project"
+          className="h-14 w-14 rounded-full shadow-lg transition-shadow hover:shadow-xl"
+          size="lg"
         >
           <Upload className="h-6 w-6" />
           <span className="sr-only">Submit a project</span>

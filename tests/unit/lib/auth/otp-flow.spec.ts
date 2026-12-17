@@ -48,14 +48,18 @@ describe("pending storage", () => {
     expect(readOtpPending(storage)).toBeNull();
     storage.setItem(
       OTP_PENDING_STORAGE_KEY,
-      JSON.stringify({ email: "a@gmail.com", sentAt: "nope" }),
+      JSON.stringify({ email: "a@gmail.com", sentAt: "nope" })
     );
     expect(readOtpPending(storage)).toBeNull();
     expect(readOtpPending(null)).toBeNull();
   });
 
   it("expires 10 minutes after sending", () => {
-    const pending = { email: "a@gmail.com", sentAt: new Date(T0).toISOString(), wrongAttempts: 0 };
+    const pending = {
+      email: "a@gmail.com",
+      sentAt: new Date(T0).toISOString(),
+      wrongAttempts: 0,
+    };
     expect(isOtpPendingExpired(pending, T0 + 599_000)).toBe(false);
     expect(isOtpPendingExpired(pending, T0 + 600_000)).toBe(true);
   });
@@ -97,7 +101,9 @@ describe("email format", () => {
 
 describe("toSendOutcome", () => {
   it("uses the server sentAt", () => {
-    expect(toSendOutcome({ data: { sentAt: "2026-10-27T10:00:00.000Z" } }, T0 + 5000)).toEqual({
+    expect(
+      toSendOutcome({ data: { sentAt: "2026-10-27T10:00:00.000Z" } }, T0 + 5000)
+    ).toEqual({
       kind: "sent",
       sentAt: "2026-10-27T10:00:00.000Z",
     });
@@ -105,51 +111,82 @@ describe("toSendOutcome", () => {
 
   it("treats cooldown as already sent", () => {
     const outcome = toSendOutcome(
-      { error: { code: "OTP_RESEND_COOLDOWN", status: 429, retryAfterSeconds: 30 } },
-      T0,
+      {
+        error: {
+          code: "OTP_RESEND_COOLDOWN",
+          status: 429,
+          retryAfterSeconds: 30,
+        },
+      },
+      T0
     );
     expect(outcome.kind).toBe("cooldown");
-    if (outcome.kind === "cooldown") expect(resendSecondsLeft(outcome.sentAt, T0)).toBe(30);
+    if (outcome.kind !== "cooldown") {
+      throw new Error("Expected a cooldown outcome");
+    }
+    expect(resendSecondsLeft(outcome.sentAt, T0)).toBe(30);
   });
 
   it("maps errors", () => {
     expect(
       toSendOutcome({
-        error: { code: "EMAIL_DOMAIN_NOT_ALLOWED", status: 400, domain: "corp.com" },
-      }),
+        error: {
+          code: "EMAIL_DOMAIN_NOT_ALLOWED",
+          status: 400,
+          domain: "corp.com",
+        },
+      })
     ).toEqual({
       kind: "error",
       error: "emailDomain",
       domain: "corp.com",
     });
-    expect(toSendOutcome({ error: { code: "OTP_SEND_LIMIT", status: 429 } })).toEqual({
+    expect(
+      toSendOutcome({ error: { code: "OTP_SEND_LIMIT", status: 429 } })
+    ).toEqual({
       kind: "error",
       error: "sendLimit",
     });
-    expect(toSendOutcome({ error: { code: "EMAIL_NOT_CONFIGURED", status: 503 } })).toEqual({
+    expect(
+      toSendOutcome({ error: { code: "EMAIL_NOT_CONFIGURED", status: 503 } })
+    ).toEqual({
       kind: "error",
       error: "generic",
     });
-    expect(toSendOutcome({ error: { status: 0 } })).toEqual({ kind: "error", error: "network" });
+    expect(toSendOutcome({ error: { status: 0 } })).toEqual({
+      kind: "error",
+      error: "network",
+    });
   });
 });
 
 describe("toVerifyOutcome", () => {
   it("maps Better Auth and guard codes", () => {
     expect(toVerifyOutcome({})).toEqual({ kind: "ok" });
-    expect(toVerifyOutcome({ error: { code: "INVALID_OTP", status: 400 } })).toEqual({
+    expect(
+      toVerifyOutcome({ error: { code: "INVALID_OTP", status: 400 } })
+    ).toEqual({
       kind: "wrong",
     });
-    expect(toVerifyOutcome({ error: { code: "TOO_MANY_ATTEMPTS", status: 403 } })).toEqual({
+    expect(
+      toVerifyOutcome({ error: { code: "TOO_MANY_ATTEMPTS", status: 403 } })
+    ).toEqual({
       kind: "locked",
     });
-    expect(toVerifyOutcome({ error: { code: "OTP_EXPIRED", status: 400 } })).toEqual({
+    expect(
+      toVerifyOutcome({ error: { code: "OTP_EXPIRED", status: 400 } })
+    ).toEqual({
       kind: "expired",
     });
-    expect(toVerifyOutcome({ error: { code: "OTP_VERIFY_LIMIT", status: 429 } })).toEqual({
+    expect(
+      toVerifyOutcome({ error: { code: "OTP_VERIFY_LIMIT", status: 429 } })
+    ).toEqual({
       kind: "error",
       error: "verifyLimit",
     });
-    expect(toVerifyOutcome({ error: { status: 0 } })).toEqual({ kind: "error", error: "network" });
+    expect(toVerifyOutcome({ error: { status: 0 } })).toEqual({
+      kind: "error",
+      error: "network",
+    });
   });
 });

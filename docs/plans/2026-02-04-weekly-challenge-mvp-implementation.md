@@ -283,9 +283,12 @@ export function validateChallengeSubmission(input: {
   writeup: string;
 }) {
   if (!input.title.trim()) return { success: false, error: "Title required" };
-  if (!/^https:/.test(input.projectUrl)) return { success: false, error: "URL must be https" };
-  if (input.writeup.trim().length < 100) return { success: false, error: "Writeup too short" };
-  if (input.writeup.trim().length > 1200) return { success: false, error: "Writeup too long" };
+  if (!/^https:/.test(input.projectUrl))
+    return { success: false, error: "URL must be https" };
+  if (input.writeup.trim().length < 100)
+    return { success: false, error: "Writeup too short" };
+  if (input.writeup.trim().length > 1200)
+    return { success: false, error: "Writeup too long" };
   return { success: true };
 }
 
@@ -301,7 +304,11 @@ export async function getActiveChallenges() {
 
 export async function getChallengeBySlug(slug: string) {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("challenges").select("*").eq("slug", slug).single();
+  const { data, error } = await supabase
+    .from("challenges")
+    .select("*")
+    .eq("slug", slug)
+    .single();
   return { challenge: data, error: error?.message };
 }
 
@@ -309,7 +316,9 @@ export async function getChallengeLeaderboard(challengeId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("challenge_submissions")
-    .select("*, users(id, display_name, username, avatar_url), challenge_votes(count)")
+    .select(
+      "*, users(id, display_name, username, avatar_url), challenge_votes(count)"
+    )
     .eq("challenge_id", challengeId)
     .eq("status", "visible")
     .order("created_at", { ascending: true });
@@ -323,7 +332,10 @@ export async function getChallengeLeaderboard(challengeId: string) {
   return { entries, error: error?.message };
 }
 
-export async function submitChallengeEntry(challengeId: string, formData: FormData) {
+export async function submitChallengeEntry(
+  challengeId: string,
+  formData: FormData
+) {
   try {
     const supabase = await createClient();
     const {
@@ -336,7 +348,11 @@ export async function submitChallengeEntry(challengeId: string, formData: FormDa
     const projectUrl = String(formData.get("project_url") || "");
     const writeup = String(formData.get("writeup") || "");
 
-    const validation = validateChallengeSubmission({ title, projectUrl, writeup });
+    const validation = validateChallengeSubmission({
+      title,
+      projectUrl,
+      writeup,
+    });
     if (!validation.success) return validation;
 
     const { error } = await supabase.from("challenge_submissions").insert({
@@ -457,7 +473,10 @@ export function ChallengeCard({ challenge }: { challenge: Challenge }) {
       </CardHeader>
       <CardContent className="space-y-2">
         <p className="text-muted-foreground text-sm">{challenge.prompt}</p>
-        <Link className="text-primary text-sm" href={`/challenges/${challenge.slug}`}>
+        <Link
+          className="text-primary text-sm"
+          href={`/challenges/${challenge.slug}`}
+        >
           Lihat detail
         </Link>
       </CardContent>
@@ -474,7 +493,11 @@ import { useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { toggleChallengeVote } from "@/lib/actions/challenges";
 
-export function ChallengeVoteButton({ submissionId }: { submissionId: string }) {
+export function ChallengeVoteButton({
+  submissionId,
+}: {
+  submissionId: string;
+}) {
   const [pending, startTransition] = useTransition();
 
   return (
@@ -500,15 +523,24 @@ export function ChallengeVoteButton({ submissionId }: { submissionId: string }) 
 import { ChallengeVoteButton } from "./challenge-vote-button";
 import type { ChallengeLeaderboardEntry } from "@/types/challenges";
 
-export function ChallengeLeaderboard({ entries }: { entries: ChallengeLeaderboardEntry[] }) {
+export function ChallengeLeaderboard({
+  entries,
+}: {
+  entries: ChallengeLeaderboardEntry[];
+}) {
   return (
     <div data-testid="challenge-leaderboard" className="space-y-3">
       {entries.map((entry, index) => (
-        <div key={entry.id} className="flex items-center justify-between rounded-lg border p-3">
+        <div
+          key={entry.id}
+          className="flex items-center justify-between rounded-lg border p-3"
+        >
           <div>
             <div className="text-sm text-muted-foreground">#{index + 1}</div>
             <div className="font-medium">{entry.title}</div>
-            <div className="text-muted-foreground text-sm">{entry.vote_count} votes</div>
+            <div className="text-muted-foreground text-sm">
+              {entry.vote_count} votes
+            </div>
           </div>
           <ChallengeVoteButton submissionId={entry.id} />
         </div>
@@ -528,7 +560,11 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { submitChallengeEntry } from "@/lib/actions/challenges";
 
-export function ChallengeSubmissionForm({ challengeId }: { challengeId: string }) {
+export function ChallengeSubmissionForm({
+  challengeId,
+}: {
+  challengeId: string;
+}) {
   const [pending, startTransition] = useTransition();
 
   return (
@@ -542,8 +578,17 @@ export function ChallengeSubmissionForm({ challengeId }: { challengeId: string }
     >
       <Input name="title" placeholder="Judul submission" required />
       <Input name="project_url" placeholder="https://project.url" required />
-      <Textarea name="writeup" placeholder="Tulis proses kamu..." rows={6} required />
-      <Button type="submit" disabled={pending} data-testid="challenge-submit-button">
+      <Textarea
+        name="writeup"
+        placeholder="Tulis proses kamu..."
+        rows={6}
+        required
+      />
+      <Button
+        type="submit"
+        disabled={pending}
+        data-testid="challenge-submit-button"
+      >
         Submit
       </Button>
     </form>
@@ -581,7 +626,9 @@ Add list page test:
 ```ts
 test("shows weekly challenge list", async ({ page }) => {
   await page.goto("/challenges");
-  await expect(page.getByRole("heading", { name: /weekly challenge/i })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /weekly challenge/i })
+  ).toBeVisible();
 });
 ```
 
@@ -610,7 +657,11 @@ export default async function ChallengesPage() {
   return (
     <div className="bg-grid-pattern relative min-h-screen">
       <div className="from-background/80 via-background/60 to-background/80 absolute inset-0 bg-gradient-to-b"></div>
-      <Navbar showNavigation={true} isLoggedIn={!!user} user={user ?? undefined} />
+      <Navbar
+        showNavigation={true}
+        isLoggedIn={!!user}
+        user={user ?? undefined}
+      />
 
       <div className="relative mx-auto max-w-6xl px-4 pt-24 pb-8 sm:px-6 lg:px-8">
         <h1 className="text-foreground text-3xl font-bold">Weekly Challenge</h1>
@@ -676,7 +727,10 @@ import { notFound } from "next/navigation";
 import { ChallengeLeaderboard } from "@/components/challenges/challenge-leaderboard";
 import { Footer } from "@/components/ui/footer";
 import { Navbar } from "@/components/ui/navbar";
-import { getChallengeBySlug, getChallengeLeaderboard } from "@/lib/actions/challenges";
+import {
+  getChallengeBySlug,
+  getChallengeLeaderboard,
+} from "@/lib/actions/challenges";
 import { getCurrentUser } from "@/lib/server/auth";
 
 export default async function ChallengeDetailPage({
@@ -694,10 +748,16 @@ export default async function ChallengeDetailPage({
   return (
     <div className="bg-grid-pattern relative min-h-screen">
       <div className="from-background/80 via-background/60 to-background/80 absolute inset-0 bg-gradient-to-b"></div>
-      <Navbar showNavigation={true} isLoggedIn={!!user} user={user ?? undefined} />
+      <Navbar
+        showNavigation={true}
+        isLoggedIn={!!user}
+        user={user ?? undefined}
+      />
 
       <div className="relative mx-auto max-w-6xl px-4 pt-24 pb-8 sm:px-6 lg:px-8">
-        <h1 className="text-foreground text-3xl font-bold">{challenge.title}</h1>
+        <h1 className="text-foreground text-3xl font-bold">
+          {challenge.title}
+        </h1>
         <p className="text-muted-foreground mt-3">{challenge.prompt}</p>
         <div className="mt-8">
           <h2 className="text-xl font-semibold">Leaderboard</h2>
@@ -772,7 +832,11 @@ import { Footer } from "@/components/ui/footer";
 import { Navbar } from "@/components/ui/navbar";
 import { createClient } from "@/lib/supabase/client";
 
-export default function ChallengeSubmitPage({ params }: { params: { slug: string } }) {
+export default function ChallengeSubmitPage({
+  params,
+}: {
+  params: { slug: string };
+}) {
   const router = useRouter();
   const [challengeId, setChallengeId] = useState<string | null>(null);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -817,7 +881,11 @@ export default function ChallengeSubmitPage({ params }: { params: { slug: string
   return (
     <div className="bg-grid-pattern relative min-h-screen">
       <div className="from-background/80 via-background/60 to-background/80 absolute inset-0 bg-gradient-to-b"></div>
-      <Navbar showNavigation={true} isLoggedIn={isLoggedIn} user={user ?? undefined} />
+      <Navbar
+        showNavigation={true}
+        isLoggedIn={isLoggedIn}
+        user={user ?? undefined}
+      />
       <div className="relative mx-auto max-w-6xl px-4 pt-24 pb-8 sm:px-6 lg:px-8">
         <h1 className="text-foreground text-3xl font-bold">Submit Challenge</h1>
         <div className="mt-6">

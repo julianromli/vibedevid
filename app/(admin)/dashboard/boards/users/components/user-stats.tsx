@@ -1,6 +1,11 @@
 "use client";
 
-import { IconFolder, IconHeart, IconMessageCircle, IconNews } from "@tabler/icons-react";
+import {
+  IconFolder,
+  IconHeart,
+  IconMessageCircle,
+  IconNews,
+} from "@tabler/icons-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -14,9 +19,9 @@ import { Progress } from "@/components/ui/progress";
 import type { AdminUser } from "@/lib/actions/admin/users";
 
 interface UserStatsProps {
-  user: AdminUser;
-  open: boolean;
   onOpenChange: (open: boolean) => void;
+  open: boolean;
+  user: AdminUser;
 }
 
 export function UserStats({ user, open, onOpenChange }: UserStatsProps) {
@@ -25,7 +30,7 @@ export function UserStats({ user, open, onOpenChange }: UserStatsProps) {
     user.stats.posts_count,
     user.stats.comments_count,
     user.stats.likes_received,
-    1,
+    1
   );
 
   const getRoleName = (role: number) => {
@@ -42,21 +47,26 @@ export function UserStats({ user, open, onOpenChange }: UserStatsProps) {
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>User Statistics</DialogTitle>
-          <DialogDescription>Activity overview for {user.display_name}</DialogDescription>
+          <DialogDescription>
+            Activity overview for {user.display_name}
+          </DialogDescription>
         </DialogHeader>
 
-        <div className="py-4 space-y-6">
+        <div className="space-y-6 py-4">
           <div className="flex items-center gap-4">
             <Avatar className="h-16 w-16">
-              <AvatarImage src={user.avatar_url || ""} alt={user.display_name} />
+              <AvatarImage
+                alt={user.display_name}
+                src={user.avatar_url || ""}
+              />
               <AvatarFallback>{user.display_name[0]}</AvatarFallback>
             </Avatar>
             <div>
-              <h3 className="font-semibold text-lg">{user.display_name}</h3>
+              <h3 className="text-lg font-semibold">{user.display_name}</h3>
               <p className="text-muted-foreground">@{user.username}</p>
               <Badge variant={user.role === 0 ? "default" : "secondary"}>
                 {getRoleName(user.role)}
@@ -68,10 +78,12 @@ export function UserStats({ user, open, onOpenChange }: UserStatsProps) {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <IconFolder className="h-4 w-4 text-muted-foreground" />
+                  <IconFolder className="text-muted-foreground h-4 w-4" />
                   <span className="text-sm font-medium">Projects</span>
                 </div>
-                <span className="text-sm font-bold">{user.stats.projects_count}</span>
+                <span className="text-sm font-bold">
+                  {user.stats.projects_count}
+                </span>
               </div>
               <Progress value={(user.stats.projects_count / maxStat) * 100} />
             </div>
@@ -79,10 +91,12 @@ export function UserStats({ user, open, onOpenChange }: UserStatsProps) {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <IconNews className="h-4 w-4 text-muted-foreground" />
+                  <IconNews className="text-muted-foreground h-4 w-4" />
                   <span className="text-sm font-medium">Posts</span>
                 </div>
-                <span className="text-sm font-bold">{user.stats.posts_count}</span>
+                <span className="text-sm font-bold">
+                  {user.stats.posts_count}
+                </span>
               </div>
               <Progress value={(user.stats.posts_count / maxStat) * 100} />
             </div>
@@ -90,10 +104,12 @@ export function UserStats({ user, open, onOpenChange }: UserStatsProps) {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <IconMessageCircle className="h-4 w-4 text-muted-foreground" />
+                  <IconMessageCircle className="text-muted-foreground h-4 w-4" />
                   <span className="text-sm font-medium">Comments</span>
                 </div>
-                <span className="text-sm font-bold">{user.stats.comments_count}</span>
+                <span className="text-sm font-bold">
+                  {user.stats.comments_count}
+                </span>
               </div>
               <Progress value={(user.stats.comments_count / maxStat) * 100} />
             </div>
@@ -101,20 +117,24 @@ export function UserStats({ user, open, onOpenChange }: UserStatsProps) {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <IconHeart className="h-4 w-4 text-muted-foreground" />
+                  <IconHeart className="text-muted-foreground h-4 w-4" />
                   <span className="text-sm font-medium">Likes Received</span>
                 </div>
-                <span className="text-sm font-bold">{user.stats.likes_received}</span>
+                <span className="text-sm font-bold">
+                  {user.stats.likes_received}
+                </span>
               </div>
               <Progress value={(user.stats.likes_received / maxStat) * 100} />
             </div>
           </div>
 
-          <div className="pt-4 border-t">
+          <div className="border-t pt-4">
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
                 <p className="text-muted-foreground">Joined</p>
-                <p className="font-medium">{new Date(user.joined_at).toLocaleDateString()}</p>
+                <p className="font-medium">
+                  {new Date(user.joined_at).toLocaleDateString()}
+                </p>
               </div>
               <div>
                 <p className="text-muted-foreground">Status</p>

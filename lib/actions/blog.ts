@@ -1,14 +1,16 @@
-import { isPgUniqueViolation, slugifyTitle } from "@/lib/slug";
+import { and, count, desc, eq, ilike, like } from "drizzle-orm";
+import { USER_ROLE } from "@/lib/auth/permissions";
 import { getDb } from "@/lib/db";
 import { containsPattern } from "@/lib/db/like-pattern";
-import { posts, postTags, blogPostTags, users, views } from "@/lib/db/schema";
 import { toPostDto } from "@/lib/db/mappers";
-import { USER_ROLE } from "@/lib/auth/permissions";
+import { blogPostTags, posts, postTags, users, views } from "@/lib/db/schema";
 import { getServerSession } from "@/lib/server/auth";
-import { eq, and, desc, ilike, like, count } from "drizzle-orm";
+import { isPgUniqueViolation, slugifyTitle } from "@/lib/slug";
 
 function normalizeEditorContent(content: unknown): Record<string, unknown> {
-  if (!content) return { type: "doc", content: [] };
+  if (!content) {
+    return { type: "doc", content: [] };
+  }
 
   if (typeof content === "string") {
     try {
@@ -68,7 +70,10 @@ export async function createBlogPost(data: {
 
   const readTime = Math.ceil(contentStr.split(" ").length / 200);
 
-  console.log("[createBlogPost] Content to save:", JSON.stringify(normalizedContent, null, 2));
+  console.log(
+    "[createBlogPost] Content to save:",
+    JSON.stringify(normalizedContent, null, 2)
+  );
 
   try {
     const [post] = await db
@@ -110,7 +115,7 @@ export async function updateBlogPost(
     cover_image: string;
     status: "published" | "draft" | "archived";
     tags: string[];
-  }>,
+  }>
 ) {
   const session = await getServerSession();
 
@@ -120,7 +125,11 @@ export async function updateBlogPost(
 
   const db = getDb();
   const [post] = await db
-    .select({ authorId: posts.authorId, status: posts.status, slug: posts.slug })
+    .select({
+      authorId: posts.authorId,
+      status: posts.status,
+      slug: posts.slug,
+    })
     .from(posts)
     .where(eq(posts.id, id))
     .limit(1);
@@ -186,7 +195,7 @@ export async function updateBlogPost(
     const normalizedContent = normalizeEditorContent(data.content);
     updateData.content = normalizedContent;
     updateData.readTimeMinutes = Math.ceil(
-      JSON.stringify(normalizedContent).split(" ").length / 200,
+      JSON.stringify(normalizedContent).split(" ").length / 200
     );
   }
 
@@ -216,19 +225,24 @@ async function syncPostTags(postId: string, tagNames: string[]) {
 
   for (const name of tagNames) {
     const slug = slugifyTitle(name);
+    // biome-ignore lint/performance/noAwaitInLoops: upserts stay serial so duplicate slugs in one request do not race on the same row
     const [tag] = await db
       .insert(postTags)
       .values({ name, slug })
       .onConflictDoUpdate({ target: postTags.slug, set: { name } })
       .returning({ id: postTags.id });
 
-    if (tag) tagIds.push(tag.id);
+    if (tag) {
+      tagIds.push(tag.id);
+    }
   }
 
   await db.delete(blogPostTags).where(eq(blogPostTags.postId, postId));
 
   if (tagIds.length > 0) {
-    await db.insert(blogPostTags).values(tagIds.map((tagId) => ({ postId, tagId })));
+    await db
+      .insert(blogPostTags)
+      .values(tagIds.map((tagId) => ({ postId, tagId })));
   }
 }
 
@@ -251,7 +265,7 @@ export async function getTags(query = "") {
 
 export async function getAuthorPosts(
   page = 1,
-  status: "published" | "draft" | "archived" | "all" = "all",
+  status: "published" | "draft" | "archived" | "all" = "all"
 ) {
   const session = await getServerSession();
 
@@ -316,7 +330,11 @@ export async function getPostForEdit(slug: string) {
   }
 
   const db = getDb();
-  const [postRow] = await db.select().from(posts).where(eq(posts.slug, slug)).limit(1);
+  const [postRow] = await db
+    .select()
+    .from(posts)
+    .where(eq(posts.slug, slug))
+    .limit(1);
 
   if (!postRow) {
     return { success: false, error: "Post not found" };
@@ -384,7 +402,7 @@ export async function deleteBlogPost(id: string) {
   const isAuthor = post.authorId === session.user.id;
   const isAdmin = profile?.role === USER_ROLE.ADMIN;
 
-  if (!isAuthor && !isAdmin) {
+  if (!(isAuthor || isAdmin)) {
     return { success: false, error: "Not authorized" };
   }
 
@@ -398,7 +416,10 @@ export async function deleteBlogPost(id: string) {
   return { success: true };
 }
 
-export async function incrementBlogPostViews(postId: string, sessionId?: string) {
+export async function incrementBlogPostViews(
+  postId: string,
+  sessionId?: string
+) {
   if (!postId || typeof postId !== "string" || postId.trim() === "") {
     console.error("[Server] incrementBlogPostViews: postId is required");
     return;
@@ -406,7 +427,7 @@ export async function incrementBlogPostViews(postId: string, sessionId?: string)
 
   const session = await getServerSession();
   const db = getDb();
-  const viewDate = new Date().toISOString().split("T")[0];
+  const [viewDate] = new Date().toISOString().split("T");
 
   try {
     await db.insert(views).values({

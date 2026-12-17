@@ -1,7 +1,11 @@
 "use client";
 
-import { IconArrowRightDashed, IconDeviceLaptop, IconMoon, IconSun } from "@tabler/icons-react";
-import { useRouter } from "@/lib/navigation";
+import {
+  IconArrowRightDashed,
+  IconDeviceLaptop,
+  IconMoon,
+  IconSun,
+} from "@tabler/icons-react";
 import { useTheme } from "next-themes";
 import * as React from "react";
 import {
@@ -13,8 +17,9 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
+import { useRouter } from "@/lib/navigation";
 import { sidebarData } from "./admin-panel/data/sidebar-data";
-import { useSearch } from "./search-provider";
+import { useSearch } from "./search-context";
 import { ScrollArea } from "./ui/scroll-area";
 
 export function CommandMenu() {
@@ -27,26 +32,26 @@ export function CommandMenu() {
       setOpen(false);
       command();
     },
-    [setOpen],
+    [setOpen]
   );
 
   return (
-    <CommandDialog modal open={open} onOpenChange={setOpen}>
+    <CommandDialog modal onOpenChange={setOpen} open={open}>
       <CommandInput placeholder="Type a command or search..." />
       <CommandList>
-        <ScrollArea type="hover" className="h-72 pr-1">
+        <ScrollArea className="h-72 pr-1" type="hover">
           <CommandEmpty>No results found.</CommandEmpty>
           {sidebarData.navGroups.map((group) => (
-            <CommandGroup key={group.title} heading={group.title}>
-              {group.items.map((navItem, i) => {
-                if (navItem.url)
+            <CommandGroup heading={group.title} key={group.title}>
+              {group.items.map((navItem) => {
+                if (navItem.url) {
                   return (
                     <CommandItem
-                      key={`${navItem.url}-${i}`}
-                      value={navItem.title}
+                      key={navItem.url}
                       onSelect={() => {
                         runCommand(() => router.navigate({ to: navItem.url }));
                       }}
+                      value={navItem.title}
                     >
                       <div className="mr-2 flex h-4 w-4 items-center justify-center">
                         <IconArrowRightDashed className="text-muted-foreground/80 size-2" />
@@ -54,14 +59,15 @@ export function CommandMenu() {
                       {navItem.title}
                     </CommandItem>
                   );
+                }
 
-                return navItem.items?.map((subItem, i) => (
+                return navItem.items?.map((subItem) => (
                   <CommandItem
-                    key={`${subItem.url}-${i}`}
-                    value={subItem.title}
+                    key={`${navItem.title}-${subItem.url}`}
                     onSelect={() => {
                       runCommand(() => router.navigate({ to: subItem.url }));
                     }}
+                    value={subItem.title}
                   >
                     <div className="mr-2 flex h-4 w-4 items-center justify-center">
                       <IconArrowRightDashed className="text-muted-foreground/80 size-2" />

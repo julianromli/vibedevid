@@ -1,23 +1,28 @@
-import { type RefObject, useEffect } from "react";
+import type { RefObject } from "react";
+import { useEffect } from "react";
 
 export function useClickOutside(
   refs: RefObject<HTMLElement | null> | RefObject<HTMLElement | null>[],
   handler: () => void,
-  enabled = true,
+  enabled = true
 ) {
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      return;
+    }
 
     const refsArray = Array.isArray(refs) ? refs : [refs];
 
     const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target;
+      const { target } = event;
 
       if (!(target instanceof Node)) {
         return;
       }
 
-      const clickedInside = refsArray.some((ref) => ref.current?.contains(target));
+      const clickedInside = refsArray.some((ref) =>
+        ref.current?.contains(target)
+      );
 
       if (!clickedInside) {
         handler();

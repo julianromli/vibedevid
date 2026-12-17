@@ -1,7 +1,8 @@
 "use client";
 
 import { motion, useInView, useReducedMotion } from "motion/react";
-import { type ReactNode, useRef } from "react";
+import type { ReactNode } from "react";
+import { useRef } from "react";
 
 type MarginValue = `${number}${"px" | "%"}`;
 type RevealMargin =
@@ -11,12 +12,12 @@ type RevealMargin =
 
 interface ScrollRevealProps {
   children: ReactNode;
+  className?: string;
   delay?: number;
   duration?: number;
-  className?: string;
-  once?: boolean;
   /** IntersectionObserver root margin. Defaults to '-100px'. Use a smaller value for short elements near the page bottom (e.g. footers) that may never reach the default trigger zone. */
   margin?: RevealMargin;
+  once?: boolean;
 }
 
 export function ScrollReveal({
@@ -33,15 +34,19 @@ export function ScrollReveal({
 
   return (
     <motion.div
-      ref={ref}
+      animate={
+        prefersReducedMotion || isInView
+          ? { opacity: 1, y: 0 }
+          : { opacity: 0, y: 30 }
+      }
+      className={className}
       initial={prefersReducedMotion ? false : { opacity: 0, y: 30 }}
-      animate={prefersReducedMotion || isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 30 }}
+      ref={ref}
       transition={
         prefersReducedMotion
           ? { duration: 0 }
           : { duration, delay: Math.min(delay, 0.5), ease: [0.2, 0, 0, 1] }
       }
-      className={className}
     >
       {children}
     </motion.div>
@@ -65,9 +70,10 @@ export function StaggerContainer({
 
   return (
     <motion.div
-      ref={ref}
-      initial={prefersReducedMotion ? false : "hidden"}
       animate={prefersReducedMotion || isInView ? "visible" : "hidden"}
+      className={className}
+      initial={prefersReducedMotion ? false : "hidden"}
+      ref={ref}
       variants={{
         visible: {
           transition: {
@@ -76,7 +82,6 @@ export function StaggerContainer({
           },
         },
       }}
-      className={className}
     >
       {children}
     </motion.div>
@@ -97,6 +102,7 @@ export function StaggerItem({ children, className }: StaggerItemProps) {
 
   return (
     <motion.div
+      className={className}
       variants={{
         hidden: { opacity: 0, y: 30 },
         visible: {
@@ -105,7 +111,6 @@ export function StaggerItem({ children, className }: StaggerItemProps) {
           transition: { duration: 0.32, ease: [0.2, 0, 0, 1] },
         },
       }}
-      className={className}
     >
       {children}
     </motion.div>
@@ -114,8 +119,8 @@ export function StaggerItem({ children, className }: StaggerItemProps) {
 
 interface ScaleInProps {
   children: ReactNode;
-  delay?: number;
   className?: string;
+  delay?: number;
 }
 
 export function ScaleIn({ children, delay = 0, className }: ScaleInProps) {
@@ -125,19 +130,25 @@ export function ScaleIn({ children, delay = 0, className }: ScaleInProps) {
 
   return (
     <motion.div
-      ref={ref}
-      initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.97, y: 16 }}
       animate={
         prefersReducedMotion || isInView
           ? { opacity: 1, scale: 1, y: 0 }
           : { opacity: 0, scale: 0.97, y: 16 }
       }
+      className={className}
+      initial={
+        prefersReducedMotion ? false : { opacity: 0, scale: 0.97, y: 16 }
+      }
+      ref={ref}
       transition={
         prefersReducedMotion
           ? { duration: 0 }
-          : { duration: 0.36, delay: Math.min(delay, 0.5), ease: [0.2, 0, 0, 1] }
+          : {
+              duration: 0.36,
+              delay: Math.min(delay, 0.5),
+              ease: [0.2, 0, 0, 1],
+            }
       }
-      className={className}
     >
       {children}
     </motion.div>

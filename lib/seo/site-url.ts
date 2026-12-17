@@ -3,6 +3,10 @@ import { LOCALE_COOKIE_MAX_AGE, LOCALE_COOKIE_NAME } from "@/lib/locale";
 
 const DEFAULT_PRODUCTION_SITE_URL = "https://vibedeveloper.id";
 const DEFAULT_DEVELOPMENT_SITE_URL = "http://localhost:3000";
+const URL_SCHEME_PATTERN = /^[a-zA-Z][a-zA-Z0-9+.-]*:/u;
+const TRAILING_DOTS_PATTERN = /\.+$/u;
+const TRAILING_SLASH_PATTERN = /\/$/u;
+const TRAILING_SLASHES_PATTERN = /\/+$/u;
 
 /** Apex host Google should index. No `www`, no legacy `vibedevid.com`. */
 export const CANONICAL_SITE_HOST = "vibedeveloper.id";
@@ -35,21 +39,31 @@ function readWorkerEnv(name: string): string | undefined {
 }
 
 function readProcessEnv(name: string): string | undefined {
-  if (typeof process === "undefined") return undefined;
+  if (typeof process === "undefined") {
+    return undefined;
+  }
   const value = process.env?.[name];
-  if (typeof value !== "string") return undefined;
+  if (typeof value !== "string") {
+    return undefined;
+  }
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
 function normalizeUrl(input: string | undefined | null): URL | null {
-  if (!input) return null;
+  if (!input) {
+    return null;
+  }
 
   const trimmed = input.trim();
-  if (!trimmed) return null;
+  if (!trimmed) {
+    return null;
+  }
 
   // Vercel commonly provides host-only env vars (no scheme)
-  const withScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed) ? trimmed : `https://${trimmed}`;
+  const withScheme = URL_SCHEME_PATTERN.test(trimmed)
+    ? trimmed
+    : `https://${trimmed}`;
 
   try {
     const url = new URL(withScheme);
@@ -64,7 +78,7 @@ function normalizeUrl(input: string | undefined | null): URL | null {
 
 /** Lowercase host and strip a DNS trailing-dot FQDN (`vibedevid.com.`). */
 export function normalizeHostname(hostname: string): string {
-  return hostname.trim().toLowerCase().replace(/\.+$/, "");
+  return hostname.trim().toLowerCase().replace(TRAILING_DOTS_PATTERN, "");
 }
 
 function toCanonicalOrigin(url: URL): URL {
@@ -78,11 +92,13 @@ function toCanonicalOrigin(url: URL): URL {
 }
 
 function originString(url: URL): string {
-  return url.toString().replace(/\/$/, "");
+  return url.toString().replace(TRAILING_SLASH_PATTERN, "");
 }
 
 function isDevelopmentRuntime(): boolean {
-  if (readProcessEnv("NODE_ENV") === "development") return true;
+  if (readProcessEnv("NODE_ENV") === "development") {
+    return true;
+  }
   try {
     return import.meta.env?.DEV === true;
   } catch {
@@ -93,7 +109,9 @@ function isDevelopmentRuntime(): boolean {
 function requestHost(request: Request, requestUrl: URL): string {
   const header = request.headers.get("host");
   if (header) {
-    return header.split(":")[0]?.toLowerCase() ?? requestUrl.hostname.toLowerCase();
+    return (
+      header.split(":")[0]?.toLowerCase() ?? requestUrl.hostname.toLowerCase()
+    );
   }
   return requestUrl.hostname.toLowerCase();
 }
@@ -107,12 +125,18 @@ export function getSiteUrl(): string {
 
   for (const candidate of candidates) {
     const url = normalizeUrl(candidate);
-    if (!url) continue;
-    if (isLikelySupabaseUrl(url)) continue;
+    if (!url) {
+      continue;
+    }
+    if (isLikelySupabaseUrl(url)) {
+      continue;
+    }
     return originString(toCanonicalOrigin(url));
   }
 
-  return isDevelopmentRuntime() ? DEFAULT_DEVELOPMENT_SITE_URL : DEFAULT_PRODUCTION_SITE_URL;
+  return isDevelopmentRuntime()
+    ? DEFAULT_DEVELOPMENT_SITE_URL
+    : DEFAULT_PRODUCTION_SITE_URL;
 }
 
 export function absoluteUrl(pathname: string): string {
@@ -153,29 +177,37 @@ export function canonicalizePublicPath(pathname: string): {
   }
 
   if (path.length > 1 && path.endsWith("/")) {
-    path = path.replace(/\/+$/, "") || "/";
+    path = path.replace(TRAILING_SLASHES_PATTERN, "") || "/";
   }
 
   const alias = PATH_ALIASES[path];
-  if (alias) path = alias;
+  if (alias) {
+    path = alias;
+  }
 
   return { pathname: path, locale };
 }
 
 /** True when the path change is only the `/en` prefix, with no slash or alias change. */
 function isLocaleOnlyPathChange(pathname: string): boolean {
-  if (!(pathname === "/en" || pathname.startsWith("/en/"))) return false;
+  if (!(pathname === "/en" || pathname.startsWith("/en/"))) {
+    return false;
+  }
 
   const rest = pathname.slice("/en".length);
   const path = rest === "" ? "/" : rest;
-  if (path.length > 1 && path.endsWith("/")) return false;
-  if (PATH_ALIASES[path]) return false;
+  if (path.length > 1 && path.endsWith("/")) {
+    return false;
+  }
+  if (PATH_ALIASES[path]) {
+    return false;
+  }
   return true;
 }
 
 export interface IndexableRedirect {
-  location: string;
   locale: "en" | null;
+  location: string;
   /**
    * False when the only change is stripping `/en`. That redirect stays 302.
    * Host aliases, trailing slashes, and path aliases are permanent.
@@ -189,7 +221,9 @@ export interface IndexableRedirect {
  * not have to follow a chain.
  * Returns null when the request is already canonical.
  */
-export function getIndexableRedirect(request: Request): IndexableRedirect | null {
+export function getIndexableRedirect(
+  request: Request
+): IndexableRedirect | null {
   let requestUrl: URL;
   try {
     requestUrl = new URL(request.url);
@@ -205,11 +239,15 @@ export function getIndexableRedirect(request: Request): IndexableRedirect | null
   const nextPath = canonicalizePublicPath(requestUrl.pathname);
   const pathNeedsRedirect = nextPath.pathname !== requestUrl.pathname;
 
-  if (!hostNeedsRedirect && !pathNeedsRedirect) return null;
+  if (!(hostNeedsRedirect || pathNeedsRedirect)) {
+    return null;
+  }
 
   const origin = hostNeedsRedirect ? CANONICAL_SITE_ORIGIN : requestUrl.origin;
   const localeOnly =
-    nextPath.locale === "en" && !hostNeedsRedirect && isLocaleOnlyPathChange(requestUrl.pathname);
+    nextPath.locale === "en" &&
+    !hostNeedsRedirect &&
+    isLocaleOnlyPathChange(requestUrl.pathname);
   return {
     location: `${origin}${nextPath.pathname}${requestUrl.search}`,
     locale: nextPath.locale,
@@ -222,15 +260,23 @@ export function getCanonicalHostRedirect(request: Request): string | null {
   return getIndexableRedirect(request)?.location ?? null;
 }
 
-export function canonicalHostRedirectResponse(request: Request): Response | null {
+export function canonicalHostRedirectResponse(
+  request: Request
+): Response | null {
   const target = getIndexableRedirect(request);
-  if (!target) return null;
+  if (!target) {
+    return null;
+  }
 
   const method = request.method.toUpperCase();
   const isRead = method === "GET" || method === "HEAD";
-  const status = target.permanent ? (isRead ? 301 : 308) : 302;
+  let status = 302;
+  if (target.permanent) {
+    status = isRead ? 301 : 308;
+  }
   // A shared cache must not store a response that sets a cookie.
-  const cacheControl = target.locale === "en" ? "private, no-store" : "public, max-age=3600";
+  const cacheControl =
+    target.locale === "en" ? "private, no-store" : "public, max-age=3600";
   const headers = new Headers({
     Location: target.location,
     "Cache-Control": cacheControl,
@@ -243,7 +289,7 @@ export function canonicalHostRedirectResponse(request: Request): Response | null
         path: "/",
         maxAge: LOCALE_COOKIE_MAX_AGE,
         sameSite: "lax",
-      }),
+      })
     );
   }
 

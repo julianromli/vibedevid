@@ -14,8 +14,8 @@ export function TestimonialPageClient() {
   return (
     <div className="bg-background min-h-screen">
       <Navbar
-        showNavigation={true}
         isLoggedIn={isLoggedIn}
+        showNavigation={true}
         user={
           user
             ? {
@@ -30,11 +30,15 @@ export function TestimonialPageClient() {
         }
       />
 
-      <main id="main-content" className="pt-28 pb-16">
+      <main className="pt-28 pb-16" id="main-content">
         <div className="mx-auto max-w-xl px-4 sm:px-6">
           <header className="mb-8 space-y-2">
-            <h1 className="text-3xl font-bold tracking-tight text-balance">{t("title")}</h1>
-            <p className="text-muted-foreground text-pretty">{t("description")}</p>
+            <h1 className="text-3xl font-bold tracking-tight text-balance">
+              {t("title")}
+            </h1>
+            <p className="text-muted-foreground text-pretty">
+              {t("description")}
+            </p>
           </header>
           <TestimonialForm />
         </div>

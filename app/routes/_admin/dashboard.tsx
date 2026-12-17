@@ -7,20 +7,19 @@ import Analytics from "@/app/(admin)/dashboard/boards/analytics";
 import BlogPage from "@/app/(admin)/dashboard/boards/blog/page";
 import CommentsPage from "@/app/(admin)/dashboard/boards/comments/page";
 import EventsApproval from "@/app/(admin)/dashboard/boards/events-approval/page";
-import TestimonialsPage from "@/app/(admin)/dashboard/boards/testimonials/page";
 import Overview from "@/app/(admin)/dashboard/boards/overview";
 import ProjectsPage from "@/app/(admin)/dashboard/boards/projects/page";
+import TestimonialsPage from "@/app/(admin)/dashboard/boards/testimonials/page";
 import UsersPage from "@/app/(admin)/dashboard/boards/users/page";
 import {
   DashboardContent,
   DashboardContentFallback,
 } from "@/app/(admin)/dashboard/components/dashboard-tabs";
-import {
-  type DashboardBoardData,
-  loadDashboardBoardData,
-} from "@/app/(admin)/dashboard/dashboard-data";
+import type { DashboardBoardData } from "@/app/(admin)/dashboard/dashboard-data";
+import { loadDashboardBoardData } from "@/app/(admin)/dashboard/dashboard-data";
 import { Header } from "@/components/admin-panel/header";
-import { type DashboardTabValue, resolveDashboardTab } from "@/lib/admin/dashboard-tabs";
+import type { DashboardTabValue } from "@/lib/admin/dashboard-tabs";
+import { resolveDashboardTab } from "@/lib/admin/dashboard-tabs";
 
 const TAB_TITLES: Record<DashboardTabValue, string> = {
   overview: "Overview",
@@ -43,42 +42,44 @@ function DashboardTabPanel({
 }) {
   switch (boardData.kind) {
     case "events-approval":
-      return <EventsApproval events={boardData.events} error={boardData.error} />;
+      return (
+        <EventsApproval error={boardData.error} events={boardData.events} />
+      );
     case "testimonials":
       return (
         <TestimonialsPage
-          testimonials={boardData.testimonials}
-          status={boardData.status}
           error={boardData.error}
+          status={boardData.status}
+          testimonials={boardData.testimonials}
         />
       );
     case "projects":
       return (
         <ProjectsPage
+          categories={boardData.categories}
+          error={boardData.error}
+          page={boardData.page}
           projects={boardData.projects}
           totalCount={boardData.totalCount}
-          error={boardData.error}
-          categories={boardData.categories}
-          page={boardData.page}
         />
       );
     case "blog":
       return (
         <BlogPage
-          posts={boardData.posts}
-          totalCount={boardData.totalCount}
           error={boardData.error}
-          tags={boardData.tags}
           page={boardData.page}
+          posts={boardData.posts}
+          tags={boardData.tags}
+          totalCount={boardData.totalCount}
         />
       );
     case "users":
       return (
         <UsersPage
-          users={boardData.users}
-          totalCount={boardData.totalCount}
           error={boardData.error}
           page={boardData.page}
+          totalCount={boardData.totalCount}
+          users={boardData.users}
         />
       );
     case "admin-management":
@@ -86,16 +87,21 @@ function DashboardTabPanel({
     case "comments":
       return (
         <CommentsPage
-          reports={boardData.reports}
-          totalCount={boardData.totalCount}
           error={boardData.error}
           page={boardData.page}
+          reports={boardData.reports}
+          totalCount={boardData.totalCount}
         />
       );
     // overview and analytics load their own data client-side; the tab alone
     // distinguishes them.
     case "client-fetched":
       return tab === "analytics" ? <Analytics /> : <Overview />;
+    default: {
+      // Compile-time check: a new board kind without a case fails tsc here.
+      const unhandled: never = boardData;
+      return unhandled;
+    }
   }
 }
 
@@ -140,11 +146,13 @@ function AdminDashboardRoute() {
 
       <div className="space-y-4 p-4" suppressHydrationWarning>
         <div className="mb-2">
-          <h1 className="text-2xl font-bold tracking-tight">{TAB_TITLES[activeTab]}</h1>
+          <h1 className="text-2xl font-bold tracking-tight">
+            {TAB_TITLES[activeTab]}
+          </h1>
         </div>
         <Suspense fallback={<DashboardContentFallback />}>
           <DashboardContent>
-            <DashboardTabPanel tab={activeTab} boardData={boardData} />
+            <DashboardTabPanel boardData={boardData} tab={activeTab} />
           </DashboardContent>
         </Suspense>
       </div>

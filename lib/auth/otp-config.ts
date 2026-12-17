@@ -10,7 +10,10 @@ export const OTP_CONFIG = {
 
 /** Fixed-window limits stored in `rate_limit_buckets`. */
 export const OTP_RATE_LIMITS = {
-  resendCooldown: { limit: 1, windowMs: OTP_CONFIG.resendCooldownSeconds * 1000 },
+  resendCooldown: {
+    limit: 1,
+    windowMs: OTP_CONFIG.resendCooldownSeconds * 1000,
+  },
   sendPerEmail: { limit: 5, windowMs: 60 * 60 * 1000 },
   sendPerIp: { limit: 20, windowMs: 60 * 60 * 1000 },
   verifyPerIp: { limit: 30, windowMs: 10 * 60 * 1000 },
@@ -28,14 +31,16 @@ function generateNumericOtp(length: number): string {
   while (otp.length < length) {
     crypto.getRandomValues(buffer);
     for (const value of buffer) {
-      if (value < UNBIASED_LIMIT && otp.length < length) otp += String(value % 10);
+      if (value < UNBIASED_LIMIT && otp.length < length) {
+        otp += String(value % 10);
+      }
     }
   }
   return otp;
 }
 
 export function buildEmailOtpOptions(
-  sendVerificationOTP: EmailOTPOptions["sendVerificationOTP"],
+  sendVerificationOTP: EmailOTPOptions["sendVerificationOTP"]
 ): EmailOTPOptions {
   return {
     otpLength: OTP_CONFIG.length,

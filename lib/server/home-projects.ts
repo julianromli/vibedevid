@@ -1,11 +1,12 @@
 import { PROJECT_PAGE_SIZE } from "@/lib/project-page-cursor";
-import { fetchProjectPage, type ProjectCard } from "@/lib/server/project-public";
+import type { ProjectCard } from "@/lib/server/project-public";
+import { fetchProjectPage } from "@/lib/server/project-public";
 import type { SortBy } from "@/types/homepage";
 
 export interface HomeProjectPage {
-  projects: ProjectCard[];
-  nextCursor: string | null;
   error: string | null;
+  nextCursor: string | null;
+  projects: ProjectCard[];
 }
 
 /**
@@ -14,15 +15,19 @@ export interface HomeProjectPage {
  */
 export async function loadHomeProjects(
   sortBy: SortBy,
-  category: string | undefined,
+  category: string | undefined
 ): Promise<HomeProjectPage> {
   try {
-    const page = await fetchProjectPage({ sortBy, category, limit: PROJECT_PAGE_SIZE });
+    const page = await fetchProjectPage({
+      sortBy,
+      category,
+      limit: PROJECT_PAGE_SIZE,
+    });
     return { ...page, error: null };
   } catch (error) {
     console.error(
       "[loadHomeProjects] failed:",
-      error instanceof Error ? error.message : String(error),
+      error instanceof Error ? error.message : String(error)
     );
     return { projects: [], nextCursor: null, error: "Could not load projects" };
   }

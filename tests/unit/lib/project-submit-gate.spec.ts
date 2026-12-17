@@ -9,14 +9,18 @@ describe("resolveProjectSubmitLoaderData", () => {
   it("turns an unauthenticated result into an auth redirect", () => {
     expect.assertions(3);
 
+    let caught: unknown;
     try {
       resolveProjectSubmitLoaderData({ status: "unauthenticated" });
     } catch (error) {
-      expect(isRedirect(error)).toBe(true);
-      if (!isRedirect(error)) return;
-      expect(error.options.to).toBe("/user/auth");
-      expect(error.options.search).toEqual({ redirectTo: PROJECT_SUBMIT_PATH });
+      caught = error;
     }
+    expect(isRedirect(caught)).toBe(true);
+    if (!isRedirect(caught)) {
+      throw new Error("Expected a redirect to be thrown");
+    }
+    expect(caught.options.to).toBe("/user/auth");
+    expect(caught.options.search).toEqual({ redirectTo: PROJECT_SUBMIT_PATH });
   });
 
   it("returns loader data for an authenticated result", () => {
@@ -35,7 +39,7 @@ describe("resolveProjectSubmitLoaderData", () => {
         status: "ok",
         userId: "user-1",
         categories,
-      }),
+      })
     ).toEqual({
       userId: "user-1",
       categories,

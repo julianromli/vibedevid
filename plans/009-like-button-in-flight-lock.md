@@ -76,7 +76,7 @@ Keep optimistic update and rollback. Keep the auth dialog for logged-out users.
 ## Repo conventions to follow
 
 - Imitate the existing `isCurrentRequest` flag in the same file (line 44).
-- Imitate `hooks/useProjectFilters.ts:47` (`isCurrentProjectRequest`) for stale-response gates.
+- Imitate `hooks/use-project-filters.ts:47` (`isCurrentProjectRequest`) for stale-response gates.
 - Keep `prefers-reduced-motion` behavior.
 
 ## Steps

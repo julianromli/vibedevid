@@ -17,7 +17,10 @@ export const ROLES = {
 export const DEFAULT_PAGE_SIZE = 20;
 
 // Project ID validation - must be a positive integer
-export const ProjectIdSchema = z.number().int().positive("Project ID must be a positive integer");
+export const ProjectIdSchema = z
+  .number()
+  .int()
+  .positive("Project ID must be a positive integer");
 
 // Post ID validation - UUID format
 export const PostIdSchema = z.string().uuid("Invalid post ID format");
@@ -44,7 +47,7 @@ export const RoleSchema = z
 // Project update validation
 function normalizeOptionalWebsiteUrl(
   value: string | null | undefined,
-  ctx: z.RefinementCtx,
+  ctx: z.RefinementCtx
 ): string | null | undefined | typeof z.NEVER {
   if (value === undefined || value === null) {
     return value;
@@ -71,7 +74,10 @@ export const ProjectUpdateSchema = z.object({
   title: z.string().min(1).max(200).optional(),
   description: z.string().max(5000).optional(),
   category: z.string().optional(),
-  website_url: z.union([z.string(), z.null()]).optional().transform(normalizeOptionalWebsiteUrl),
+  website_url: z
+    .union([z.string(), z.null()])
+    .optional()
+    .transform(normalizeOptionalWebsiteUrl),
   image_url: z.string().url().optional().nullable(),
   tagline: z.string().max(200).optional().nullable(),
   tags: z.array(z.string()).optional(),
@@ -100,4 +106,7 @@ export const TagNameSchema = z
 export const ReportActionSchema = z.enum(["delete", "dismiss", "warn"]);
 
 // Suspension reason validation
-export const SuspensionReasonSchema = z.string().max(500, "Reason too long").optional();
+export const SuspensionReasonSchema = z
+  .string()
+  .max(500, "Reason too long")
+  .optional();

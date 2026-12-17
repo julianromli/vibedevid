@@ -18,15 +18,11 @@ const getAuthorPostsSchema = z.object({
 
 export const getAuthorPostsFn = createServerFn({ method: "GET" })
   .validator(getAuthorPostsSchema)
-  .handler(async ({ data: { page, status } }) => {
-    return getAuthorPosts(page, status);
-  });
+  .handler(async ({ data: { page, status } }) => getAuthorPosts(page, status));
 
 export const deleteBlogPostFn = createServerFn({ method: "POST" })
   .validator(z.object({ id: z.string().min(1) }))
-  .handler(async ({ data: { id } }) => {
-    return deleteBlogPost(id);
-  });
+  .handler(async ({ data: { id } }) => deleteBlogPost(id));
 
 const blogPostPayloadSchema = z.object({
   title: z.string().min(1),
@@ -39,31 +35,29 @@ const blogPostPayloadSchema = z.object({
 
 export const createBlogPostFn = createServerFn({ method: "POST" })
   .validator(blogPostPayloadSchema)
-  .handler(async ({ data }) => {
-    return createBlogPost(data);
-  });
+  .handler(async ({ data }) => createBlogPost(data));
 
 export const updateBlogPostFn = createServerFn({ method: "POST" })
   .validator(
     z.object({
       id: z.string().min(1),
       data: blogPostPayloadSchema
-        .extend({ status: z.enum(["published", "draft", "archived"]).optional() })
+        .extend({
+          status: z.enum(["published", "draft", "archived"]).optional(),
+        })
         .partial(),
-    }),
+    })
   )
-  .handler(async ({ data: { id, data } }) => {
-    return updateBlogPost(id, data);
-  });
+  .handler(async ({ data: { id, data } }) => updateBlogPost(id, data));
 
 export const getTagsFn = createServerFn({ method: "GET" })
   .validator(z.object({ query: z.string().optional().default("") }))
-  .handler(async ({ data: { query } }) => {
-    return getTags(query);
-  });
+  .handler(async ({ data: { query } }) => getTags(query));
 
 export const incrementBlogPostViewsFn = createServerFn({ method: "POST" })
-  .validator(z.object({ postId: z.string().min(1), sessionId: z.string().optional() }))
-  .handler(async ({ data }) => {
-    return incrementBlogPostViewsAction(data.postId, data.sessionId);
-  });
+  .validator(
+    z.object({ postId: z.string().min(1), sessionId: z.string().optional() })
+  )
+  .handler(async ({ data }) =>
+    incrementBlogPostViewsAction(data.postId, data.sessionId)
+  );

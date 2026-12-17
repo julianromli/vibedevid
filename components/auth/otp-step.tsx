@@ -26,6 +26,7 @@ import {
 import { FieldMessage } from "./field-message";
 
 const MESSAGE_ID = "code-message";
+const NON_DIGITS = /\D/gu;
 const MINUTES = OTP_CONFIG.expiresInSeconds / 60;
 const SHAKE_KEYFRAMES: Keyframe[] = [
   { transform: "translateX(0)" },
@@ -34,6 +35,208 @@ const SHAKE_KEYFRAMES: Keyframe[] = [
   { transform: "translateX(-2px)" },
   { transform: "translateX(0)" },
 ];
+
+type AuthT = ReturnType<typeof useTranslation<"auth">>["t"];
+
+function getMessageText(t: AuthT, message: CodeMessage | null): string | null {
+  if (!message) {
+    return null;
+  }
+  if (message.kind === "info") {
+    return t(`code.${message.key}`);
+  }
+  if (message.key === "codeWrong") {
+    return t("errors.codeWrong", { count: message.count });
+  }
+  return t(`errors.${message.key}`);
+}
+
+function getPrimaryLabel(
+  t: AuthT,
+  blocked: boolean,
+  secondsLeft: number,
+  networkError: boolean
+): string {
+  if (blocked) {
+    return secondsLeft > 0
+      ? t("code.resendIn", { time: formatCountdown(secondsLeft) })
+      : t("code.newCode");
+  }
+  return networkError ? t("common.retry") : t("code.submit");
+}
+
+function ResendLabel({
+  t,
+  resending,
+  coolingDown,
+  secondsLeft,
+}: {
+  t: AuthT;
+  resending: boolean;
+  coolingDown: boolean;
+  secondsLeft: number;
+}) {
+  if (resending) {
+    return <LoadingLabel label={t("code.resending")} />;
+  }
+  return coolingDown
+    ? t("code.resendIn", { time: formatCountdown(secondsLeft) })
+    : t("code.resend");
+}
+
+function useOtpFocus({
+  wrong,
+  blocked,
+  message,
+}: {
+  wrong: boolean;
+  blocked: boolean;
+  message: CodeMessage | null;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const primaryRef = useRef<HTMLButtonElement>(null);
+  const shakeRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
+
+  // Wrong code or a fresh code: focus slot 1. Blocked: focus the primary button.
+  // The shake runs on the wrapper through the Web Animations API so the input is
+  // never remounted (a remount drops the focus we just set).
+  useEffect(() => {
+    if (!wrong) {
+      return;
+    }
+    inputRef.current?.focus();
+    const node = shakeRef.current;
+    if (
+      !node ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+    node.animate(SHAKE_KEYFRAMES, {
+      duration: 240,
+      easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+    });
+  }, [wrong]);
+  useEffect(() => {
+    if (blocked) {
+      primaryRef.current?.focus();
+    }
+  }, [blocked]);
+  useEffect(() => {
+    if (message?.kind === "info" && message.key === "resent") {
+      inputRef.current?.focus();
+    }
+  }, [message]);
+
+  return { inputRef, primaryRef, shakeRef };
+}
+
+// Live region speaks only at the start and end of the cooldown, not every second.
+function useCooldownAnnouncement(t: AuthT, secondsLeft: number): string {
+  const [cooldownAnnouncement, setCooldownAnnouncement] = useState("");
+  const coolingDown = secondsLeft > 0;
+  const wasCooling = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs only on the cooldown start/end edge; secondsLeft changes every second and must not re-trigger the announcement
+  useEffect(() => {
+    if (coolingDown && !wasCooling.current) {
+      setCooldownAnnouncement(
+        t("code.cooldownStart", { seconds: secondsLeft })
+      );
+    } else if (!coolingDown && wasCooling.current) {
+      setCooldownAnnouncement(t("code.cooldownEnd"));
+    }
+    wasCooling.current = coolingDown;
+  }, [coolingDown]);
+  return cooldownAnnouncement;
+}
+
+function BlockedAlert({ t, status }: { t: AuthT; status: CodeStatus }) {
+  return (
+    <Alert
+      className="border-destructive/40 bg-destructive/10 rounded-xl"
+      variant="destructive"
+    >
+      <AlertTitle className="text-sm font-medium">
+        {t(
+          status === "locked"
+            ? "errors.codeLockedTitle"
+            : "errors.codeExpiredTitle"
+        )}
+      </AlertTitle>
+      <AlertDescription className="text-muted-foreground text-sm">
+        {status === "locked"
+          ? t("errors.codeLockedBody")
+          : t("errors.codeExpiredBody", { minutes: MINUTES })}
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+function deriveOtpState(
+  status: CodeStatus,
+  secondsLeft: number,
+  resending: boolean,
+  message: CodeMessage | null
+) {
+  const blocked = status === "locked" || status === "expired";
+  const verifying = status === "verifying";
+  return {
+    blocked,
+    verifying,
+    wrong: status === "wrong",
+    waiting: blocked && secondsLeft > 0,
+    networkError: message?.kind === "error" && message.key === "network",
+    primaryLoading: verifying || (blocked && resending),
+  };
+}
+
+function LoadingLabel({ label }: { label: string }) {
+  return (
+    <>
+      <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+      {label}
+    </>
+  );
+}
+
+function ResendRow({
+  t,
+  resending,
+  coolingDown,
+  secondsLeft,
+  onResend,
+}: {
+  t: AuthT;
+  resending: boolean;
+  coolingDown: boolean;
+  secondsLeft: number;
+  onResend: () => Promise<boolean>;
+}) {
+  return (
+    <div className="text-muted-foreground mt-4 text-center text-sm">
+      {t("code.noCode")}{" "}
+      <Button
+        aria-busy={resending || undefined}
+        className="text-foreground min-h-11 px-1 font-medium tabular-nums"
+        disabled={coolingDown || resending}
+        onClick={() => void onResend()}
+        type="button"
+        variant="link"
+      >
+        <ResendLabel
+          coolingDown={coolingDown}
+          resending={resending}
+          secondsLeft={secondsLeft}
+          t={t}
+        />
+      </Button>
+    </div>
+  );
+}
 
 export function OtpStep({
   email,
@@ -59,201 +262,141 @@ export function OtpStep({
   onResend: () => Promise<boolean>;
 }) {
   const { t } = useTranslation("auth");
-  const inputRef = useRef<HTMLInputElement>(null);
-  const primaryRef = useRef<HTMLButtonElement>(null);
-  const blocked = status === "locked" || status === "expired";
-  const verifying = status === "verifying";
-  const wrong = status === "wrong";
-  const waiting = blocked && secondsLeft > 0;
-  const shakeRef = useRef<HTMLDivElement>(null);
+  const { blocked, verifying, wrong, waiting, networkError, primaryLoading } =
+    deriveOtpState(status, secondsLeft, resending, message);
 
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
+  const { inputRef, primaryRef, shakeRef } = useOtpFocus({
+    blocked,
+    message,
+    wrong,
+  });
 
-  // Wrong code or a fresh code: focus slot 1. Blocked: focus the primary button.
-  // The shake runs on the wrapper through the Web Animations API so the input is
-  // never remounted (a remount drops the focus we just set).
-  useEffect(() => {
-    if (!wrong) return;
-    inputRef.current?.focus();
-    const node = shakeRef.current;
-    if (!node || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    node.animate(SHAKE_KEYFRAMES, { duration: 240, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
-  }, [wrong]);
-  useEffect(() => {
-    if (blocked) primaryRef.current?.focus();
-  }, [blocked]);
-  useEffect(() => {
-    if (message?.kind === "info" && message.key === "resent") inputRef.current?.focus();
-  }, [message]);
-
-  // Live region speaks only at the start and end of the cooldown, not every second.
-  const [cooldownAnnouncement, setCooldownAnnouncement] = useState("");
   const coolingDown = secondsLeft > 0;
-  const wasCooling = useRef(false);
-  useEffect(() => {
-    if (coolingDown && !wasCooling.current) {
-      setCooldownAnnouncement(t("code.cooldownStart", { seconds: secondsLeft }));
-    } else if (!coolingDown && wasCooling.current) {
-      setCooldownAnnouncement(t("code.cooldownEnd"));
-    }
-    wasCooling.current = coolingDown;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on the edge
-  }, [coolingDown]);
+  const cooldownAnnouncement = useCooldownAnnouncement(t, secondsLeft);
 
   const submit = async (value?: string) => {
     if (blocked) {
-      if (secondsLeft === 0) await onResend();
+      if (secondsLeft === 0) {
+        await onResend();
+      }
       return;
     }
     const result = await onVerify(value);
-    if (result === "incomplete") inputRef.current?.focus();
+    if (result === "incomplete") {
+      inputRef.current?.focus();
+    }
   };
 
-  const networkError = message?.kind === "error" && message.key === "network";
-  const messageText = !message
-    ? null
-    : message.kind === "info"
-      ? t(`code.${message.key}`)
-      : message.key === "codeWrong"
-        ? t("errors.codeWrong", { count: message.count })
-        : t(`errors.${message.key}`);
+  const messageText = getMessageText(t, message);
 
-  const primaryLabel = blocked
-    ? secondsLeft > 0
-      ? t("code.resendIn", { time: formatCountdown(secondsLeft) })
-      : t("code.newCode")
-    : networkError
-      ? t("common.retry")
-      : t("code.submit");
-  const primaryLoading = verifying || (blocked && resending);
+  const primaryLabel = getPrimaryLabel(t, blocked, secondsLeft, networkError);
 
   return (
     <div className="animate-auth-step-in">
       <AuthHeading>{t("code.title")}</AuthHeading>
       <AuthSubtitle>
         <Trans
-          t={t}
+          components={{
+            b: <span className="text-foreground font-medium break-all" />,
+          }}
           i18nKey="code.subtitle"
+          t={t}
           values={{ email, minutes: MINUTES }}
-          components={{ b: <span className="font-medium break-all text-foreground" /> }}
         />
       </AuthSubtitle>
 
       <form
-        noValidate
         className="mt-6 space-y-4"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault();
           void submit();
         }}
       >
-        {blocked ? (
-          <Alert
-            variant="destructive"
-            className="rounded-xl border-destructive/40 bg-destructive/10"
-          >
-            <AlertTitle className="text-sm font-medium">
-              {t(status === "locked" ? "errors.codeLockedTitle" : "errors.codeExpiredTitle")}
-            </AlertTitle>
-            <AlertDescription className="text-sm text-muted-foreground">
-              {status === "locked"
-                ? t("errors.codeLockedBody")
-                : t("errors.codeExpiredBody", { minutes: MINUTES })}
-            </AlertDescription>
-          </Alert>
-        ) : null}
+        {blocked ? <BlockedAlert status={status} t={t} /> : null}
 
         <div>
-          <Label htmlFor="code" className="sr-only">
+          <Label className="sr-only" htmlFor="code">
             {t("code.label")}
           </Label>
           <div ref={shakeRef}>
             <InputOTP
-              ref={inputRef}
-              id="code"
-              name="code"
-              maxLength={OTP_CONFIG.length}
-              pattern={REGEXP_ONLY_DIGITS}
-              pasteTransformer={(pasted) => pasted.replace(/\D/g, "")}
-              autoComplete="one-time-code"
-              inputMode="numeric"
-              value={code}
-              onChange={onChange}
-              onComplete={(value: string) => void submit(value)}
-              disabled={verifying || blocked}
-              aria-label={t("code.label")}
               aria-describedby={messageText ? MESSAGE_ID : undefined}
               aria-invalid={wrong || undefined}
+              aria-label={t("code.label")}
+              autoComplete="one-time-code"
               // Digits stay readable while the code is being checked.
-              containerClassName={cn("justify-center", verifying && "has-disabled:opacity-100")}
+              containerClassName={cn(
+                "justify-center",
+                verifying && "has-disabled:opacity-100"
+              )}
+              disabled={verifying || blocked}
+              id="code"
+              inputMode="numeric"
+              maxLength={OTP_CONFIG.length}
+              name="code"
+              onChange={onChange}
+              onComplete={(value: string) => void submit(value)}
+              pasteTransformer={(pasted) => pasted.replace(NON_DIGITS, "")}
+              pattern={REGEXP_ONLY_DIGITS}
+              ref={inputRef}
+              value={code}
             >
               <InputOTPGroup>
                 {[0, 1, 2].map((index) => (
-                  <InputOTPSlot key={index} index={index} invalid={wrong} />
+                  <InputOTPSlot index={index} invalid={wrong} key={index} />
                 ))}
               </InputOTPGroup>
               <InputOTPSeparator />
               <InputOTPGroup>
                 {[3, 4, 5].map((index) => (
-                  <InputOTPSlot key={index} index={index} invalid={wrong} />
+                  <InputOTPSlot index={index} invalid={wrong} key={index} />
                 ))}
               </InputOTPGroup>
             </InputOTP>
           </div>
           {messageText ? (
-            <FieldMessage id={MESSAGE_ID} tone={message?.kind === "info" ? "info" : "error"}>
+            <FieldMessage
+              id={MESSAGE_ID}
+              tone={message?.kind === "info" ? "info" : "error"}
+            >
               {messageText}
             </FieldMessage>
           ) : null}
         </div>
 
         <Button
-          ref={primaryRef}
-          type="submit"
-          disabled={primaryLoading}
           aria-busy={primaryLoading || undefined}
           aria-disabled={waiting || undefined}
-          className={cn(authPrimaryButtonClassName, waiting && authWaitingButtonClassName)}
+          className={cn(
+            authPrimaryButtonClassName,
+            waiting && authWaitingButtonClassName
+          )}
+          disabled={primaryLoading}
+          ref={primaryRef}
+          type="submit"
         >
           {primaryLoading ? (
-            <>
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-              {verifying ? t("code.verifying") : t("code.resending")}
-            </>
+            <LoadingLabel
+              label={verifying ? t("code.verifying") : t("code.resending")}
+            />
           ) : (
             primaryLabel
           )}
         </Button>
       </form>
 
-      {!blocked && !sendLimited ? (
-        <div className="mt-4 text-center text-sm text-muted-foreground">
-          {t("code.noCode")}{" "}
-          <Button
-            type="button"
-            variant="link"
-            className="min-h-11 px-1 font-medium text-foreground tabular-nums"
-            disabled={coolingDown || resending}
-            aria-busy={resending || undefined}
-            onClick={() => void onResend()}
-          >
-            {resending ? (
-              <>
-                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                {t("code.resending")}
-              </>
-            ) : coolingDown ? (
-              t("code.resendIn", { time: formatCountdown(secondsLeft) })
-            ) : (
-              t("code.resend")
-            )}
-          </Button>
-        </div>
-      ) : null}
+      {blocked || sendLimited ? null : (
+        <ResendRow
+          coolingDown={coolingDown}
+          onResend={onResend}
+          resending={resending}
+          secondsLeft={secondsLeft}
+          t={t}
+        />
+      )}
 
-      <p className="sr-only" aria-live="polite">
+      <p aria-live="polite" className="sr-only">
         {cooldownAnnouncement}
       </p>
     </div>

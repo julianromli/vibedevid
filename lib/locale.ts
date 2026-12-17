@@ -21,7 +21,9 @@ export const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 export const SSR_LOCALE_GLOBAL = "__VIBEDEV_LOCALE__";
 
 export function isLocale(value: string | null | undefined): value is Locale {
-  return typeof value === "string" && (LOCALES as readonly string[]).includes(value);
+  return (
+    typeof value === "string" && (LOCALES as readonly string[]).includes(value)
+  );
 }
 
 function readDocumentCookie(): string {
@@ -35,7 +37,10 @@ function readDocumentCookie(): string {
   }
 }
 
-function parseCookieValue(cookieHeader: string, name: string): string | undefined {
+function parseCookieValue(
+  cookieHeader: string,
+  name: string
+): string | undefined {
   if (!cookieHeader) {
     return undefined;
   }
@@ -83,7 +88,9 @@ export function readSsrLocaleMarker(): Locale | undefined {
     return undefined;
   }
   try {
-    return isLocale(window.__VIBEDEV_LOCALE__) ? window.__VIBEDEV_LOCALE__ : undefined;
+    return isLocale(window.__VIBEDEV_LOCALE__)
+      ? window.__VIBEDEV_LOCALE__
+      : undefined;
   } catch {
     return undefined;
   }

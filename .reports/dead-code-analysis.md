@@ -153,7 +153,10 @@ Before deleting these, verify they're not dynamically imported:
 ```typescript
 // app/api/vibe-videos/[id]/route.ts
 // Change params destructuring to await Promise
-export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
   const { id } = await params;
   // ...
 }

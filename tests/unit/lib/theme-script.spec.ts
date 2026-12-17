@@ -4,13 +4,20 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { ClientThemeProvider } from "@/components/client-theme-provider";
 import { themeScript } from "@/lib/theme-script";
 
+const PLAIN_SCRIPT_TAG_RE = /<script type="text\/plain"/u;
+
 function run(stored: string | null, systemDark = false) {
   const html = document.documentElement;
   html.className = "font-sans antialiased";
   html.style.colorScheme = "";
-  if (stored === null) localStorage.removeItem("theme");
-  else localStorage.setItem("theme", stored);
-  vi.stubGlobal("matchMedia", (q: string) => ({ matches: systemDark && q.includes("dark") }));
+  if (stored === null) {
+    localStorage.removeItem("theme");
+  } else {
+    localStorage.setItem("theme", stored);
+  }
+  vi.stubGlobal("matchMedia", (q: string) => ({
+    matches: systemDark && q.includes("dark"),
+  }));
   new Function(themeScript)();
   return `${html.className}|${html.style.colorScheme}`;
 }
@@ -37,6 +44,6 @@ describe("themeScript", () => {
 
   it("next-themes' own body script is rendered inert", () => {
     const html = renderToString(createElement(ClientThemeProvider, null, "x"));
-    expect(html).toMatch(/<script type="text\/plain"/);
+    expect(html).toMatch(PLAIN_SCRIPT_TAG_RE);
   });
 });

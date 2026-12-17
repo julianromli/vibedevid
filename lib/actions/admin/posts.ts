@@ -1,56 +1,76 @@
+import type { SQL } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  lte,
+  or,
+} from "drizzle-orm";
+import { requireAdmin } from "@/lib/auth/permissions";
 import { getDb } from "@/lib/db";
 import { containsPattern } from "@/lib/db/like-pattern";
-import { posts, users, postTags, blogPostTags, comments, likes, views } from "@/lib/db/schema";
 import { toPostDto } from "@/lib/db/mappers";
+import {
+  blogPostTags,
+  comments,
+  likes,
+  posts,
+  postTags,
+  users,
+  views,
+} from "@/lib/db/schema";
 import { requireUser } from "@/lib/server/auth";
-import { requireAdmin } from "@/lib/auth/permissions";
-import { eq, and, gte, lte, desc, count, or, ilike, inArray } from "drizzle-orm";
 
 const DEFAULT_PAGE_SIZE = 20;
+const NON_TAG_SLUG_CHARS_PATTERN = /[^a-z0-9]+/gu;
 
 export interface AdminPost {
-  id: string;
-  slug: string;
-  title: string;
-  content: object;
-  excerpt: string | null;
-  cover_image: string | null;
-  status: "draft" | "published" | "archived";
-  featured: boolean;
-  view_count: number;
-  read_time_minutes: number | null;
-  published_at: string | null;
-  created_at: string;
-  updated_at: string;
-  author_id: string;
   author: {
     username: string;
     display_name: string;
     avatar_url: string | null;
   };
+  author_id: string;
+  content: object;
+  cover_image: string | null;
+  created_at: string;
+  excerpt: string | null;
+  featured: boolean;
+  id: string;
+  published_at: string | null;
+  read_time_minutes: number | null;
+  slug: string;
+  status: "draft" | "published" | "archived";
   tags: string[];
+  title: string;
+  updated_at: string;
+  view_count: number;
 }
 
 export interface GetAllPostsResult {
+  error?: string;
   posts: AdminPost[];
   totalCount: number;
-  error?: string;
 }
 
 export interface PostFilters {
-  status?: "all" | "draft" | "published" | "archived";
   authorId?: string;
   dateFrom?: string;
   dateTo?: string;
-  search?: string;
   featured?: boolean;
+  search?: string;
+  status?: "all" | "draft" | "published" | "archived";
 }
 
 export interface Tag {
+  created_at: string;
   id: string;
   name: string;
   slug: string;
-  created_at: string;
 }
 
 async function checkAdminAccess() {
@@ -61,14 +81,14 @@ async function checkAdminAccess() {
 
 export async function getAllPosts(
   filters: PostFilters = {},
-  page: number = 1,
-  pageSize: number = DEFAULT_PAGE_SIZE,
+  page = 1,
+  pageSize: number = DEFAULT_PAGE_SIZE
 ): Promise<GetAllPostsResult> {
   try {
     await checkAdminAccess();
 
     const db = getDb();
-    const conditions = [];
+    const conditions: (SQL | undefined)[] = [];
 
     if (filters.status && filters.status !== "all") {
       conditions.push(eq(posts.status, filters.status));
@@ -87,7 +107,9 @@ export async function getAllPosts(
     }
     if (filters.search) {
       const pattern = containsPattern(filters.search);
-      conditions.push(or(ilike(posts.title, pattern), ilike(posts.excerpt, pattern)));
+      conditions.push(
+        or(ilike(posts.title, pattern), ilike(posts.excerpt, pattern))
+      );
     }
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
@@ -122,11 +144,13 @@ export async function getAllPosts(
         : [];
 
     const tagsByPost = new Map<string, string[]>();
-    tagRows.forEach((row) => {
+    for (const row of tagRows) {
       const existing = tagsByPost.get(row.postId) || [];
-      if (row.tagName) existing.push(row.tagName);
+      if (row.tagName) {
+        existing.push(row.tagName);
+      }
       tagsByPost.set(row.postId, existing);
-    });
+    }
 
     const formattedPosts: AdminPost[] = postRows.map((row) => {
       const mapped = toPostDto(row.post);
@@ -170,7 +194,7 @@ export async function getAllPosts(
 
 export async function adminUpdatePost(
   postId: string,
-  updates: Partial<AdminPost>,
+  updates: Partial<AdminPost>
 ): Promise<{ success: boolean; error?: string }> {
   try {
     await checkAdminAccess();
@@ -190,14 +214,27 @@ export async function adminUpdatePost(
       updatedAt: new Date(),
     };
 
-    if (updates.title !== undefined) updateData.title = updates.title;
-    if (updates.excerpt !== undefined) updateData.excerpt = updates.excerpt;
-    if (updates.cover_image !== undefined) updateData.coverImage = updates.cover_image;
-    if (updates.status !== undefined) updateData.status = updates.status;
-    if (updates.featured !== undefined) updateData.featured = updates.featured;
-    if (updates.read_time_minutes !== undefined)
+    if (updates.title !== undefined) {
+      updateData.title = updates.title;
+    }
+    if (updates.excerpt !== undefined) {
+      updateData.excerpt = updates.excerpt;
+    }
+    if (updates.cover_image !== undefined) {
+      updateData.coverImage = updates.cover_image;
+    }
+    if (updates.status !== undefined) {
+      updateData.status = updates.status;
+    }
+    if (updates.featured !== undefined) {
+      updateData.featured = updates.featured;
+    }
+    if (updates.read_time_minutes !== undefined) {
       updateData.readTimeMinutes = updates.read_time_minutes;
-    if (updates.content !== undefined) updateData.content = updates.content;
+    }
+    if (updates.content !== undefined) {
+      updateData.content = updates.content;
+    }
 
     if (updates.status === "published") {
       const [currentPost] = await db
@@ -240,13 +277,16 @@ async function updatePostTags(postId: string, tagNames: string[]) {
 
   await db.delete(blogPostTags).where(eq(blogPostTags.postId, postId));
 
-  if (tagNames.length === 0) return;
+  if (tagNames.length === 0) {
+    return;
+  }
 
   const tagIds: string[] = [];
 
   for (const tagName of tagNames) {
-    const slug = tagName.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const slug = tagName.toLowerCase().replace(NON_TAG_SLUG_CHARS_PATTERN, "-");
 
+    // biome-ignore lint/performance/noAwaitInLoops: find-or-create per tag; serial so duplicate names in one request reuse the tag created earlier
     const [existingTag] = await db
       .select({ id: postTags.id })
       .from(postTags)
@@ -268,12 +308,14 @@ async function updatePostTags(postId: string, tagNames: string[]) {
   }
 
   if (tagIds.length > 0) {
-    await db.insert(blogPostTags).values(tagIds.map((tagId) => ({ postId, tagId })));
+    await db
+      .insert(blogPostTags)
+      .values(tagIds.map((tagId) => ({ postId, tagId })));
   }
 }
 
 export async function adminDeletePost(
-  postId: string,
+  postId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
     await checkAdminAccess();
@@ -308,7 +350,7 @@ export async function adminDeletePost(
 
 export async function togglePostFeatured(
   postId: string,
-  featured: boolean,
+  featured: boolean
 ): Promise<{ success: boolean; error?: string }> {
   try {
     await checkAdminAccess();
@@ -329,7 +371,10 @@ export async function togglePostFeatured(
     console.error("Toggle post featured error:", error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to toggle featured status",
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to toggle featured status",
     };
   }
 }
@@ -358,16 +403,19 @@ export async function getAllTags(): Promise<{ tags: Tag[]; error?: string }> {
 }
 
 export async function createTag(
-  name: string,
+  name: string
 ): Promise<{ success: boolean; tag?: Tag; error?: string }> {
   try {
     await checkAdminAccess();
 
     const db = getDb();
-    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const slug = name.toLowerCase().replace(NON_TAG_SLUG_CHARS_PATTERN, "-");
 
     try {
-      const [tag] = await db.insert(postTags).values({ name, slug }).returning();
+      const [tag] = await db
+        .insert(postTags)
+        .values({ name, slug })
+        .returning();
 
       if (!tag) {
         return { success: false, error: "Failed to create tag" };
@@ -387,7 +435,10 @@ export async function createTag(
       if (pgError.code === "23505") {
         return { success: false, error: "Tag already exists" };
       }
-      return { success: false, error: pgError.message || "Failed to create tag" };
+      return {
+        success: false,
+        error: pgError.message || "Failed to create tag",
+      };
     }
   } catch (error) {
     return {
@@ -397,7 +448,9 @@ export async function createTag(
   }
 }
 
-export async function deleteTag(tagId: string): Promise<{ success: boolean; error?: string }> {
+export async function deleteTag(
+  tagId: string
+): Promise<{ success: boolean; error?: string }> {
   try {
     await checkAdminAccess();
 

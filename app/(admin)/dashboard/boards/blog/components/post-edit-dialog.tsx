@@ -25,16 +25,20 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { adminUpdatePostFn } from "@/lib/actions/admin/posts.functions";
 import type { AdminPost } from "@/lib/actions/admin/posts";
+import { adminUpdatePostFn } from "@/lib/actions/admin/posts.functions";
 
 interface PostEditDialogProps {
-  post: AdminPost;
-  open: boolean;
   onOpenChange: (open: boolean) => void;
+  open: boolean;
+  post: AdminPost;
 }
 
-export function PostEditDialog({ post, open, onOpenChange }: PostEditDialogProps) {
+export function PostEditDialog({
+  post,
+  open,
+  onOpenChange,
+}: PostEditDialogProps) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [newTag, setNewTag] = useState("");
@@ -45,7 +49,7 @@ export function PostEditDialog({ post, open, onOpenChange }: PostEditDialogProps
     status: post.status,
     featured: post.featured,
     read_time_minutes: post.read_time_minutes || 0,
-    tags: post.tags || [],
+    tags: post.tags,
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -53,7 +57,9 @@ export function PostEditDialog({ post, open, onOpenChange }: PostEditDialogProps
     setIsLoading(true);
 
     try {
-      const result = await adminUpdatePostFn({ data: { postId: post.id, updates: formData } });
+      const result = await adminUpdatePostFn({
+        data: { postId: post.id, updates: formData },
+      });
 
       if (result.success) {
         toast.success("Post updated successfully");
@@ -62,7 +68,7 @@ export function PostEditDialog({ post, open, onOpenChange }: PostEditDialogProps
       } else {
         toast.error(result.error || "Failed to update post");
       }
-    } catch (error) {
+    } catch {
       toast.error("An error occurred");
     } finally {
       setIsLoading(false);
@@ -84,8 +90,8 @@ export function PostEditDialog({ post, open, onOpenChange }: PostEditDialogProps
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+    <Dialog onOpenChange={onOpenChange} open={open}>
+      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Edit Post</DialogTitle>
           <DialogDescription>
@@ -93,14 +99,16 @@ export function PostEditDialog({ post, open, onOpenChange }: PostEditDialogProps
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4 py-4">
+        <form className="space-y-4 py-4" onSubmit={handleSubmit}>
           <div className="space-y-2">
             <Label htmlFor="title">Title</Label>
             <Input
               id="title"
-              value={formData.title}
-              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, title: e.target.value })
+              }
               required
+              value={formData.title}
             />
           </div>
 
@@ -108,10 +116,12 @@ export function PostEditDialog({ post, open, onOpenChange }: PostEditDialogProps
             <Label htmlFor="excerpt">Excerpt</Label>
             <Textarea
               id="excerpt"
-              value={formData.excerpt}
-              onChange={(e) => setFormData({ ...formData, excerpt: e.target.value })}
-              rows={3}
+              onChange={(e) =>
+                setFormData({ ...formData, excerpt: e.target.value })
+              }
               placeholder="Brief description of the post"
+              rows={3}
+              value={formData.excerpt}
             />
           </div>
 
@@ -119,10 +129,12 @@ export function PostEditDialog({ post, open, onOpenChange }: PostEditDialogProps
             <Label htmlFor="cover_image">Cover Image URL</Label>
             <Input
               id="cover_image"
+              onChange={(e) =>
+                setFormData({ ...formData, cover_image: e.target.value })
+              }
+              placeholder="https://example.com/image.jpg"
               type="url"
               value={formData.cover_image}
-              onChange={(e) => setFormData({ ...formData, cover_image: e.target.value })}
-              placeholder="https://example.com/image.jpg"
             />
           </div>
 
@@ -130,10 +142,10 @@ export function PostEditDialog({ post, open, onOpenChange }: PostEditDialogProps
             <div className="space-y-2">
               <Label htmlFor="status">Status</Label>
               <Select
-                value={formData.status}
                 onValueChange={(value: "draft" | "published" | "archived") =>
                   setFormData({ ...formData, status: value })
                 }
+                value={formData.status}
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -150,37 +162,46 @@ export function PostEditDialog({ post, open, onOpenChange }: PostEditDialogProps
               <Label htmlFor="read_time">Read Time (minutes)</Label>
               <Input
                 id="read_time"
-                type="number"
                 min={1}
-                value={formData.read_time_minutes}
                 onChange={(e) =>
-                  setFormData({ ...formData, read_time_minutes: parseInt(e.target.value) || 0 })
+                  setFormData({
+                    ...formData,
+                    read_time_minutes: Number.parseInt(e.target.value, 10) || 0,
+                  })
                 }
+                type="number"
+                value={formData.read_time_minutes}
               />
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label>Tags</Label>
+            <Label htmlFor="new_tag">Tags</Label>
             <div className="flex gap-2">
               <Input
-                value={newTag}
+                id="new_tag"
                 onChange={(e) => setNewTag(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addTag())}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addTag();
+                  }
+                }}
                 placeholder="Add a tag..."
+                value={newTag}
               />
-              <Button type="button" variant="secondary" onClick={addTag}>
+              <Button onClick={addTag} type="button" variant="secondary">
                 Add
               </Button>
             </div>
-            <div className="flex flex-wrap gap-2 mt-2">
+            <div className="mt-2 flex flex-wrap gap-2">
               {formData.tags.map((tag) => (
-                <Badge key={tag} variant="secondary" className="gap-1">
+                <Badge className="gap-1" key={tag} variant="secondary">
                   {tag}
                   <button
-                    type="button"
+                    className="hover:text-destructive ml-1"
                     onClick={() => removeTag(tag)}
-                    className="ml-1 hover:text-destructive"
+                    type="button"
                   >
                     <IconX className="h-3 w-3" />
                   </button>
@@ -192,27 +213,29 @@ export function PostEditDialog({ post, open, onOpenChange }: PostEditDialogProps
           <div className="flex items-center justify-between rounded-lg border p-4">
             <div className="space-y-0.5">
               <Label htmlFor="featured">Featured Post</Label>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-muted-foreground text-sm">
                 Featured posts appear prominently on the blog
               </p>
             </div>
             <Switch
-              id="featured"
               checked={formData.featured}
-              onCheckedChange={(checked) => setFormData({ ...formData, featured: checked })}
+              id="featured"
+              onCheckedChange={(checked) =>
+                setFormData({ ...formData, featured: checked })
+              }
             />
           </div>
 
           <DialogFooter>
             <Button
+              disabled={isLoading}
+              onClick={() => onOpenChange(false)}
               type="button"
               variant="outline"
-              onClick={() => onOpenChange(false)}
-              disabled={isLoading}
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isLoading}>
+            <Button disabled={isLoading} type="submit">
               {isLoading ? "Saving..." : "Save Changes"}
             </Button>
           </DialogFooter>

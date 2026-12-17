@@ -6,8 +6,10 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { type UsernameState, useUsernameClaim } from "@/hooks/use-username-claim";
-import { USERNAME_MAX_LENGTH, type UsernameError } from "@/lib/username";
+import type { UsernameState } from "@/hooks/use-username-claim";
+import { useUsernameClaim } from "@/hooks/use-username-claim";
+import type { UsernameError } from "@/lib/username";
+import { USERNAME_MAX_LENGTH } from "@/lib/username";
 import { cn } from "@/lib/utils";
 import {
   AuthHeading,
@@ -16,7 +18,8 @@ import {
   authInputClassName,
   authPrimaryButtonClassName,
 } from "./auth-card";
-import { FieldMessage, type FieldMessageTone } from "./field-message";
+import type { FieldMessageTone } from "./field-message";
+import { FieldMessage } from "./field-message";
 
 const MESSAGE_ID = "username-message";
 const SUGGESTIONS_ID = "username-suggestions";
@@ -29,12 +32,24 @@ const ERROR_KEY: Record<UsernameError, string> = {
   reserved: "errors.usernameReserved",
 };
 
+function UsernameStatusIcon({ kind }: { kind: UsernameState["kind"] }) {
+  if (kind === "checking") {
+    return <Loader2 className="text-muted-foreground size-4 animate-spin" />;
+  }
+  if (kind === "available") {
+    return <Check className="text-foreground dark:text-primary size-4" />;
+  }
+  return null;
+}
+
 function useMessage(
   state: UsernameState,
-  saveError: "generic" | null,
+  saveError: "generic" | null
 ): { tone: FieldMessageTone; text: string } {
   const { t } = useTranslation("auth");
-  if (saveError) return { tone: "error", text: t("errors.generic") };
+  if (saveError) {
+    return { tone: "error", text: t("errors.generic") };
+  }
   switch (state.kind) {
     case "hint":
       return { tone: "hint", text: t("username.hint") };
@@ -45,14 +60,26 @@ function useMessage(
     case "available":
       return {
         tone: "success",
-        text: t("username.available", { url: `vibedeveloper.id/${state.username}` }),
+        text: t("username.available", {
+          url: `vibedeveloper.id/${state.username}`,
+        }),
       };
     case "taken":
-      return { tone: "error", text: t("errors.usernameTaken", { username: state.username }) };
+      return {
+        tone: "error",
+        text: t("errors.usernameTaken", { username: state.username }),
+      };
     case "reserved":
-      return { tone: "error", text: t("errors.usernameReserved", { username: state.username }) };
+      return {
+        tone: "error",
+        text: t("errors.usernameReserved", { username: state.username }),
+      };
     case "checkFailed":
       return { tone: "error", text: t("errors.usernameCheckFailed") };
+    default: {
+      const unhandled: never = state;
+      throw new Error(`Unhandled username state: ${JSON.stringify(unhandled)}`);
+    }
   }
 }
 
@@ -77,7 +104,9 @@ export function UsernameClaim({
 
   useEffect(() => {
     const input = inputRef.current;
-    if (!input) return;
+    if (!input) {
+      return;
+    }
     input.focus();
   }, []);
 
@@ -88,63 +117,63 @@ export function UsernameClaim({
       <AuthSubtitle>{t("username.subtitle")}</AuthSubtitle>
 
       <form
-        noValidate
         className="mt-6 space-y-4"
+        noValidate
         onSubmit={async (event) => {
           event.preventDefault();
           const done = await claim.submit();
-          if (!done) inputRef.current?.focus();
+          if (!done) {
+            inputRef.current?.focus();
+          }
         }}
       >
         <div className="space-y-2">
-          <Label htmlFor="username" className="text-sm font-medium">
+          <Label className="text-sm font-medium" htmlFor="username">
             {t("username.label")}
           </Label>
           <div className="relative">
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-base text-muted-foreground"
+              className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-base"
             >
               @
             </span>
             <Input
-              ref={inputRef}
-              id="username"
-              name="username"
+              aria-describedby={MESSAGE_ID}
+              aria-invalid={isError || undefined}
+              autoCapitalize="none"
               // A new handle, not a saved login: keep autofill and password managers out.
               autoComplete="off"
+              autoCorrect="off"
+              className={cn(authInputClassName, "pr-11 pl-9")}
               data-1p-ignore
               data-lpignore="true"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
+              enterKeyHint="done"
+              id="username"
               inputMode="text"
               maxLength={USERNAME_MAX_LENGTH}
-              enterKeyHint="done"
-              value={claim.username}
-              readOnly={claim.saving}
-              onChange={(event) => claim.change(event.target.value)}
+              name="username"
               onBlur={claim.blur}
-              aria-invalid={isError || undefined}
-              aria-describedby={MESSAGE_ID}
-              className={cn(authInputClassName, "pr-11 pl-9")}
+              onChange={(event) => claim.change(event.target.value)}
+              readOnly={claim.saving}
+              ref={inputRef}
+              spellCheck={false}
+              value={claim.username}
             />
             <span
-              className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2"
               aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2"
             >
-              {claim.state.kind === "checking" ? (
-                <Loader2 className="size-4 animate-spin text-muted-foreground" />
-              ) : claim.state.kind === "available" ? (
-                <Check className="size-4 text-foreground dark:text-primary" />
-              ) : null}
+              <UsernameStatusIcon kind={claim.state.kind} />
             </span>
           </div>
           <FieldMessage
-            key={`${message.tone}:${message.text}`}
             id={MESSAGE_ID}
+            key={`${message.tone}:${message.text}`}
             tone={
-              message.tone === "hint" && claim.state.kind === "checking" ? "hint" : message.tone
+              message.tone === "hint" && claim.state.kind === "checking"
+                ? "hint"
+                : message.tone
             }
           >
             {message.text}
@@ -153,38 +182,41 @@ export function UsernameClaim({
 
         {suggestions.length > 0 ? (
           <div className="space-y-2">
-            <p id={SUGGESTIONS_ID} className="text-sm text-muted-foreground">
+            <p className="text-muted-foreground text-sm" id={SUGGESTIONS_ID}>
               {t("username.suggestions")}
             </p>
-            <div role="group" aria-labelledby={SUGGESTIONS_ID} className="flex flex-wrap gap-2">
+            <fieldset
+              aria-labelledby={SUGGESTIONS_ID}
+              className="flex min-w-0 flex-wrap gap-2"
+            >
               {suggestions.map((suggestion) => (
                 <Button
-                  key={suggestion}
-                  type="button"
-                  variant="outline"
-                  size="sm"
                   className="relative h-9 rounded-full after:absolute after:-inset-1"
+                  key={suggestion}
                   onClick={() => {
                     claim.pickSuggestion(suggestion);
                     inputRef.current?.focus();
                   }}
+                  size="sm"
+                  type="button"
+                  variant="outline"
                 >
                   @{suggestion}
                 </Button>
               ))}
-            </div>
+            </fieldset>
           </div>
         ) : null}
 
         <Button
-          type="submit"
-          disabled={claim.saving}
           aria-busy={claim.saving || undefined}
           className={authPrimaryButtonClassName}
+          disabled={claim.saving}
+          type="submit"
         >
           {claim.saving ? (
             <>
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              <Loader2 aria-hidden="true" className="size-4 animate-spin" />
               {t("username.saving")}
             </>
           ) : (
@@ -195,11 +227,11 @@ export function UsernameClaim({
 
       <div className="mt-2 text-center">
         <Button
+          className="text-muted-foreground min-h-11 text-sm"
+          disabled={claim.saving}
+          onClick={onSignOut}
           type="button"
           variant="link"
-          className="min-h-11 text-sm text-muted-foreground"
-          onClick={onSignOut}
-          disabled={claim.saving}
         >
           {t("username.signOut")}
         </Button>

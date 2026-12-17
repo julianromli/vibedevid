@@ -17,13 +17,18 @@ interface HyperdriveBinding {
  * 2. `DATABASE_URL` (local dev, tests, Node scripts).
  */
 export function resolveDatabaseUrl(): string {
-  const env = (globalThis as { __env__?: { HYPERDRIVE?: HyperdriveBinding } }).__env__;
+  const env = (globalThis as { __env__?: { HYPERDRIVE?: HyperdriveBinding } })
+    .__env__;
   const fromHyperdrive = env?.HYPERDRIVE?.connectionString;
-  if (fromHyperdrive) return fromHyperdrive;
+  if (fromHyperdrive) {
+    return fromHyperdrive;
+  }
 
   const { databaseUrl } = getServerRuntimeSecrets();
   if (!databaseUrl) {
-    throw new Error("No database configured: bind HYPERDRIVE or set DATABASE_URL");
+    throw new Error(
+      "No database configured: bind HYPERDRIVE or set DATABASE_URL"
+    );
   }
   return databaseUrl;
 }
@@ -64,7 +69,9 @@ const requestDbs = new WeakMap<Request, Db>();
  */
 export function getDb(): Db {
   const request = currentRequest();
-  if (!request) return createDb();
+  if (!request) {
+    return createDb();
+  }
 
   let db = requestDbs.get(request);
   if (!db) {
@@ -74,4 +81,4 @@ export function getDb(): Db {
   return db;
 }
 
-export { schema };
+export * as schema from "./schema";

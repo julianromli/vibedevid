@@ -1,25 +1,44 @@
-import { type CookieSerializeOptions, serialize } from "cookie-es";
+import type { CookieSerializeOptions } from "cookie-es";
+import { serialize } from "cookie-es";
 import { eq } from "drizzle-orm";
-import { type Locale, routing } from "@/i18n";
+import type { Locale } from "@/i18n";
+import { routing } from "@/i18n";
+import {
+  AUTH_PATH,
+  ONBOARDING_PATH,
+  resolveOnboardingRedirect,
+} from "@/lib/auth/onboarding-gate";
 import { getSafeRedirectPath } from "@/lib/auth/redirect-path";
 import { getAuth } from "@/lib/auth/server";
-import { AUTH_PATH, ONBOARDING_PATH, resolveOnboardingRedirect } from "@/lib/auth/onboarding-gate";
 import { getDb } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { LOCALE_COOKIE_MAX_AGE, LOCALE_COOKIE_NAME } from "@/lib/locale";
 import { canonicalHostRedirectResponse } from "@/lib/seo/site-url";
 
-type CookieRecord = { name: string; value: string; options?: CookieSerializeOptions };
+const STATIC_ASSET_EXTENSION_PATTERN =
+  /\.(?:svg|png|jpg|jpeg|gif|webp|ico|js|css|woff2?|map|txt|xml|json)$/iu;
+
+interface CookieRecord {
+  name: string;
+  options?: CookieSerializeOptions;
+  value: string;
+}
 
 function parseRequestCookies(request: Request): CookieRecord[] {
   const header = request.headers.get("cookie");
-  if (!header) return [];
+  if (!header) {
+    return [];
+  }
 
   return header.split(";").flatMap((part) => {
     const trimmed = part.trim();
-    if (!trimmed) return [];
+    if (!trimmed) {
+      return [];
+    }
     const separator = trimmed.indexOf("=");
-    if (separator === -1) return [];
+    if (separator === -1) {
+      return [];
+    }
     const name = trimmed.slice(0, separator);
     const value = trimmed.slice(separator + 1);
     return [{ name, value: decodeURIComponent(value) }];
@@ -27,7 +46,8 @@ function parseRequestCookies(request: Request): CookieRecord[] {
 }
 
 function getCookieValue(request: Request, name: string): string | undefined {
-  return parseRequestCookies(request).find((cookie) => cookie.name === name)?.value;
+  return parseRequestCookies(request).find((cookie) => cookie.name === name)
+    ?.value;
 }
 
 function appendSetCookie(headers: Headers, cookie: CookieRecord) {
@@ -37,7 +57,7 @@ function appendSetCookie(headers: Headers, cookie: CookieRecord) {
       path: "/",
       sameSite: "lax",
       ...cookie.options,
-    }),
+    })
   );
 }
 
@@ -47,6 +67,12 @@ function createRedirectResponse(url: URL, cookies: CookieRecord[]): Response {
     appendSetCookie(headers, cookie);
   }
   return new Response(null, { status: 302, headers });
+}
+
+function onboardingPathFor(target: string): string {
+  return target === "/"
+    ? ONBOARDING_PATH
+    : `${ONBOARDING_PATH}?redirectTo=${encodeURIComponent(target)}`;
 }
 
 function localeCookie(locale: string): CookieRecord {
@@ -72,7 +98,10 @@ function getLocaleFromRequest(request: Request, pathname: string): Locale {
   const acceptLanguage = request.headers.get("Accept-Language");
   if (acceptLanguage) {
     const preferredLocale = acceptLanguage.split(",")[0]?.split("-")[0];
-    if (preferredLocale && routing.locales.includes(preferredLocale as Locale)) {
+    if (
+      preferredLocale &&
+      routing.locales.includes(preferredLocale as Locale)
+    ) {
       return preferredLocale as Locale;
     }
   }
@@ -101,7 +130,7 @@ export function shouldSkipRequestMiddleware(pathname: string): boolean {
     return true;
   }
 
-  return /\.(?:svg|png|jpg|jpeg|gif|webp|ico|js|css|woff2?|map|txt|xml|json)$/i.test(pathname);
+  return STATIC_ASSET_EXTENSION_PATTERN.test(pathname);
 }
 
 /**
@@ -116,18 +145,18 @@ export function shouldSkipRequestMiddleware(pathname: string): boolean {
  * No manual Set-Cookie merging needed — that was the source of the duplicate
  * cookie bug that caused sessions to be lost on refresh.
  */
-export async function applyLocaleMiddleware(
+export function applyLocaleMiddleware(
   request: Request,
-  pathname: string,
+  pathname: string
 ): Promise<Response | { localeCookies: CookieRecord[]; pathname: string }> {
   if (pathname === "/") {
-    return { localeCookies: [localeCookie("id")], pathname };
+    return Promise.resolve({ localeCookies: [localeCookie("id")], pathname });
   }
 
-  return {
+  return Promise.resolve({
     localeCookies: [localeCookie(getLocaleFromRequest(request, pathname))],
     pathname,
-  };
+  });
 }
 
 async function isUsernameClaimed(userId: string): Promise<boolean> {
@@ -142,7 +171,7 @@ async function isUsernameClaimed(userId: string): Promise<boolean> {
 export async function applyAuthMiddleware(
   request: Request,
   pathname: string,
-  localeCookies: CookieRecord[],
+  localeCookies: CookieRecord[]
 ): Promise<Response | { cookies: CookieRecord[] }> {
   const pendingCookies: CookieRecord[] = [...localeCookies];
 
@@ -154,20 +183,25 @@ export async function applyAuthMiddleware(
   }
 
   try {
-    const session = await getAuth().api.getSession({ headers: request.headers });
+    const session = await getAuth().api.getSession({
+      headers: request.headers,
+    });
     const requestUrl = new URL(request.url);
     const hasSession = Boolean(session?.user);
-    const usernameClaimed = session?.user ? await isUsernameClaimed(session.user.id) : false;
+    const usernameClaimed = session?.user
+      ? await isUsernameClaimed(session.user.id)
+      : false;
 
     // Signed-in users skip the sign-in page. New users go to onboarding first.
     if (hasSession && pathname.startsWith(AUTH_PATH)) {
-      const target = getSafeRedirectPath(requestUrl.searchParams.get("redirectTo"));
-      const destination = usernameClaimed
-        ? target
-        : target === "/"
-          ? ONBOARDING_PATH
-          : `${ONBOARDING_PATH}?redirectTo=${encodeURIComponent(target)}`;
-      return createRedirectResponse(new URL(destination, requestUrl.origin), pendingCookies);
+      const target = getSafeRedirectPath(
+        requestUrl.searchParams.get("redirectTo")
+      );
+      const destination = usernameClaimed ? target : onboardingPathFor(target);
+      return createRedirectResponse(
+        new URL(destination, requestUrl.origin),
+        pendingCookies
+      );
     }
 
     const redirect = resolveOnboardingRedirect({
@@ -178,7 +212,10 @@ export async function applyAuthMiddleware(
       usernameClaimed,
     });
     if (redirect) {
-      return createRedirectResponse(new URL(redirect, requestUrl.origin), pendingCookies);
+      return createRedirectResponse(
+        new URL(redirect, requestUrl.origin),
+        pendingCookies
+      );
     }
   } catch (error) {
     console.error("[request-middleware] auth error:", error);
@@ -199,8 +236,13 @@ export async function applyAuthMiddleware(
  * (per Fetch API spec), corrupting cookies. This version avoids that by
  * using getSetCookie() to preserve them as separate entries.
  */
-export function withResponseCookies(response: Response, cookies: CookieRecord[]): Response {
-  if (cookies.length === 0) return response;
+export function withResponseCookies(
+  response: Response,
+  cookies: CookieRecord[]
+): Response {
+  if (cookies.length === 0) {
+    return response;
+  }
 
   const headers = new Headers();
   response.headers.forEach((value, key) => {

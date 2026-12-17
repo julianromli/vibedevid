@@ -9,20 +9,20 @@
 // NEVER import this module from client-reachable code — it exposes secrets.
 
 interface ServerRuntimeSecrets {
-  databaseUrl: string;
-  betterAuthSecret: string;
-  betterAuthUrl: string;
-  resendApiKey: string;
-  emailFrom: string;
-  openrouterApiKey: string;
-  uploadthingToken: string;
-  siteUrl: string;
-  /** Not secret: comma-separated exact emails allowed to sign up outside the domain list. */
-  newAccountAllowedEmails: string;
   /** Not secret: host suffix of this worker's Cloudflare preview URLs, e.g. "-vibedevid.<account>.workers.dev". */
   authPreviewHostSuffix: string;
+  betterAuthSecret: string;
+  betterAuthUrl: string;
+  databaseUrl: string;
+  emailFrom: string;
   /** Optional: raises the GitHub API rate limit for repository import. */
   githubToken: string;
+  /** Not secret: comma-separated exact emails allowed to sign up outside the domain list. */
+  newAccountAllowedEmails: string;
+  openrouterApiKey: string;
+  resendApiKey: string;
+  siteUrl: string;
+  uploadthingToken: string;
 }
 
 type EnvRecord = Record<string, string | undefined>;
@@ -34,7 +34,8 @@ function readEnv(name: string): string {
     return fromCf;
   }
 
-  const fromProcess = typeof process !== "undefined" ? process.env?.[name] : undefined;
+  const fromProcess =
+    typeof process === "undefined" ? undefined : process.env?.[name];
   return fromProcess || "";
 }
 
@@ -42,7 +43,8 @@ export function getServerRuntimeSecrets(): ServerRuntimeSecrets {
   return {
     databaseUrl: readEnv("DATABASE_URL"),
     betterAuthSecret: readEnv("BETTER_AUTH_SECRET"),
-    betterAuthUrl: readEnv("BETTER_AUTH_URL") || readEnv("NEXT_PUBLIC_SITE_URL"),
+    betterAuthUrl:
+      readEnv("BETTER_AUTH_URL") || readEnv("NEXT_PUBLIC_SITE_URL"),
     resendApiKey: readEnv("RESEND_API_KEY"),
     emailFrom: readEnv("EMAIL_FROM"),
     openrouterApiKey: readEnv("OPENROUTER_API_KEY"),

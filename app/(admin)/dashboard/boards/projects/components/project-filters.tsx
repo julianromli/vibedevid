@@ -26,7 +26,9 @@ export function ProjectFilters({ categories }: ProjectFiltersProps) {
 
   const [search, setSearch] = useState(searchParams.get("search") || "");
   const [status, setStatus] = useState(searchParams.get("status") || "all");
-  const [category, setCategory] = useState(searchParams.get("category") || "all");
+  const [category, setCategory] = useState(
+    searchParams.get("category") || "all"
+  );
 
   const applyFilters = () => {
     navigate({
@@ -34,8 +36,8 @@ export function ProjectFilters({ categories }: ProjectFiltersProps) {
       search: {
         tab: BOARD_TAB,
         search: search || undefined,
-        status: status !== "all" ? status : undefined,
-        category: category !== "all" ? category : undefined,
+        status: status === "all" ? undefined : status,
+        category: category === "all" ? undefined : category,
         // Reset to first page on filter change
         page: undefined,
       },
@@ -53,19 +55,19 @@ export function ProjectFilters({ categories }: ProjectFiltersProps) {
 
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-      <div className="relative flex-1 max-w-sm">
-        <IconSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+      <div className="relative max-w-sm flex-1">
+        <IconSearch className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
         <Input
-          placeholder="Search projects..."
-          value={search}
+          className="pl-10"
           onChange={(e) => setSearch(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && applyFilters()}
-          className="pl-10"
+          placeholder="Search projects..."
+          value={search}
         />
       </div>
 
       <div className="flex items-center gap-2">
-        <Select value={status} onValueChange={setStatus}>
+        <Select onValueChange={setStatus} value={status}>
           <SelectTrigger className="w-[140px]">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
@@ -76,7 +78,7 @@ export function ProjectFilters({ categories }: ProjectFiltersProps) {
           </SelectContent>
         </Select>
 
-        <Select value={category} onValueChange={setCategory}>
+        <Select onValueChange={setCategory} value={category}>
           <SelectTrigger className="w-[160px]">
             <SelectValue placeholder="Category" />
           </SelectTrigger>
@@ -90,16 +92,16 @@ export function ProjectFilters({ categories }: ProjectFiltersProps) {
           </SelectContent>
         </Select>
 
-        <Button variant="secondary" size="sm" onClick={applyFilters}>
-          <IconFilter className="h-4 w-4 mr-1" />
+        <Button onClick={applyFilters} size="sm" variant="secondary">
+          <IconFilter className="mr-1 h-4 w-4" />
           Filter
         </Button>
 
-        {hasFilters && (
-          <Button variant="ghost" size="sm" onClick={clearFilters}>
+        {hasFilters ? (
+          <Button onClick={clearFilters} size="sm" variant="ghost">
             Clear
           </Button>
-        )}
+        ) : null}
       </div>
     </div>
   );

@@ -18,10 +18,15 @@ interface CTASectionProps {
 
 export function CTASection({ joinHref }: CTASectionProps) {
   const { t } = useTranslation("cta");
-  const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const prefersReducedMotion = useMediaQuery(
+    "(prefers-reduced-motion: reduce)"
+  );
 
   return (
-    <section className="bg-muted text-foreground relative overflow-hidden py-32" data-animate>
+    <section
+      className="bg-muted text-foreground relative overflow-hidden py-32"
+      data-animate
+    >
       {/* Background Pattern */}
       <div className="absolute inset-0 opacity-10">
         <div
@@ -35,7 +40,7 @@ export function CTASection({ joinHref }: CTASectionProps) {
               color-mix(in oklch, var(--border) 10%, transparent) 4px
             )`,
           }}
-        ></div>
+        />
       </div>
 
       {/* Floating Project Cards */}
@@ -43,36 +48,36 @@ export function CTASection({ joinHref }: CTASectionProps) {
         <div
           className={cn(
             "bg-card/20 border-border/20 absolute top-20 left-10 h-20 w-28 rotate-6 transform rounded-lg border backdrop-blur-sm",
-            !prefersReducedMotion && "animate-cta-card-float",
+            !prefersReducedMotion && "animate-cta-card-float"
           )}
         >
           <div className="p-3">
-            <div className="bg-muted-foreground/20 mb-2 h-3 w-full rounded"></div>
-            <div className="bg-muted-foreground/15 h-2 w-2/3 rounded"></div>
+            <div className="bg-muted-foreground/20 mb-2 h-3 w-full rounded" />
+            <div className="bg-muted-foreground/15 h-2 w-2/3 rounded" />
           </div>
         </div>
 
         <div
           className={cn(
             "bg-card/20 border-border/20 absolute top-16 right-12 h-20 w-28 -rotate-6 transform rounded-lg border backdrop-blur-sm",
-            !prefersReducedMotion && "animate-cta-card-float-reverse",
+            !prefersReducedMotion && "animate-cta-card-float-reverse"
           )}
         >
           <div className="p-2">
-            <div className="bg-muted-foreground/20 mb-1 h-2 w-full rounded"></div>
-            <div className="bg-muted-foreground/15 h-2 w-3/4 rounded"></div>
+            <div className="bg-muted-foreground/20 mb-1 h-2 w-full rounded" />
+            <div className="bg-muted-foreground/15 h-2 w-3/4 rounded" />
           </div>
         </div>
 
         <div
           className={cn(
             "bg-card/20 border-border/20 absolute right-1/4 bottom-16 h-20 w-28 -rotate-3 transform rounded-lg border backdrop-blur-sm",
-            !prefersReducedMotion && "animate-cta-card-float-slow",
+            !prefersReducedMotion && "animate-cta-card-float-slow"
           )}
         >
           <div className="p-3">
-            <div className="bg-muted-foreground/20 mb-2 h-3 w-full rounded"></div>
-            <div className="bg-muted-foreground/15 h-2 w-1/2 rounded"></div>
+            <div className="bg-muted-foreground/20 mb-2 h-3 w-full rounded" />
+            <div className="bg-muted-foreground/15 h-2 w-1/2 rounded" />
           </div>
         </div>
       </div>
@@ -83,7 +88,7 @@ export function CTASection({ joinHref }: CTASectionProps) {
           <h2 className="mb-6 text-4xl leading-tight font-bold tracking-tight sm:text-5xl lg:text-6xl">
             {t("titleLine1")}
             <br />
-            <span className="from-foreground via-foreground/80 to-foreground bg-gradient-to-r bg-clip-text font-extrabold text-transparent dark:from-primary dark:via-primary/80 dark:to-primary">
+            <span className="from-foreground via-foreground/80 to-foreground dark:from-primary dark:via-primary/80 dark:to-primary bg-gradient-to-r bg-clip-text font-extrabold text-transparent">
               {t("titleLine2")}
             </span>
           </h2>
@@ -95,10 +100,10 @@ export function CTASection({ joinHref }: CTASectionProps) {
         <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
           <Button
             asChild
-            size="lg"
             className="bg-primary text-primary-foreground hover:bg-primary/90"
+            size="lg"
           >
-            <Link to={joinHref} target="_blank" rel="noopener noreferrer">
+            <Link rel="noopener noreferrer" target="_blank" to={joinHref}>
               {t("button")}
             </Link>
           </Button>

@@ -49,11 +49,13 @@ const h = vi.hoisted(() => {
           if (outcome === "conflict") {
             return Promise.reject(
               Object.assign(
-                new Error('duplicate key value violates unique constraint "events_slug_unique"'),
+                new Error(
+                  'duplicate key value violates unique constraint "events_slug_unique"'
+                ),
                 {
                   code: "23505",
-                },
-              ),
+                }
+              )
             );
           }
           s.inserted.push(values);
@@ -94,7 +96,7 @@ describe("submitEvent — event submission seam", () => {
     expect(result.success).toBe(true);
     expect(h.state.inserted).toHaveLength(1);
 
-    const inserted = h.state.inserted[0];
+    const [inserted] = h.state.inserted;
     expect(inserted.slug).toBe("ai-workshop-jakarta");
     expect(inserted.name).toBe("AI Workshop Jakarta");
     expect(inserted.approved).toBe(false);
@@ -110,7 +112,10 @@ describe("submitEvent — event submission seam", () => {
 
     expect(result.success).toBe(true);
     // Base attempt fails on 23505, retry suffix wins.
-    expect(h.state.attempted).toEqual(["ai-workshop-jakarta", "ai-workshop-jakarta-2"]);
+    expect(h.state.attempted).toEqual([
+      "ai-workshop-jakarta",
+      "ai-workshop-jakarta-2",
+    ]);
     expect(h.state.inserted).toHaveLength(1);
     expect(h.state.inserted[0].slug).toBe("ai-workshop-jakarta-2");
   });

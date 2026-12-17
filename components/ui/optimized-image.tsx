@@ -15,30 +15,30 @@ import { cn } from "@/lib/utils";
 
 type ImageFormat = "avif" | "webp";
 
-export interface OptimizedImageProps extends Omit<
-  React.ImgHTMLAttributes<HTMLImageElement>,
-  "src" | "srcSet"
-> {
-  /** Public path of the original image, e.g. "/hero-vibedevid-showcase.png". */
-  src: string;
+export interface OptimizedImageProps
+  extends Omit<React.ImgHTMLAttributes<HTMLImageElement>, "src" | "srcSet"> {
   alt: string;
-  /** Intrinsic width of the source (used for layout / aspect ratio). */
-  width: number;
-  /** Intrinsic height of the source (used for layout / aspect ratio). */
-  height: number;
-  /** Widths that were pre-generated for this image. Must match the build script. */
-  variantWidths: number[];
-  /** `sizes` attribute describing rendered width across breakpoints. */
-  sizes?: string;
   /** Formats to emit, in source-order preference. Defaults to AVIF then WebP. */
   formats?: ImageFormat[];
+  /** Intrinsic height of the source (used for layout / aspect ratio). */
+  height: number;
   /** Set true for the LCP image: eager load + high fetch priority. */
   priority?: boolean;
+  /** `sizes` attribute describing rendered width across breakpoints. */
+  sizes?: string;
+  /** Public path of the original image, e.g. "/hero-vibedevid-showcase.png". */
+  src: string;
+  /** Widths that were pre-generated for this image. Must match the build script. */
+  variantWidths: number[];
+  /** Intrinsic width of the source (used for layout / aspect ratio). */
+  width: number;
 }
+
+const FILE_EXTENSION_REGEX = /\.[^.]+$/u;
 
 function baseName(src: string): string {
   const file = src.split("/").pop() ?? src;
-  return file.replace(/\.[^.]+$/, "");
+  return file.replace(FILE_EXTENSION_REGEX, "");
 }
 
 function buildSrcSet(name: string, widths: number[], ext: ImageFormat): string {
@@ -62,33 +62,30 @@ export function OptimizedImage({
   const name = baseName(src);
   const widths = [...variantWidths].sort((a, b) => a - b);
   // Largest generated variant is the best <img> fallback default.
-  const fallbackWidth = widths[widths.length - 1];
+  const fallbackWidth = widths.at(-1);
 
   return (
     <picture>
       {formats.map((format) => (
         <source
           key={format}
-          type={`image/${format}`}
-          srcSet={buildSrcSet(name, widths, format)}
           sizes={sizes}
+          srcSet={buildSrcSet(name, widths, format)}
+          type={`image/${format}`}
         />
       ))}
-      {/** biome-ignore lint/a11y/useAltText: alt is forwarded explicitly below. */}
       <img
-        src={`/optimized/${name}-${fallbackWidth}.webp`}
         alt={alt}
-        width={width}
-        height={height}
-        sizes={sizes}
         className={cn("h-auto w-full", className)}
-        loading={loading ?? (priority ? "eager" : "lazy")}
         decoding={decoding ?? "async"}
         fetchPriority={priority ? "high" : "auto"}
+        height={height}
+        loading={loading ?? (priority ? "eager" : "lazy")}
+        sizes={sizes}
+        src={`/optimized/${name}-${fallbackWidth}.webp`}
+        width={width}
         {...rest}
       />
     </picture>
   );
 }
-
-export default OptimizedImage;

@@ -15,14 +15,14 @@ export function Logo({
 }) {
   return (
     <svg
-      viewBox="0 0 546 497"
-      width={width}
-      height={height}
+      aria-hidden="true"
       className={cn("shrink-0", className)}
       fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
       focusable="false"
+      height={height}
+      viewBox="0 0 546 497"
+      width={width}
+      xmlns="http://www.w3.org/2000/svg"
     >
       <path
         d="M2.60177 1.63574L139.357 1.80657C153.679 4.74921 166.469 10.8494 176.278 21.865C237.258 129.602 293.983 240.044 353.448 348.751L351.938 365.569C328.788 404.182 309.992 446.051 286.825 484.553C282.521 491.706 279.75 500.782 269.671 495.349L1.81376 13.7094C0.000788948 10.651 -1.454 2.9693 2.60177 1.63574Z"

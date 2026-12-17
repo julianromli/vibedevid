@@ -5,115 +5,115 @@ export function seedUuid(n: number): string {
   return `00000000-0000-4000-8000-${n.toString(16).padStart(12, "0")}`;
 }
 
-export type SeedUser = {
-  id: string;
-  email: string;
-  name: string;
-  username: string;
-  displayName: string;
+export interface SeedUser {
   bio: string;
-  location: string;
-  website: string;
+  displayName: string;
+  email: string;
   githubUrl: string;
+  id: string;
+  location: string;
+  name: string;
   role: 0 | 1 | 2;
-};
+  username: string;
+  website: string;
+}
 
-export type SeedCategory = {
+export interface SeedCategory {
+  color: string;
+  description: string;
+  displayName: string;
+  icon: string;
   id: string;
   name: string;
-  displayName: string;
-  description: string;
-  icon: string;
-  color: string;
   sortOrder: number;
-};
+}
 
-export type SeedProject = {
-  slug: string;
-  title: string;
-  tagline: string;
-  description: string;
+export interface SeedProject {
+  authorId: string;
   category: string;
-  websiteUrl: string;
-  authorId: string;
+  description: string;
   featured: boolean;
-  tags: string[];
-};
-
-export type SeedPost = {
-  id: string;
   slug: string;
-  title: string;
-  excerpt: string;
-  authorId: string;
-  status: "published" | "draft";
-  featured: boolean;
-  readTimeMinutes: number;
+  tagline: string;
   tags: string[];
-  content: { type: "doc"; content: unknown[] };
-};
+  title: string;
+  websiteUrl: string;
+}
 
-export type SeedParentRef = {
+export interface SeedPost {
+  authorId: string;
+  content: { type: "doc"; content: unknown[] };
+  excerpt: string;
+  featured: boolean;
   id: string;
-  userId: string;
-  projectSlug?: string;
+  readTimeMinutes: number;
+  slug: string;
+  status: "published" | "draft";
+  tags: string[];
+  title: string;
+}
+
+export interface SeedParentRef {
+  id: string;
   postSlug?: string;
-};
+  projectSlug?: string;
+  userId: string;
+}
 
 export type SeedComment = SeedParentRef & {
   content: string;
   authorName?: string;
 };
 
-export type SeedEvent = {
-  id: string;
-  slug: string;
-  name: string;
-  description: string;
+export interface SeedEvent {
+  approved: boolean;
+  category: "workshop" | "meetup" | "conference" | "hackathon";
   date: string;
-  time: string;
-  locationType: "online" | "offline" | "hybrid";
+  description: string;
+  id: string;
   locationDetail: string;
+  locationType: "online" | "offline" | "hybrid";
+  name: string;
   organizer: string;
   registrationUrl: string;
-  category: "workshop" | "meetup" | "conference" | "hackathon";
+  slug: string;
   status: "upcoming" | "past";
-  approved: boolean;
   submittedBy: string;
-};
+  time: string;
+}
 
-export type SeedFaq = {
+export interface SeedFaq {
+  answer: string;
   id: string;
   question: string;
-  answer: string;
   sortOrder: number;
-};
+}
 
-export type SeedVideo = {
-  id: string;
-  title: string;
+export interface SeedVideo {
   description: string;
-  videoId: string;
-  publishedAt: string;
-  viewCount: string;
+  id: string;
   position: number;
-};
+  publishedAt: string;
+  title: string;
+  videoId: string;
+  viewCount: string;
+}
 
-export type SeedTestimonial = {
-  id: string;
-  fullName: string;
-  role: string;
+export interface SeedTestimonial {
   body: string;
-  status: "pending" | "approved" | "rejected";
-};
-
-export type SeedReport = {
+  fullName: string;
   id: string;
+  role: string;
+  status: "pending" | "approved" | "rejected";
+}
+
+export interface SeedReport {
   commentId: string;
-  reporterId: string;
+  id: string;
   reason: string;
+  reporterId: string;
   status: string;
-};
+}
 
 export const SEED_USERS: SeedUser[] = [
   {
@@ -233,7 +233,9 @@ export const SEED_PROJECTS: SeedProject[] = [
     slug: "seed-pointer-ai",
     title: "Pointer AI landing page",
     tagline: "A launch page for an AI design tool",
-    description: longDescription("Modern landing page with motion and a clear product story."),
+    description: longDescription(
+      "Modern landing page with motion and a clear product story."
+    ),
     category: "landing-page",
     websiteUrl: "https://pointer.so",
     authorId: "seed-sarah",
@@ -244,7 +246,9 @@ export const SEED_PROJECTS: SeedProject[] = [
     slug: "seed-liquid-glass",
     title: "Liquid Glass navigation",
     tagline: "Glass-morphism navigation for personal sites",
-    description: longDescription("Navigation with liquid glass effects and smooth transitions."),
+    description: longDescription(
+      "Navigation with liquid glass effects and smooth transitions."
+    ),
     category: "personal-web",
     websiteUrl: "https://stripe.com",
     authorId: "seed-marcus",
@@ -255,7 +259,9 @@ export const SEED_PROJECTS: SeedProject[] = [
     slug: "seed-portfolio-v0",
     title: "Portfolio template",
     tagline: "Clean personal site built with Tailwind",
-    description: longDescription("A portfolio template for developers who ship often."),
+    description: longDescription(
+      "A portfolio template for developers who ship often."
+    ),
     category: "personal-web",
     websiteUrl: "https://linear.app",
     authorId: "seed-sarah",
@@ -266,7 +272,9 @@ export const SEED_PROJECTS: SeedProject[] = [
     slug: "seed-marketing-site",
     title: "Marketing website",
     tagline: "Conversion-focused marketing layout",
-    description: longDescription("A marketing site with sections for social proof and pricing."),
+    description: longDescription(
+      "A marketing site with sections for social proof and pricing."
+    ),
     category: "landing-page",
     websiteUrl: "https://vercel.com",
     authorId: "seed-marcus",
@@ -277,7 +285,9 @@ export const SEED_PROJECTS: SeedProject[] = [
     slug: "seed-cyberpunk-dashboard",
     title: "Cyberpunk dashboard",
     tagline: "SaaS dashboard with neon charts",
-    description: longDescription("A dashboard UI for metrics, alerts, and team settings."),
+    description: longDescription(
+      "A dashboard UI for metrics, alerts, and team settings."
+    ),
     category: "saas",
     websiteUrl: "https://github.com",
     authorId: "seed-admin",
@@ -288,7 +298,9 @@ export const SEED_PROJECTS: SeedProject[] = [
     slug: "seed-gpt-chatroom",
     title: "Chatroom using GPT",
     tagline: "Realtime chat with an AI assistant",
-    description: longDescription("A chat product that shows streaming replies and rooms."),
+    description: longDescription(
+      "A chat product that shows streaming replies and rooms."
+    ),
     category: "saas",
     websiteUrl: "https://openai.com",
     authorId: "seed-sarah",
@@ -299,7 +311,9 @@ export const SEED_PROJECTS: SeedProject[] = [
     slug: "seed-pijar-mahir",
     title: "Pijar Mahir",
     tagline: "Learning platform for practical skills",
-    description: longDescription("An education product with courses, progress, and certificates."),
+    description: longDescription(
+      "An education product with courses, progress, and certificates."
+    ),
     category: "education",
     websiteUrl: "https://example.com/pijar",
     authorId: "seed-marcus",
@@ -310,7 +324,9 @@ export const SEED_PROJECTS: SeedProject[] = [
     slug: "seed-mobile-notes",
     title: "Pocket Notes",
     tagline: "Offline-first notes for phones",
-    description: longDescription("A mobile notes app with sync, tags, and a compact editor."),
+    description: longDescription(
+      "A mobile notes app with sync, tags, and a compact editor."
+    ),
     category: "mobile",
     websiteUrl: "https://example.com/notes",
     authorId: "seed-sarah",
@@ -321,7 +337,9 @@ export const SEED_PROJECTS: SeedProject[] = [
     slug: "seed-ai-prompt-kit",
     title: "Prompt Kit",
     tagline: "Prompt library for product teams",
-    description: longDescription("An AI tool that stores, versions, and shares prompt packs."),
+    description: longDescription(
+      "An AI tool that stores, versions, and shares prompt packs."
+    ),
     category: "ai-tool",
     websiteUrl: "https://example.com/prompt-kit",
     authorId: "seed-marcus",
@@ -366,7 +384,7 @@ export const SEED_POSTS: SeedPost[] = [
     tags: ["community"],
     content: tipTapDoc(
       "Start here",
-      "This published post is seed data. Use it to check the blog list, the post page, comments, and likes.",
+      "This published post is seed data. Use it to check the blog list, the post page, comments, and likes."
     ),
   },
   {
@@ -381,7 +399,7 @@ export const SEED_POSTS: SeedPost[] = [
     tags: ["ai", "community"],
     content: tipTapDoc(
       "Keep the loop short",
-      "Write a small slice, preview it, then share it. This post exists so the blog grid is not empty.",
+      "Write a small slice, preview it, then share it. This post exists so the blog grid is not empty."
     ),
   },
   {
@@ -394,7 +412,10 @@ export const SEED_POSTS: SeedPost[] = [
     featured: false,
     readTimeMinutes: 3,
     tags: ["draft"],
-    content: tipTapDoc("Not public", "This draft must not appear on the public blog list."),
+    content: tipTapDoc(
+      "Not public",
+      "This draft must not appear on the public blog list."
+    ),
   },
 ];
 
@@ -403,7 +424,8 @@ export const SEED_COMMENTS: SeedComment[] = [
     id: seedUuid(40),
     userId: "seed-marcus",
     projectSlug: "seed-pointer-ai",
-    content: "The motion on the hero is clean. Good reference for a launch page.",
+    content:
+      "The motion on the hero is clean. Good reference for a launch page.",
   },
   {
     id: seedUuid(41),
@@ -428,15 +450,27 @@ export const SEED_COMMENTS: SeedComment[] = [
 export const SEED_LIKES: SeedParentRef[] = [
   { id: seedUuid(50), userId: "seed-marcus", projectSlug: "seed-pointer-ai" },
   { id: seedUuid(51), userId: "seed-admin", projectSlug: "seed-pointer-ai" },
-  { id: seedUuid(52), userId: "seed-sarah", projectSlug: "seed-cyberpunk-dashboard" },
-  { id: seedUuid(53), userId: "seed-marcus", postSlug: "seed-welcome-to-local-dev" },
+  {
+    id: seedUuid(52),
+    userId: "seed-sarah",
+    projectSlug: "seed-cyberpunk-dashboard",
+  },
+  {
+    id: seedUuid(53),
+    userId: "seed-marcus",
+    postSlug: "seed-welcome-to-local-dev",
+  },
   { id: seedUuid(54), userId: "seed-sarah", postSlug: "seed-shipping-with-ai" },
 ];
 
 export const SEED_VIEWS: SeedParentRef[] = [
   { id: seedUuid(60), userId: "seed-marcus", projectSlug: "seed-pointer-ai" },
   { id: seedUuid(61), userId: "seed-admin", projectSlug: "seed-liquid-glass" },
-  { id: seedUuid(62), userId: "seed-sarah", postSlug: "seed-welcome-to-local-dev" },
+  {
+    id: seedUuid(62),
+    userId: "seed-sarah",
+    postSlug: "seed-welcome-to-local-dev",
+  },
 ];
 
 export const SEED_EVENTS: SeedEvent[] = [
@@ -444,7 +478,8 @@ export const SEED_EVENTS: SeedEvent[] = [
     id: seedUuid(70),
     slug: "seed-jakarta-meetup",
     name: "Jakarta vibe meetup",
-    description: "Approved upcoming meetup so the event list has a future date.",
+    description:
+      "Approved upcoming meetup so the event list has a future date.",
     date: "2030-03-15",
     time: "18:30:00",
     locationType: "offline",
@@ -494,13 +529,15 @@ export const SEED_FAQS: SeedFaq[] = [
   {
     id: seedUuid(80),
     question: "What is this seed database?",
-    answer: "Demo rows for local development. They are safe to delete and re-seed.",
+    answer:
+      "Demo rows for local development. They are safe to delete and re-seed.",
     sortOrder: 1,
   },
   {
     id: seedUuid(81),
     question: "How do I log in locally?",
-    answer: "Sign in with a seed Gmail address. The OTP code prints in the dev server log.",
+    answer:
+      "Sign in with a seed Gmail address. The OTP code prints in the dev server log.",
     sortOrder: 2,
   },
 ];
@@ -566,27 +603,27 @@ function hasXorParent(row: { projectSlug?: string; postSlug?: string }) {
 export function assertSeedFixtures(): void {
   unique(
     SEED_USERS.map((user) => user.id),
-    "user ids",
+    "user ids"
   );
   unique(
     SEED_USERS.map((user) => user.email),
-    "user emails",
+    "user emails"
   );
   unique(
     SEED_USERS.map((user) => user.username),
-    "usernames",
+    "usernames"
   );
   unique(
     SEED_PROJECTS.map((project) => project.slug),
-    "project slugs",
+    "project slugs"
   );
   unique(
     SEED_POSTS.map((post) => post.slug),
-    "post slugs",
+    "post slugs"
   );
   unique(
     SEED_EVENTS.map((event) => event.slug),
-    "event slugs",
+    "event slugs"
   );
 
   for (const user of SEED_USERS) {
@@ -598,10 +635,14 @@ export function assertSeedFixtures(): void {
     }
   }
 
-  const categoryNames = new Set(SEED_CATEGORIES.map((category) => category.name));
+  const categoryNames = new Set(
+    SEED_CATEGORIES.map((category) => category.name)
+  );
   for (const project of SEED_PROJECTS) {
     if (!categoryNames.has(project.category)) {
-      throw new Error(`Project ${project.slug} uses unknown category ${project.category}`);
+      throw new Error(
+        `Project ${project.slug} uses unknown category ${project.category}`
+      );
     }
   }
 

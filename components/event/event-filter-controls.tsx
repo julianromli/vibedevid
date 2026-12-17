@@ -14,13 +14,13 @@ type ViewMode = "grid" | "list";
 
 interface EventFilterControlsProps {
   selectedCategory: EventCategory | "All";
-  setSelectedCategory: (category: EventCategory | "All") => void;
   selectedLocation: EventLocationType | "All";
-  setSelectedLocation: (location: EventLocationType | "All") => void;
   selectedSort: "nearest" | "latest";
+  setSelectedCategory: (category: EventCategory | "All") => void;
+  setSelectedLocation: (location: EventLocationType | "All") => void;
   setSelectedSort: (sort: "nearest" | "latest") => void;
-  viewMode: ViewMode;
   setViewMode: (mode: ViewMode) => void;
+  viewMode: ViewMode;
 }
 
 export function EventFilterControls({
@@ -40,7 +40,12 @@ export function EventFilterControls({
     "conference",
     "hackathon",
   ];
-  const locationOptions: Array<EventLocationType | "All"> = ["All", "online", "offline", "hybrid"];
+  const locationOptions: Array<EventLocationType | "All"> = [
+    "All",
+    "online",
+    "offline",
+    "hybrid",
+  ];
   const sortOptions: Array<{ value: "nearest" | "latest"; label: string }> = [
     { value: "nearest", label: "Terdekat" },
     { value: "latest", label: "Terbaru" },
@@ -51,56 +56,62 @@ export function EventFilterControls({
       {/* Category Filter */}
       <FilterDropdown
         label="Kategori"
+        onSelect={setSelectedCategory}
         options={categoryOptions.map((cat) => ({
           value: cat,
-          label: cat === "All" ? "Semua" : cat.charAt(0).toUpperCase() + cat.slice(1),
+          label:
+            cat === "All"
+              ? "Semua"
+              : cat.charAt(0).toUpperCase() + cat.slice(1),
         }))}
         selectedValue={selectedCategory}
-        onSelect={setSelectedCategory}
       />
 
       {/* Location Filter */}
       <FilterDropdown
         label="Lokasi"
+        onSelect={setSelectedLocation}
         options={locationOptions.map((loc) => ({
           value: loc,
-          label: loc === "All" ? "Semua" : loc.charAt(0).toUpperCase() + loc.slice(1),
+          label:
+            loc === "All"
+              ? "Semua"
+              : loc.charAt(0).toUpperCase() + loc.slice(1),
         }))}
         selectedValue={selectedLocation}
-        onSelect={setSelectedLocation}
       />
 
       {/* Sort Control */}
       <FilterDropdown
         label="Urutkan"
+        onSelect={setSelectedSort}
         options={sortOptions}
         selectedValue={selectedSort}
-        onSelect={setSelectedSort}
       />
 
       {/* View Mode Toggle */}
-      <div className="flex rounded-md border border-border">
+      <div className="border-border flex rounded-md border">
         <button
-          type="button"
-          onClick={() => setViewMode("grid")}
+          aria-label="Grid view"
           className={`flex items-center justify-center rounded-l-md p-2 transition-colors ${
             viewMode === "grid"
               ? "bg-muted text-foreground"
               : "text-muted-foreground hover:bg-muted/50"
           }`}
-          aria-label="Grid view"
+          onClick={() => setViewMode("grid")}
+          type="button"
         >
           <LayoutGrid className="h-4 w-4" />
         </button>
         <button
-          type="button"
-          onClick={() => setViewMode("list")}
-          className={`flex items-center justify-center rounded-r-md border-l border-border p-2 transition-colors ${
+          aria-label="List view"
+          className={`border-border flex items-center justify-center rounded-r-md border-l p-2 transition-colors ${
             viewMode === "list"
               ? "bg-muted text-foreground"
               : "text-muted-foreground hover:bg-muted/50"
           }`}
-          aria-label="List view"
+          onClick={() => setViewMode("list")}
+          type="button"
         >
           <List className="h-4 w-4" />
         </button>
@@ -111,9 +122,9 @@ export function EventFilterControls({
 
 interface FilterDropdownProps<T extends string> {
   label: string;
+  onSelect: (value: T) => void;
   options: Array<{ value: T; label: string }>;
   selectedValue: T;
-  onSelect: (value: T) => void;
 }
 
 function FilterDropdown<T extends string>({
@@ -123,42 +134,45 @@ function FilterDropdown<T extends string>({
   onSelect,
 }: FilterDropdownProps<T>) {
   const [isOpen, setIsOpen] = useState(false);
-  const selectedLabel = options.find((opt) => opt.value === selectedValue)?.label || label;
+  const selectedLabel =
+    options.find((opt) => opt.value === selectedValue)?.label || label;
 
   return (
     <div className="relative">
       <Button
-        variant="outline"
-        onClick={() => setIsOpen(!isOpen)}
         className="flex items-center gap-2"
+        onClick={() => setIsOpen(!isOpen)}
+        variant="outline"
       >
         {label}: {selectedLabel}
-        <ChevronDown className={`h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+        <ChevronDown
+          className={`h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""}`}
+        />
       </Button>
 
-      {isOpen && (
-        <div className="absolute top-full left-0 z-10 mt-2 w-48 rounded-lg border border-border bg-background shadow-lg">
+      {isOpen ? (
+        <div className="border-border bg-background absolute top-full left-0 z-10 mt-2 w-48 rounded-lg border shadow-lg">
           <div className="p-2">
             {options.map((option) => (
               <button
-                type="button"
+                className={`hover:bg-muted w-full rounded-md px-3 py-2 text-left text-sm transition-colors ${
+                  selectedValue === option.value
+                    ? "bg-muted text-foreground"
+                    : "text-muted-foreground"
+                }`}
                 key={option.value}
                 onClick={() => {
                   onSelect(option.value);
                   setIsOpen(false);
                 }}
-                className={`w-full rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-muted ${
-                  selectedValue === option.value
-                    ? "bg-muted text-foreground"
-                    : "text-muted-foreground"
-                }`}
+                type="button"
               >
                 {option.label}
               </button>
             ))}
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

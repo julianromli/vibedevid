@@ -1,6 +1,7 @@
 "use client";
 
 import { Eye } from "lucide-react";
+import type { ComponentProps } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,7 +15,7 @@ import { PostContent } from "./post-content";
 interface PreviewDialogProps {
   post: {
     title: string;
-    content: any;
+    content: ComponentProps<typeof PostContent>["post"]["content"];
     excerpt?: string;
     cover_image?: string;
     author?: {
@@ -28,12 +29,12 @@ export function PreviewDialog({ post }: PreviewDialogProps) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="ghost" type="button">
+        <Button type="button" variant="ghost">
           <Eye className="mr-2 h-4 w-4" />
           Preview
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-5xl h-[90vh] overflow-y-auto pt-10">
+      <DialogContent className="h-[90vh] max-w-5xl overflow-y-auto pt-10">
         <DialogHeader className="sr-only">
           <DialogTitle>Post Preview</DialogTitle>
         </DialogHeader>
@@ -41,7 +42,9 @@ export function PreviewDialog({ post }: PreviewDialogProps) {
           post={{
             ...post,
             published_at: new Date().toISOString(),
-            read_time_minutes: Math.ceil(JSON.stringify(post.content).split(" ").length / 200),
+            read_time_minutes: Math.ceil(
+              JSON.stringify(post.content).split(" ").length / 200
+            ),
           }}
         />
       </DialogContent>

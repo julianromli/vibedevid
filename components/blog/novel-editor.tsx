@@ -12,6 +12,7 @@ import {
   Quote,
   Text,
 } from "lucide-react";
+import type { EditorInstance, JSONContent } from "novel";
 import {
   EditorBubble,
   EditorCommand,
@@ -20,9 +21,15 @@ import {
   EditorCommandList,
   EditorContent,
   EditorRoot,
-  type JSONContent,
 } from "novel";
-import { forwardRef, useCallback, useImperativeHandle, useMemo, useRef, useState } from "react";
+import type { Ref } from "react";
+import {
+  useCallback,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { toast } from "sonner";
 import { useUploadThing } from "@/lib/uploadthing-client";
 import { cn } from "@/lib/utils";
@@ -42,6 +49,7 @@ interface NovelEditorProps {
   content: Record<string, unknown>;
   onChange: (content: Record<string, unknown>) => void;
   placeholder?: string;
+  ref?: Ref<NovelEditorHandle>;
 }
 
 interface NovelEditorHandle {
@@ -61,7 +69,12 @@ const createEditorSuggestionItems = (onImageUpload: () => void) =>
       searchTerms: ["p", "paragraph"],
       icon: <Text size={18} />,
       command: ({ editor, range }) => {
-        editor.chain().focus().deleteRange(range).toggleNode("paragraph", "paragraph").run();
+        editor
+          .chain()
+          .focus()
+          .deleteRange(range)
+          .toggleNode("paragraph", "paragraph")
+          .run();
       },
     },
     {
@@ -70,7 +83,12 @@ const createEditorSuggestionItems = (onImageUpload: () => void) =>
       searchTerms: ["title", "big", "large"],
       icon: <Heading1 size={18} />,
       command: ({ editor, range }) => {
-        editor.chain().focus().deleteRange(range).setNode("heading", { level: 1 }).run();
+        editor
+          .chain()
+          .focus()
+          .deleteRange(range)
+          .setNode("heading", { level: 1 })
+          .run();
       },
     },
     {
@@ -79,7 +97,12 @@ const createEditorSuggestionItems = (onImageUpload: () => void) =>
       searchTerms: ["subtitle", "medium"],
       icon: <Heading2 size={18} />,
       command: ({ editor, range }) => {
-        editor.chain().focus().deleteRange(range).setNode("heading", { level: 2 }).run();
+        editor
+          .chain()
+          .focus()
+          .deleteRange(range)
+          .setNode("heading", { level: 2 })
+          .run();
       },
     },
     {
@@ -88,7 +111,12 @@ const createEditorSuggestionItems = (onImageUpload: () => void) =>
       searchTerms: ["subtitle", "small"],
       icon: <Heading3 size={18} />,
       command: ({ editor, range }) => {
-        editor.chain().focus().deleteRange(range).setNode("heading", { level: 3 }).run();
+        editor
+          .chain()
+          .focus()
+          .deleteRange(range)
+          .setNode("heading", { level: 3 })
+          .run();
       },
     },
     {
@@ -109,7 +137,12 @@ const createEditorSuggestionItems = (onImageUpload: () => void) =>
       icon: <CheckSquare size={18} />,
       command: ({ editor, range }) => {
         // Use toggleList with taskList type for task list functionality
-        editor.chain().focus().deleteRange(range).toggleList("taskList", "taskItem").run();
+        editor
+          .chain()
+          .focus()
+          .deleteRange(range)
+          .toggleList("taskList", "taskItem")
+          .run();
       },
     },
     {
@@ -168,17 +201,18 @@ const createSlashCommand = (onImageUpload: () => void) =>
   });
 
 /**
- * Novel Editor wrapper component with forwardRef pattern
+ * Novel Editor wrapper component (React 19 `ref` prop exposes NovelEditorHandle)
  * Provides the same interface as RichTextEditor for compatibility
  */
-export const NovelEditor = forwardRef<NovelEditorHandle, NovelEditorProps>(function NovelEditor(
-  { content, onChange, placeholder = 'Write something amazing... Type "/" for commands' },
+export function NovelEditor({
+  content,
+  onChange,
+  placeholder = 'Write something amazing... Type "/" for commands',
   ref,
-) {
+}: NovelEditorProps) {
   const [editorContent, setEditorContent] = useState<JSONContent | null>(null);
   // Store editor instance reference for setContent and image uploads
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const editorInstanceRef = useRef<any>(null);
+  const editorInstanceRef = useRef<EditorInstance | null>(null);
   // Hidden file input ref for image upload via slash command
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -210,13 +244,13 @@ export const NovelEditor = forwardRef<NovelEditorHandle, NovelEditorProps>(funct
   const handleFileInputChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
-      if (file && file.type.startsWith("image/")) {
+      if (file?.type.startsWith("image/")) {
         startUpload([file]);
       }
       // Reset input so same file can be selected again
       e.target.value = "";
     },
-    [startUpload],
+    [startUpload]
   );
 
   // Trigger file picker for image upload
@@ -225,12 +259,15 @@ export const NovelEditor = forwardRef<NovelEditorHandle, NovelEditorProps>(funct
   }, []);
 
   // Create slash command with image upload callback
-  const slashCommand = useMemo(() => createSlashCommand(triggerImageUpload), [triggerImageUpload]);
+  const slashCommand = useMemo(
+    () => createSlashCommand(triggerImageUpload),
+    [triggerImageUpload]
+  );
 
   // Create suggestion items with image upload callback
   const suggestionItems = useMemo(
     () => createEditorSuggestionItems(triggerImageUpload),
-    [triggerImageUpload],
+    [triggerImageUpload]
   );
 
   // Memoize initial content to prevent re-renders
@@ -242,23 +279,22 @@ export const NovelEditor = forwardRef<NovelEditorHandle, NovelEditorProps>(funct
   }, [content]);
 
   // Store editor content reference for getContent
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const handleUpdate = useCallback(
-    ({ editor }: { editor: any }) => {
+    ({ editor }: { editor: EditorInstance }) => {
       const json = editor.getJSON();
       setEditorContent(json);
       // Store editor instance for setContent and image insertion
       editorInstanceRef.current = editor;
       onChange(json as Record<string, unknown>);
     },
-    [onChange],
+    [onChange]
   );
 
   // Expose getContent and setContent via ref
   useImperativeHandle(
     ref,
     () => ({
-      getContent: () => editorContent ?? safeContent ?? { type: "doc", content: [] },
+      getContent: () => editorContent ?? safeContent,
       setContent: (newContent: Record<string, unknown>) => {
         const jsonContent = newContent as JSONContent;
         setEditorContent(jsonContent);
@@ -268,7 +304,7 @@ export const NovelEditor = forwardRef<NovelEditorHandle, NovelEditorProps>(funct
         }
       },
     }),
-    [editorContent, safeContent],
+    [editorContent, safeContent]
   );
 
   // Configure extensions with placeholder - use type assertion to avoid version conflicts
@@ -278,7 +314,7 @@ export const NovelEditor = forwardRef<NovelEditorHandle, NovelEditorProps>(funct
     const placeholderIdx = exts.findIndex((ext) => ext.name === "placeholder");
     if (placeholderIdx >= 0) {
       const result = exts.map((ext, idx) =>
-        idx === placeholderIdx ? ext.configure({ placeholder }) : ext,
+        idx === placeholderIdx ? ext.configure({ placeholder }) : ext
       );
       // Type assertion to handle version conflicts between novel and @tiptap packages
       return result as typeof exts;
@@ -287,31 +323,27 @@ export const NovelEditor = forwardRef<NovelEditorHandle, NovelEditorProps>(funct
   }, [placeholder, slashCommand]);
 
   return (
-    <div className="flex max-h-[70vh] min-h-[320px] flex-col overflow-hidden rounded-lg border bg-card md:min-h-[420px]">
+    <div className="bg-card flex max-h-[70vh] min-h-[320px] flex-col overflow-hidden rounded-lg border md:min-h-[420px]">
       {/* Hidden file input for image upload via slash command */}
       <input
-        ref={fileInputRef}
-        type="file"
         accept="image/*"
-        onChange={handleFileInputChange}
-        className="hidden"
         aria-hidden="true"
+        className="hidden"
+        onChange={handleFileInputChange}
+        ref={fileInputRef}
+        tabIndex={-1}
+        type="file"
       />
       <EditorRoot>
         <EditorContent
           className="flex-1 overflow-y-auto"
-          initialContent={safeContent}
-          // Type assertion to handle version conflicts between novel and @tiptap packages
-          extensions={extensions as Parameters<typeof EditorContent>[0]["extensions"]}
-          onUpdate={handleUpdate}
-          immediatelyRender={false}
           editorProps={{
             handleDOMEvents: {
               keydown: (_view, event) => handleCommandNavigation(event),
             },
             handleDrop: (_view, event, _slice, moved) => {
               if (!moved && event.dataTransfer?.files?.[0]) {
-                const file = event.dataTransfer.files[0];
+                const [file] = event.dataTransfer.files;
                 if (file.type.startsWith("image/")) {
                   event.preventDefault();
                   toast.info("Uploading image...");
@@ -334,30 +366,39 @@ export const NovelEditor = forwardRef<NovelEditorHandle, NovelEditorProps>(funct
             attributes: {
               class: cn(
                 "prose prose-lg prose-neutral dark:prose-invert max-w-none",
-                "focus:outline-none px-4 py-3 min-h-full",
+                "min-h-full px-4 py-3 focus:outline-none"
               ),
             },
           }}
+          // Type assertion to handle version conflicts between novel and @tiptap packages
+          extensions={
+            extensions as Parameters<typeof EditorContent>[0]["extensions"]
+          }
+          immediatelyRender={false}
+          initialContent={safeContent}
+          onUpdate={handleUpdate}
         >
           {/* Slash Command Menu */}
-          <EditorCommand className="z-50 h-auto max-h-[330px] w-72 overflow-y-auto rounded-md border border-muted bg-background px-1 py-2 shadow-md transition-all">
-            <EditorCommandEmpty className="px-2 text-muted-foreground">
+          <EditorCommand className="border-muted bg-background z-50 h-auto max-h-[330px] w-72 overflow-y-auto rounded-md border px-1 py-2 shadow-md transition-all">
+            <EditorCommandEmpty className="text-muted-foreground px-2">
               No results
             </EditorCommandEmpty>
             <EditorCommandList>
               {suggestionItems.map((item) => (
                 <EditorCommandItem
+                  className="hover:bg-accent aria-selected:bg-accent flex w-full cursor-pointer items-center space-x-2 rounded-md px-2 py-1 text-left text-sm"
                   key={item.title}
-                  value={item.title}
                   onCommand={(val) => item.command?.(val)}
-                  className="flex w-full cursor-pointer items-center space-x-2 rounded-md px-2 py-1 text-left text-sm hover:bg-accent aria-selected:bg-accent"
+                  value={item.title}
                 >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-md border border-muted bg-background">
+                  <div className="border-muted bg-background flex h-10 w-10 items-center justify-center rounded-md border">
                     {item.icon}
                   </div>
                   <div>
                     <p className="font-medium">{item.title}</p>
-                    <p className="text-muted-foreground text-xs">{item.description}</p>
+                    <p className="text-muted-foreground text-xs">
+                      {item.description}
+                    </p>
                   </div>
                 </EditorCommandItem>
               ))}
@@ -366,18 +407,18 @@ export const NovelEditor = forwardRef<NovelEditorHandle, NovelEditorProps>(funct
 
           {/* Bubble Menu for text selection */}
           <EditorBubble
+            className="border-muted bg-background flex w-fit max-w-[90vw] flex-col overflow-hidden rounded border shadow-xl"
             tippyOptions={{
               placement: "top",
             }}
-            className="flex w-fit max-w-[90vw] flex-col overflow-hidden rounded border border-muted bg-background shadow-xl"
           >
             <div className="flex items-center">
               <NovelNodeSelector />
-              <div className="mx-0.5 h-6 w-px bg-muted" />
+              <div className="bg-muted mx-0.5 h-6 w-px" />
               <NovelLinkSelector />
-              <div className="mx-0.5 h-6 w-px bg-muted" />
+              <div className="bg-muted mx-0.5 h-6 w-px" />
               <NovelTextButtons />
-              <div className="mx-0.5 h-6 w-px bg-muted" />
+              <div className="bg-muted mx-0.5 h-6 w-px" />
               <NovelAISelector />
             </div>
           </EditorBubble>
@@ -385,6 +426,4 @@ export const NovelEditor = forwardRef<NovelEditorHandle, NovelEditorProps>(funct
       </EditorRoot>
     </div>
   );
-});
-
-NovelEditor.displayName = "NovelEditor";
+}

@@ -43,7 +43,7 @@ export function ProfileStats({ stats }: ProfileStatsProps) {
           <div className="bg-card border-border group relative overflow-hidden rounded-xl border p-4 transition-all duration-300 hover:shadow-md">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-muted-foreground text-xs font-medium uppercase tracking-wider">
+                <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
                   {item.label}
                 </p>
                 <h3 className="text-foreground mt-1 text-2xl font-bold">
@@ -51,7 +51,7 @@ export function ProfileStats({ stats }: ProfileStatsProps) {
                 </h3>
               </div>
               <div className="flex h-10 w-10 items-center justify-center transition-transform duration-300 group-hover:scale-110">
-                <item.icon className="h-5 w-5 text-foreground" />
+                <item.icon className="text-foreground h-5 w-5" />
               </div>
             </div>
           </div>

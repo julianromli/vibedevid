@@ -3,6 +3,16 @@
 import { IconPlus, IconTrash } from "@tabler/icons-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,8 +24,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { createTagFn, deleteTagFn } from "@/lib/actions/admin/posts.functions";
 import type { Tag } from "@/lib/actions/admin/posts";
+import { createTagFn, deleteTagFn } from "@/lib/actions/admin/posts.functions";
 
 interface TagsManagerProps {
   tags: Tag[];
@@ -25,9 +35,12 @@ export function TagsManager({ tags: initialTags }: TagsManagerProps) {
   const [tags, setTags] = useState<Tag[]>(initialTags);
   const [newTagName, setNewTagName] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [tagToDelete, setTagToDelete] = useState<Tag | null>(null);
 
   const handleCreateTag = async () => {
-    if (!newTagName.trim()) return;
+    if (!newTagName.trim()) {
+      return;
+    }
 
     setIsLoading(true);
     try {
@@ -39,7 +52,7 @@ export function TagsManager({ tags: initialTags }: TagsManagerProps) {
       } else {
         toast.error(result.error || "Failed to create tag");
       }
-    } catch (error) {
+    } catch {
       toast.error("An error occurred");
     } finally {
       setIsLoading(false);
@@ -47,8 +60,6 @@ export function TagsManager({ tags: initialTags }: TagsManagerProps) {
   };
 
   const handleDeleteTag = async (tagId: string) => {
-    if (!confirm("Are you sure you want to delete this tag?")) return;
-
     setIsLoading(true);
     try {
       const result = await deleteTagFn({ data: { tagId } });
@@ -58,10 +69,11 @@ export function TagsManager({ tags: initialTags }: TagsManagerProps) {
       } else {
         toast.error(result.error || "Failed to delete tag");
       }
-    } catch (error) {
+    } catch {
       toast.error("An error occurred");
     } finally {
       setIsLoading(false);
+      setTagToDelete(null);
     }
   };
 
@@ -69,19 +81,22 @@ export function TagsManager({ tags: initialTags }: TagsManagerProps) {
     <div className="space-y-4">
       <div className="flex items-center gap-2">
         <Input
-          placeholder="New tag name..."
-          value={newTagName}
+          className="max-w-sm"
           onChange={(e) => setNewTagName(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleCreateTag()}
-          className="max-w-sm"
+          placeholder="New tag name..."
+          value={newTagName}
         />
-        <Button onClick={handleCreateTag} disabled={isLoading || !newTagName.trim()}>
-          <IconPlus className="h-4 w-4 mr-1" />
+        <Button
+          disabled={isLoading || !newTagName.trim()}
+          onClick={handleCreateTag}
+        >
+          <IconPlus className="mr-1 h-4 w-4" />
           Add Tag
         </Button>
       </div>
 
-      <div className="border rounded-lg overflow-hidden">
+      <div className="overflow-hidden rounded-lg border">
         <Table>
           <TableHeader>
             <TableRow>
@@ -94,7 +109,10 @@ export function TagsManager({ tags: initialTags }: TagsManagerProps) {
           <TableBody>
             {tags.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
+                <TableCell
+                  className="text-muted-foreground py-8 text-center"
+                  colSpan={4}
+                >
                   No tags found
                 </TableCell>
               </TableRow>
@@ -104,17 +122,19 @@ export function TagsManager({ tags: initialTags }: TagsManagerProps) {
                   <TableCell>
                     <Badge variant="secondary">{tag.name}</Badge>
                   </TableCell>
-                  <TableCell className="font-mono text-sm text-muted-foreground">
+                  <TableCell className="text-muted-foreground font-mono text-sm">
                     {tag.slug}
                   </TableCell>
-                  <TableCell>{new Date(tag.created_at).toLocaleDateString()}</TableCell>
+                  <TableCell>
+                    {new Date(tag.created_at).toLocaleDateString()}
+                  </TableCell>
                   <TableCell className="text-right">
                     <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleDeleteTag(tag.id)}
-                      disabled={isLoading}
                       className="text-destructive hover:text-destructive"
+                      disabled={isLoading}
+                      onClick={() => setTagToDelete(tag)}
+                      size="sm"
+                      variant="ghost"
                     >
                       <IconTrash className="h-4 w-4" />
                     </Button>
@@ -125,6 +145,31 @@ export function TagsManager({ tags: initialTags }: TagsManagerProps) {
           </TableBody>
         </Table>
       </div>
+
+      <AlertDialog
+        onOpenChange={(open) => !open && setTagToDelete(null)}
+        open={tagToDelete !== null}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this tag?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The tag &quot;{tagToDelete?.name}&quot; will be removed from every
+              post. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isLoading}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive hover:bg-destructive/90"
+              disabled={isLoading}
+              onClick={() => tagToDelete && handleDeleteTag(tagToDelete.id)}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

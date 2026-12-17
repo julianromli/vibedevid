@@ -31,7 +31,8 @@ export const PROJECT_FORM_FIELDS = {
   tags: "tags",
 } as const;
 
-export type ProjectFormFieldName = (typeof PROJECT_FORM_FIELDS)[keyof typeof PROJECT_FORM_FIELDS];
+export type ProjectFormFieldName =
+  (typeof PROJECT_FORM_FIELDS)[keyof typeof PROJECT_FORM_FIELDS];
 
 export const PROJECT_LIMITS = {
   MIN_TITLE_LENGTH: 3,
@@ -46,43 +47,53 @@ export const PROJECT_LIMITS = {
   MAX_IMAGE_COUNT: 10,
 } as const;
 
-export type ProjectFieldErrors = Partial<Record<ProjectFormFieldName, string[]>>;
+export type ProjectFieldErrors = Partial<
+  Record<ProjectFormFieldName, string[]>
+>;
 
 /** The validated submission model shared by submit, edit, and client pre-checks. */
 export interface ProjectSubmissionInput {
-  title: string;
-  tagline: string;
-  description: string;
   category: string;
-  websiteUrl: string | null;
+  description: string;
   /** Optional https URL the user picked. Null means fetch it from the website. */
   faviconUrl: string | null;
-  imageUrls: string[];
   imageKeys: string[];
+  imageUrls: string[];
+  tagline: string;
   tags: string[];
+  title: string;
+  websiteUrl: string | null;
 }
 
 /** Raw FormData-string payload crossing the seam. */
 export interface ProjectSubmissionRaw {
-  title: string;
-  tagline: string;
-  description: string;
   category: string;
-  websiteUrl: string;
+  description: string;
   faviconUrl: string;
-  imageUrls: string;
   imageKeys: string;
+  imageUrls: string;
+  tagline: string;
   tags: string;
+  title: string;
+  websiteUrl: string;
 }
 
-const hasLettersOrNumbers = (value: string): boolean => /[a-z0-9]/i.test(value);
+const LETTER_OR_NUMBER_PATTERN = /[a-z0-9]/iu;
+const DESCRIPTION_WORD_PATTERN = /[a-z0-9][a-z0-9'+.#/-]*/giu;
+
+const hasLettersOrNumbers = (value: string): boolean =>
+  LETTER_OR_NUMBER_PATTERN.test(value);
 
 const hasMeaningfulDescription = (value: string): boolean => {
-  const words = value.match(/[a-z0-9][a-z0-9''+.#/-]*/gi) ?? [];
+  const words = value.match(DESCRIPTION_WORD_PATTERN) ?? [];
   return words.length >= PROJECT_LIMITS.MIN_DESCRIPTION_WORDS;
 };
 
-const addFieldIssue = (ctx: z.RefinementCtx, message: string, path: ProjectFormFieldName) => {
+const addFieldIssue = (
+  ctx: z.RefinementCtx,
+  message: string,
+  path: ProjectFormFieldName
+) => {
   ctx.addIssue({
     code: z.ZodIssueCode.custom,
     message,
@@ -95,11 +106,11 @@ const titleSchema = z
   .trim()
   .min(
     PROJECT_LIMITS.MIN_TITLE_LENGTH,
-    `Title must be at least ${PROJECT_LIMITS.MIN_TITLE_LENGTH} characters`,
+    `Title must be at least ${PROJECT_LIMITS.MIN_TITLE_LENGTH} characters`
   )
   .max(
     PROJECT_LIMITS.MAX_TITLE_LENGTH,
-    `Title must be ${PROJECT_LIMITS.MAX_TITLE_LENGTH} characters or fewer`,
+    `Title must be ${PROJECT_LIMITS.MAX_TITLE_LENGTH} characters or fewer`
   )
   .refine(hasLettersOrNumbers, "Title must include letters or numbers");
 
@@ -108,15 +119,16 @@ const taglineSchema = z
   .trim()
   .max(
     PROJECT_LIMITS.MAX_TAGLINE_LENGTH,
-    `Tagline must be ${PROJECT_LIMITS.MAX_TAGLINE_LENGTH} characters or fewer`,
+    `Tagline must be ${PROJECT_LIMITS.MAX_TAGLINE_LENGTH} characters or fewer`
   )
   .refine(
-    (value) => value.length === 0 || value.length >= PROJECT_LIMITS.MIN_TAGLINE_LENGTH,
-    `Tagline must be at least ${PROJECT_LIMITS.MIN_TAGLINE_LENGTH} characters or left empty`,
+    (value) =>
+      value.length === 0 || value.length >= PROJECT_LIMITS.MIN_TAGLINE_LENGTH,
+    `Tagline must be at least ${PROJECT_LIMITS.MIN_TAGLINE_LENGTH} characters or left empty`
   )
   .refine(
     (value) => value.length === 0 || hasLettersOrNumbers(value),
-    "Tagline must include letters or numbers",
+    "Tagline must include letters or numbers"
   );
 
 const descriptionSchema = z
@@ -124,13 +136,16 @@ const descriptionSchema = z
   .trim()
   .min(
     PROJECT_LIMITS.MIN_DESCRIPTION_LENGTH,
-    `Description must be at least ${PROJECT_LIMITS.MIN_DESCRIPTION_LENGTH} characters`,
+    `Description must be at least ${PROJECT_LIMITS.MIN_DESCRIPTION_LENGTH} characters`
   )
   .max(
     PROJECT_LIMITS.MAX_DESCRIPTION_LENGTH,
-    `Description must be ${PROJECT_LIMITS.MAX_DESCRIPTION_LENGTH} characters or fewer`,
+    `Description must be ${PROJECT_LIMITS.MAX_DESCRIPTION_LENGTH} characters or fewer`
   )
-  .refine(hasMeaningfulDescription, "Description must clearly explain what your project does");
+  .refine(
+    hasMeaningfulDescription,
+    "Description must clearly explain what your project does"
+  );
 
 const categorySchema = z.string().trim().min(1, "Category is required");
 
@@ -142,11 +157,17 @@ const websiteUrlSchema = z
   .string()
   .or(z.null())
   .transform((value, ctx) => {
-    if (!value) return null;
+    if (!value) {
+      return null;
+    }
 
     const normalized = normalizeProjectWebsiteUrl(value);
     if (!normalized) {
-      addFieldIssue(ctx, "Enter a valid website URL", PROJECT_FORM_FIELDS.websiteUrl);
+      addFieldIssue(
+        ctx,
+        "Enter a valid website URL",
+        PROJECT_FORM_FIELDS.websiteUrl
+      );
       return z.NEVER;
     }
 
@@ -156,7 +177,12 @@ const websiteUrlSchema = z
 function isHttpsUrl(value: string): boolean {
   try {
     const url = new URL(value);
-    return url.protocol === "https:" && !url.username && !url.password && Boolean(url.hostname);
+    return (
+      url.protocol === "https:" &&
+      !url.username &&
+      !url.password &&
+      Boolean(url.hostname)
+    );
   } catch {
     return false;
   }
@@ -168,9 +194,15 @@ const faviconUrlSchema = z
   .nullish()
   .transform((value, ctx) => {
     const trimmed = value?.trim() ?? "";
-    if (!trimmed) return null;
+    if (!trimmed) {
+      return null;
+    }
     if (trimmed.length > 2048 || !isHttpsUrl(trimmed)) {
-      addFieldIssue(ctx, "Enter an https URL for the favicon", PROJECT_FORM_FIELDS.faviconUrl);
+      addFieldIssue(
+        ctx,
+        "Enter an https URL for the favicon",
+        PROJECT_FORM_FIELDS.faviconUrl
+      );
       return z.NEVER;
     }
     return trimmed;
@@ -181,32 +213,50 @@ const imageUrlItemSchema = z
   .trim()
   .min(1, "Image URLs cannot be blank")
   .max(2048, "Image URL is too long")
-  .refine(isAllowedProjectImageUrl, "Screenshots must be uploaded images or a GitHub preview");
+  .refine(
+    isAllowedProjectImageUrl,
+    "Screenshots must be uploaded images or a GitHub preview"
+  );
 
 const imageUrlsSchema = z
   .array(imageUrlItemSchema)
   .min(1, "At least one project screenshot is required")
-  .max(PROJECT_LIMITS.MAX_IMAGE_COUNT, `Maximum ${PROJECT_LIMITS.MAX_IMAGE_COUNT} images allowed`);
+  .max(
+    PROJECT_LIMITS.MAX_IMAGE_COUNT,
+    `Maximum ${PROJECT_LIMITS.MAX_IMAGE_COUNT} images allowed`
+  );
 
 const imageKeysSchema = z
   .array(z.string().trim().min(1).max(512))
-  .max(PROJECT_LIMITS.MAX_IMAGE_COUNT, `Maximum ${PROJECT_LIMITS.MAX_IMAGE_COUNT} images allowed`);
+  .max(
+    PROJECT_LIMITS.MAX_IMAGE_COUNT,
+    `Maximum ${PROJECT_LIMITS.MAX_IMAGE_COUNT} images allowed`
+  );
 
 const tagsSchema = z
   .array(z.string())
   .min(1, "Add at least one tag")
-  .max(PROJECT_LIMITS.MAX_TAG_COUNT, `Use ${PROJECT_LIMITS.MAX_TAG_COUNT} tags or fewer`)
-  .refine((tags) => tags.every((tag) => tag.trim().length > 0), "Tags cannot be blank")
+  .max(
+    PROJECT_LIMITS.MAX_TAG_COUNT,
+    `Use ${PROJECT_LIMITS.MAX_TAG_COUNT} tags or fewer`
+  )
+  .refine(
+    (tags) => tags.every((tag) => tag.trim().length > 0),
+    "Tags cannot be blank"
+  )
   .refine(
     (tags) => tags.every((tag) => hasLettersOrNumbers(tag)),
-    "Tags must include letters or numbers",
+    "Tags must include letters or numbers"
   )
   .refine(
-    (tags) => tags.every((tag) => tag.trim().length <= PROJECT_LIMITS.MAX_TAG_LENGTH),
-    `Each tag must be ${PROJECT_LIMITS.MAX_TAG_LENGTH} characters or fewer`,
+    (tags) =>
+      tags.every((tag) => tag.trim().length <= PROJECT_LIMITS.MAX_TAG_LENGTH),
+    `Each tag must be ${PROJECT_LIMITS.MAX_TAG_LENGTH} characters or fewer`
   )
   .transform((tags) =>
-    Array.from(new Set(tags.map((tag) => tag.trim().toLowerCase()).filter(Boolean))),
+    Array.from(
+      new Set(tags.map((tag) => tag.trim().toLowerCase()).filter(Boolean))
+    )
   );
 const TYPED_SCHEMA = {
   title: titleSchema,
@@ -237,10 +287,12 @@ export interface ProjectSubmissionSchemaOptions {
 /** Compose the per-field schemas into the whole-form schema over the typed input. */
 export function buildProjectSubmissionSchema(
   categoryNames?: readonly string[],
-  options?: ProjectSubmissionSchemaOptions,
+  options?: ProjectSubmissionSchemaOptions
 ) {
   const grandfathered = new Set(
-    (options?.grandfatheredImageUrls ?? []).map((url) => url.trim()).filter(Boolean),
+    (options?.grandfatheredImageUrls ?? [])
+      .map((url) => url.trim())
+      .filter(Boolean)
   );
   const imageUrls = grandfathered.size
     ? z
@@ -252,13 +304,13 @@ export function buildProjectSubmissionSchema(
             .max(2048, "Image URL is too long")
             .refine(
               (url) => isAllowedProjectImageUrl(url) || grandfathered.has(url),
-              "Screenshots must be uploaded images or a GitHub preview",
-            ),
+              "Screenshots must be uploaded images or a GitHub preview"
+            )
         )
         .min(1, "At least one project screenshot is required")
         .max(
           PROJECT_LIMITS.MAX_IMAGE_COUNT,
-          `Maximum ${PROJECT_LIMITS.MAX_IMAGE_COUNT} images allowed`,
+          `Maximum ${PROJECT_LIMITS.MAX_IMAGE_COUNT} images allowed`
         )
     : TYPED_SCHEMA.imageUrls;
 
@@ -269,7 +321,11 @@ export function buildProjectSubmissionSchema(
   }
   return objectSchema.superRefine((input, ctx) => {
     if (!categoryNames.includes(input.category)) {
-      addFieldIssue(ctx, "Choose an active category", PROJECT_FORM_FIELDS.category);
+      addFieldIssue(
+        ctx,
+        "Choose an active category",
+        PROJECT_FORM_FIELDS.category
+      );
     }
   });
 }
@@ -278,7 +334,9 @@ export function buildProjectSubmissionSchema(
  * Read the FormData into the raw string payload. Trims text fields; list
  * fields stay as their raw JSON strings for parseProjectFormData.
  */
-export function readProjectFormDataRaw(formData: FormData): ProjectSubmissionRaw {
+export function readProjectFormDataRaw(
+  formData: FormData
+): ProjectSubmissionRaw {
   const getValue = (fieldName: string): string => {
     const value = formData.get(fieldName);
     return typeof value === "string" ? value.trim() : "";
@@ -298,10 +356,14 @@ export function readProjectFormDataRaw(formData: FormData): ProjectSubmissionRaw
 }
 
 function parseJsonStringArray(value: string): string[] | null {
-  if (!value) return [];
+  if (!value) {
+    return [];
+  }
   try {
     const parsed: unknown = JSON.parse(value);
-    if (!Array.isArray(parsed)) return null;
+    if (!Array.isArray(parsed)) {
+      return null;
+    }
     return parsed.filter((item): item is string => typeof item === "string");
   } catch {
     return null;
@@ -309,8 +371,8 @@ function parseJsonStringArray(value: string): string[] | null {
 }
 
 export interface ProjectFormParseIssue {
-  path: ProjectFormFieldName;
   message: string;
+  path: ProjectFormFieldName;
 }
 
 export type ProjectFormParseResult =
@@ -334,7 +396,9 @@ const LIST_FIELD_PARSE_MESSAGES: Record<ProjectFormFieldName, string> = {
  * Returns `{ ok: false, issues }` only for malformed list JSON; field-rule
  * validation still runs through buildProjectSubmissionSchema (typed input).
  */
-export function parseProjectFormData(formData: FormData): ProjectFormParseResult {
+export function parseProjectFormData(
+  formData: FormData
+): ProjectFormParseResult {
   const raw = readProjectFormDataRaw(formData);
 
   const imageUrls = parseJsonStringArray(raw.imageUrls);
@@ -382,7 +446,9 @@ export function parseProjectFormData(formData: FormData): ProjectFormParseResult
 }
 
 /** Convert the parse-issue list into the same wire payload zod errors use. */
-export function parseResultToFieldErrors(issues: ProjectFormParseIssue[]): ProjectFieldErrors {
+export function parseResultToFieldErrors(
+  issues: ProjectFormParseIssue[]
+): ProjectFieldErrors {
   const fieldErrors: ProjectFieldErrors = {};
   for (const issue of issues) {
     fieldErrors[issue.path] = [issue.message];
@@ -408,10 +474,13 @@ export function buildProjectFieldErrors(error: z.ZodError): ProjectFieldErrors {
   const fieldErrors: ProjectFieldErrors = {};
 
   for (const issue of error.issues) {
-    const path = issue.path[0];
-    if (typeof path !== "string") continue;
+    const [path] = issue.path;
+    if (typeof path !== "string") {
+      continue;
+    }
 
-    const fieldName = WIRE_FIELD_NAME_BY_SCHEMA_KEY[path] ?? (path as ProjectFormFieldName);
+    const fieldName =
+      WIRE_FIELD_NAME_BY_SCHEMA_KEY[path] ?? (path as ProjectFormFieldName);
     const messages = fieldErrors[fieldName] ?? [];
 
     if (!messages.includes(issue.message)) {
@@ -437,7 +506,9 @@ const FIELD_LABELS: Record<ProjectFormFieldName, string> = {
 };
 
 /** Join fieldErrors into a single human-readable error string. */
-export function formatProjectFieldErrors(fieldErrors: ProjectFieldErrors): string {
+export function formatProjectFieldErrors(
+  fieldErrors: ProjectFieldErrors
+): string {
   const messages = Object.entries(fieldErrors)
     .filter(([, errors]) => errors && errors.length > 0)
     .map(([field, errors]) => {

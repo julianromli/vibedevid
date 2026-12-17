@@ -1,19 +1,31 @@
 "use client";
+import type { MotionValue } from "motion/react";
 import { animate, motion, useMotionValue } from "motion/react";
 import { useEffect, useState } from "react";
 import useMeasure from "react-use-measure";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 
-export type InfiniteSliderProps = {
+export interface InfiniteSliderProps {
   children: React.ReactNode;
+  className?: string;
+  direction?: "horizontal" | "vertical";
   gap?: number;
+  reverse?: boolean;
   speed?: number;
   speedOnHover?: number;
-  direction?: "horizontal" | "vertical";
-  reverse?: boolean;
-  className?: string;
-};
+}
+
+function getTranslationStyle(
+  prefersReducedMotion: boolean,
+  direction: "horizontal" | "vertical",
+  translation: MotionValue<number>
+) {
+  if (prefersReducedMotion) {
+    return {};
+  }
+  return direction === "horizontal" ? { x: translation } : { y: translation };
+}
 
 export function InfiniteSlider({
   children,
@@ -27,7 +39,9 @@ export function InfiniteSlider({
   const [currentSpeed, setCurrentSpeed] = useState(speed);
   const [ref, { width, height }] = useMeasure();
   const translation = useMotionValue(0);
-  const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const prefersReducedMotion = useMediaQuery(
+    "(prefers-reduced-motion: reduce)"
+  );
 
   useEffect(() => {
     setCurrentSpeed(speed);
@@ -41,7 +55,9 @@ export function InfiniteSlider({
 
     const size = direction === "horizontal" ? width : height;
 
-    if (!size) return;
+    if (!size) {
+      return;
+    }
 
     let controls: ReturnType<typeof animate> | undefined;
     let isStopped = false;
@@ -49,15 +65,17 @@ export function InfiniteSlider({
     const from = reverse ? -contentSize / 2 : 0;
     const to = reverse ? 0 : -contentSize / 2;
 
-    const startAnimation = (start: number) => {
-      const distanceToTravel = Math.abs(to - start);
+    const startAnimation = (startAt: number) => {
+      const distanceToTravel = Math.abs(to - startAt);
       const duration = distanceToTravel / Math.max(currentSpeed, 1);
 
-      controls = animate(translation, [start, to], {
+      controls = animate(translation, [startAt, to], {
         ease: "linear",
         duration,
         onComplete: () => {
-          if (isStopped) return;
+          if (isStopped) {
+            return;
+          }
           translation.set(from);
           startAnimation(from);
         },
@@ -72,7 +90,16 @@ export function InfiniteSlider({
       isStopped = true;
       controls?.stop();
     };
-  }, [translation, currentSpeed, width, height, gap, direction, reverse, prefersReducedMotion]);
+  }, [
+    translation,
+    currentSpeed,
+    width,
+    height,
+    gap,
+    direction,
+    reverse,
+    prefersReducedMotion,
+  ]);
 
   const hoverProps =
     speedOnHover && !prefersReducedMotion
@@ -85,17 +112,16 @@ export function InfiniteSlider({
   return (
     <div className={cn("overflow-hidden", className)}>
       <motion.div
-        className={cn("flex w-max", prefersReducedMotion && "w-full flex-wrap justify-center")}
+        className={cn(
+          "flex w-max",
+          prefersReducedMotion && "w-full flex-wrap justify-center"
+        )}
+        ref={ref}
         style={{
-          ...(prefersReducedMotion
-            ? {}
-            : direction === "horizontal"
-              ? { x: translation }
-              : { y: translation }),
+          ...getTranslationStyle(prefersReducedMotion, direction, translation),
           gap: `${gap}px`,
           flexDirection: direction === "horizontal" ? "row" : "column",
         }}
-        ref={ref}
         {...hoverProps}
       >
         {children}

@@ -8,11 +8,17 @@ import {
   deleteTag as deleteTagAction,
   togglePostFeatured as togglePostFeaturedAction,
 } from "@/lib/actions/admin/posts";
-import { PostIdSchema, TagIdSchema, TagNameSchema } from "@/lib/actions/admin/schemas";
+import {
+  PostIdSchema,
+  TagIdSchema,
+  TagNameSchema,
+} from "@/lib/actions/admin/schemas";
 
 export const adminUpdatePostFn = createServerFn({ method: "POST" })
   .validator((data: { postId: string; updates: Partial<AdminPost> }) => data)
-  .handler(async ({ data }) => adminUpdatePostAction(data.postId, data.updates));
+  .handler(async ({ data }) =>
+    adminUpdatePostAction(data.postId, data.updates)
+  );
 
 export const adminDeletePostFn = createServerFn({ method: "POST" })
   .validator(z.object({ postId: PostIdSchema }))
@@ -20,7 +26,9 @@ export const adminDeletePostFn = createServerFn({ method: "POST" })
 
 export const togglePostFeaturedFn = createServerFn({ method: "POST" })
   .validator(z.object({ postId: PostIdSchema, featured: z.boolean() }))
-  .handler(async ({ data }) => togglePostFeaturedAction(data.postId, data.featured));
+  .handler(async ({ data }) =>
+    togglePostFeaturedAction(data.postId, data.featured)
+  );
 
 export const createTagFn = createServerFn({ method: "POST" })
   .validator(z.object({ name: TagNameSchema }))

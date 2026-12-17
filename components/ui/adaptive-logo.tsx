@@ -1,8 +1,8 @@
 import { Image } from "@unpic/react";
 
 interface AdaptiveLogoProps {
-  className?: string;
   alt?: string;
+  className?: string;
 }
 
 export function AdaptiveLogo({
@@ -13,21 +13,21 @@ export function AdaptiveLogo({
     <div className="relative">
       {/* Light mode logo - visible in light mode, hidden in dark mode */}
       <Image
-        src="/vibedevid_final_black.svg"
         alt={alt}
         className={`${className} block transition-opacity duration-300 dark:hidden`}
-        width={704}
         height={120}
+        src="/vibedevid_final_black.svg"
+        width={704}
       />
 
       {/* Dark mode logo - hidden in light mode, visible in dark mode */}
       <Image
-        src="/vibedevid_final_white.svg"
         alt={alt}
-        className={`${className} hidden transition-opacity duration-300 dark:block`}
         aria-hidden="true"
-        width={704}
+        className={`${className} hidden transition-opacity duration-300 dark:block`}
         height={120}
+        src="/vibedevid_final_white.svg"
+        width={704}
       />
     </div>
   );

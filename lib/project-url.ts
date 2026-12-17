@@ -1,4 +1,4 @@
-const URL_SCHEME_PATTERN = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
+const URL_SCHEME_PATTERN = /^[a-zA-Z][a-zA-Z0-9+.-]*:/u;
 
 function isLikelyBareWebsiteHost(hostname: string): boolean {
   const normalizedHostname = hostname.trim().toLowerCase();
@@ -6,7 +6,9 @@ function isLikelyBareWebsiteHost(hostname: string): boolean {
   return normalizedHostname === "localhost" || normalizedHostname.includes(".");
 }
 
-export function normalizeProjectWebsiteUrl(input: string | null | undefined): string | null {
+export function normalizeProjectWebsiteUrl(
+  input: string | null | undefined
+): string | null {
   if (typeof input !== "string") {
     return null;
   }
@@ -25,7 +27,7 @@ export function normalizeProjectWebsiteUrl(input: string | null | undefined): st
       return null;
     }
 
-    if (!hasScheme && !isLikelyBareWebsiteHost(parsedUrl.hostname)) {
+    if (!(hasScheme || isLikelyBareWebsiteHost(parsedUrl.hostname))) {
       return null;
     }
 
@@ -35,7 +37,9 @@ export function normalizeProjectWebsiteUrl(input: string | null | undefined): st
   }
 }
 
-export function isValidProjectWebsiteUrl(input: string | null | undefined): boolean {
+export function isValidProjectWebsiteUrl(
+  input: string | null | undefined
+): boolean {
   if (typeof input !== "string" || input.trim().length === 0) {
     return true;
   }

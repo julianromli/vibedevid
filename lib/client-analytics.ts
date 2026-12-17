@@ -4,15 +4,15 @@
  */
 
 export interface ViewSession {
-  id: string;
   createdAt: string;
+  id: string;
   lastActivity: string;
 }
 
 export interface ViewAnalytics {
+  todayViews: number;
   totalViews: number;
   uniqueViews: number;
-  todayViews: number;
   weeklyViews: number;
 }
 
@@ -26,8 +26,10 @@ export function generateSessionId(): string {
   }
 
   // Fallback: Generate UUID v4 manually
-  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/gu, (c) => {
+    // biome-ignore lint/suspicious/noBitwiseOperators: UUID v4 nibble math, truncate to an integer
     const r = (Math.random() * 16) | 0;
+    // biome-ignore lint/suspicious/noBitwiseOperators: UUID v4 variant bits (10xx)
     const v = c === "x" ? r : (r & 0x3) | 0x8;
     return v.toString(16);
   });
@@ -86,7 +88,9 @@ export function shouldTrackView(projectId: string): boolean {
 
   try {
     const stored = localStorage.getItem(VIEWED_PROJECTS_KEY);
-    const viewedProjects: Record<string, string[]> = stored ? JSON.parse(stored) : {};
+    const viewedProjects: Record<string, string[]> = stored
+      ? JSON.parse(stored)
+      : {};
 
     // Get projects viewed in current session
     const sessionViews = viewedProjects[session.id] || [];
@@ -102,11 +106,11 @@ export function shouldTrackView(projectId: string): boolean {
     // Clean up old sessions (keep only current and previous session)
     const sessionKeys = Object.keys(viewedProjects);
     if (sessionKeys.length > 2) {
-      sessionKeys.forEach((key) => {
+      for (const key of sessionKeys) {
         if (key !== session.id) {
           delete viewedProjects[key];
         }
-      });
+      }
     }
 
     localStorage.setItem(VIEWED_PROJECTS_KEY, JSON.stringify(viewedProjects));
@@ -149,7 +153,9 @@ export function getAnalyticsDate(date: Date = new Date()): string {
  * Skip bots and crawlers
  */
 export function isValidUserAgent(): boolean {
-  if (typeof navigator === "undefined") return false;
+  if (typeof navigator === "undefined") {
+    return false;
+  }
 
   const userAgent = navigator.userAgent.toLowerCase();
   const botPatterns = [

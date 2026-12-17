@@ -4,7 +4,7 @@ import { projects } from "@/lib/db/schema";
 import { isValidSlug } from "@/lib/slug";
 
 export async function getProjectIdBySlug(slug: string): Promise<string | null> {
-  if (!slug || !isValidSlug(slug)) {
+  if (!(slug && isValidSlug(slug))) {
     return null;
   }
 

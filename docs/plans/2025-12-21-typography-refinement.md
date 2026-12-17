@@ -148,7 +148,7 @@ export function H1({ className, ...props }: TypographyProps) {
     <h1
       className={cn(
         "text-fluid-6xl text-foreground scroll-m-20 font-bold tracking-tight",
-        className,
+        className
       )}
       {...props}
     />
@@ -160,7 +160,7 @@ export function H2({ className, ...props }: TypographyProps) {
     <h2
       className={cn(
         "text-fluid-5xl text-foreground scroll-m-20 font-semibold tracking-tight first:mt-0",
-        className,
+        className
       )}
       {...props}
     />
@@ -172,7 +172,7 @@ export function H3({ className, ...props }: TypographyProps) {
     <h3
       className={cn(
         "text-fluid-4xl text-foreground scroll-m-20 font-semibold tracking-tight",
-        className,
+        className
       )}
       {...props}
     />
@@ -184,7 +184,7 @@ export function H4({ className, ...props }: TypographyProps) {
     <h4
       className={cn(
         "text-fluid-3xl text-foreground scroll-m-20 font-semibold tracking-tight",
-        className,
+        className
       )}
       {...props}
     />
@@ -196,7 +196,7 @@ export function P({ className, ...props }: TypographyProps) {
     <p
       className={cn(
         "text-fluid-base text-foreground max-w-[65ch] leading-relaxed [&:not(:first-child)]:mt-6",
-        className,
+        className
       )}
       {...props}
     />
@@ -204,26 +204,42 @@ export function P({ className, ...props }: TypographyProps) {
 }
 
 export function Lead({ className, ...props }: TypographyProps) {
-  return <p className={cn("text-fluid-lg text-muted-foreground", className)} {...props} />;
+  return (
+    <p
+      className={cn("text-fluid-lg text-muted-foreground", className)}
+      {...props}
+    />
+  );
 }
 
 export function Large({ className, ...props }: TypographyProps) {
   return (
-    <div className={cn("text-fluid-lg text-foreground font-semibold", className)} {...props} />
+    <div
+      className={cn("text-fluid-lg text-foreground font-semibold", className)}
+      {...props}
+    />
   );
 }
 
 export function Small({ className, ...props }: TypographyProps) {
   return (
     <small
-      className={cn("text-fluid-sm text-foreground leading-none font-medium", className)}
+      className={cn(
+        "text-fluid-sm text-foreground leading-none font-medium",
+        className
+      )}
       {...props}
     />
   );
 }
 
 export function Muted({ className, ...props }: TypographyProps) {
-  return <p className={cn("text-fluid-sm text-muted-foreground", className)} {...props} />;
+  return (
+    <p
+      className={cn("text-fluid-sm text-muted-foreground", className)}
+      {...props}
+    />
+  );
 }
 ```
 

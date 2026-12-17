@@ -9,8 +9,12 @@ import {
 import { ProjectIdSchema } from "@/lib/actions/admin/schemas";
 
 export const adminUpdateProjectFn = createServerFn({ method: "POST" })
-  .validator((data: { projectId: number; updates: Partial<AdminProject> }) => data)
-  .handler(async ({ data }) => adminUpdateProjectAction(data.projectId, data.updates));
+  .validator(
+    (data: { projectId: number; updates: Partial<AdminProject> }) => data
+  )
+  .handler(async ({ data }) =>
+    adminUpdateProjectAction(data.projectId, data.updates)
+  );
 
 export const adminDeleteProjectFn = createServerFn({ method: "POST" })
   .validator(z.object({ projectId: ProjectIdSchema }))
@@ -18,4 +22,6 @@ export const adminDeleteProjectFn = createServerFn({ method: "POST" })
 
 export const toggleProjectFeaturedFn = createServerFn({ method: "POST" })
   .validator(z.object({ projectId: ProjectIdSchema, featured: z.boolean() }))
-  .handler(async ({ data }) => toggleProjectFeaturedAction(data.projectId, data.featured));
+  .handler(async ({ data }) =>
+    toggleProjectFeaturedAction(data.projectId, data.featured)
+  );

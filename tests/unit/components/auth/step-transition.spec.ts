@@ -1,13 +1,23 @@
 import { act, render, screen } from "@testing-library/react";
 import React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { STEP_EXIT_MS, StepTransition } from "@/components/auth/step-transition";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
+import {
+  STEP_EXIT_MS,
+  StepTransition,
+} from "@/components/auth/step-transition";
 
 const step = (key: string, text: string) =>
   React.createElement(
     StepTransition as React.FC<{ stepKey: string; children?: React.ReactNode }>,
     { stepKey: key },
-    React.createElement("p", null, text),
+    React.createElement("p", null, text)
   );
 
 describe("StepTransition", () => {
@@ -16,7 +26,9 @@ describe("StepTransition", () => {
 
   it("keeps the old step on screen, inert and fading, before showing the new one", () => {
     const { rerender } = render(step("email", "email step"));
-    expect(screen.getByText("email step").parentElement).not.toHaveAttribute("data-leaving");
+    expect(screen.getByText("email step").parentElement).not.toHaveAttribute(
+      "data-leaving"
+    );
 
     rerender(step("code", "code step"));
     const wrapper = screen.getByText("email step").parentElement;
@@ -28,13 +40,17 @@ describe("StepTransition", () => {
     act(() => {
       vi.advanceTimersByTime(STEP_EXIT_MS);
     });
-    expect(screen.getByText("code step").parentElement).not.toHaveAttribute("data-leaving");
+    expect(screen.getByText("code step").parentElement).not.toHaveAttribute(
+      "data-leaving"
+    );
     expect(screen.queryByText("email step")).toBeNull();
   });
 
   it("updates the current step in place when the key does not change", () => {
     const { rerender } = render(step("email", "first"));
     rerender(step("email", "second"));
-    expect(screen.getByText("second").parentElement).not.toHaveAttribute("data-leaving");
+    expect(screen.getByText("second").parentElement).not.toHaveAttribute(
+      "data-leaving"
+    );
   });
 });

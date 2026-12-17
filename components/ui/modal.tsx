@@ -34,24 +34,30 @@ function useModalContext() {
   return context;
 }
 
-type ModalProps = {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  defaultOpen?: boolean;
+interface ModalProps {
   children: React.ReactNode;
+  defaultOpen?: boolean;
   drawerDismissible?: boolean;
-};
+  onOpenChange: (open: boolean) => void;
+  open: boolean;
+}
 
-function Modal({ open, onOpenChange, defaultOpen, drawerDismissible, children }: ModalProps) {
+function Modal({
+  open,
+  onOpenChange,
+  defaultOpen,
+  drawerDismissible,
+  children,
+}: ModalProps) {
   const isMobile = useIsMobile();
   const Component = isMobile ? Drawer : Dialog;
 
   return (
     <ModalContext.Provider value={{ isMobile }}>
       <Component
-        open={open}
-        onOpenChange={onOpenChange}
         defaultOpen={defaultOpen}
+        onOpenChange={onOpenChange}
+        open={open}
         {...(isMobile && { dismissible: drawerDismissible })}
       >
         {children}
@@ -73,7 +79,7 @@ function ModalTrigger({
   const Component = isMobile ? DrawerTrigger : DialogTrigger;
 
   return (
-    <Component className={className} asChild={asChild}>
+    <Component asChild={asChild} className={className}>
       {children}
     </Component>
   );
@@ -92,13 +98,19 @@ function ModalClose({
   const Component = isMobile ? DrawerClose : DialogClose;
 
   return (
-    <Component className={className} asChild={asChild}>
+    <Component asChild={asChild} className={className}>
       {children}
     </Component>
   );
 }
 
-function ModalContent({ className, children }: { children: React.ReactNode; className?: string }) {
+function ModalContent({
+  className,
+  children,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
   const { isMobile } = useModalContext();
   const Component = isMobile ? DrawerContent : DialogContent;
 
@@ -112,7 +124,13 @@ function ModalHeader({ className, ...props }: React.ComponentProps<"div">) {
   return <Component className={className} {...props} />;
 }
 
-function ModalTitle({ className, children }: { className?: string; children: React.ReactNode }) {
+function ModalTitle({
+  className,
+  children,
+}: {
+  className?: string;
+  children: React.ReactNode;
+}) {
   const { isMobile } = useModalContext();
   const Component = isMobile ? DrawerTitle : DialogTitle;
 
@@ -144,12 +162,12 @@ function ModalFooter({ className, ...props }: React.ComponentProps<"div">) {
 
 export {
   Modal,
-  ModalTrigger,
+  ModalBody,
   ModalClose,
   ModalContent,
   ModalDescription,
+  ModalFooter,
   ModalHeader,
   ModalTitle,
-  ModalBody,
-  ModalFooter,
+  ModalTrigger,
 };

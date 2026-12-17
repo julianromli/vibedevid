@@ -1,10 +1,14 @@
 import { getPrivilegedUsers } from "@/lib/actions/admin/admins";
 import { getReportedComments } from "@/lib/actions/admin/comments";
 import { getAllPosts, getAllTags } from "@/lib/actions/admin/posts";
-import { getAllProjects, getProjectCategories } from "@/lib/actions/admin/projects";
+import {
+  getAllProjects,
+  getProjectCategories,
+} from "@/lib/actions/admin/projects";
 import { getAllUsers } from "@/lib/actions/admin/users";
 import { getPendingEvents } from "@/lib/actions/events";
-import { type AdminTestimonialsFilter, listAdminTestimonials } from "@/lib/actions/testimonials";
+import type { AdminTestimonialsFilter } from "@/lib/actions/testimonials";
+import { listAdminTestimonials } from "@/lib/actions/testimonials";
 import type { DashboardTabValue } from "@/lib/admin/dashboard-tabs";
 import { isTestimonialStatus } from "@/lib/testimonial-form-utils";
 
@@ -74,12 +78,12 @@ export type DashboardBoardData =
     };
 
 export interface DashboardSearchParams {
-  search?: string;
-  role?: string;
-  status?: string;
-  page?: string;
-  tab?: string;
   category?: string;
+  page?: string;
+  role?: string;
+  search?: string;
+  status?: string;
+  tab?: string;
 }
 
 function parsePage(page?: string): number {
@@ -93,35 +97,52 @@ function parsePage(page?: string): number {
  */
 export async function loadDashboardBoardData(
   tab: DashboardTabValue,
-  search: DashboardSearchParams,
+  search: DashboardSearchParams
 ): Promise<DashboardBoardData> {
   const page = parsePage(search.page);
 
   switch (tab) {
     case "projects": {
-      const [{ projects, totalCount, error }, { categories }] = await Promise.all([
-        getAllProjects(
-          {
-            status: search.status as "all" | "featured" | "regular" | undefined,
-            category: search.category,
-            search: search.search,
-          },
-          page,
-          20,
-        ),
-        getProjectCategories(),
-      ]);
-      return { kind: "projects", projects, totalCount, error, categories, page };
+      const [{ projects, totalCount, error }, { categories }] =
+        await Promise.all([
+          getAllProjects(
+            {
+              status: search.status as
+                | "all"
+                | "featured"
+                | "regular"
+                | undefined,
+              category: search.category,
+              search: search.search,
+            },
+            page,
+            20
+          ),
+          getProjectCategories(),
+        ]);
+      return {
+        kind: "projects",
+        projects,
+        totalCount,
+        error,
+        categories,
+        page,
+      };
     }
     case "blog": {
       const [{ posts, totalCount, error }, { tags }] = await Promise.all([
         getAllPosts(
           {
-            status: search.status as "all" | "draft" | "published" | "archived" | undefined,
+            status: search.status as
+              | "all"
+              | "draft"
+              | "published"
+              | "archived"
+              | undefined,
             search: search.search,
           },
           page,
-          20,
+          20
         ),
         getAllTags(),
       ]);
@@ -131,19 +152,31 @@ export async function loadDashboardBoardData(
       const { users, totalCount, error } = await getAllUsers(
         {
           search: search.search,
-          role: search.role as "all" | "admin" | "moderator" | "user" | undefined,
+          role: search.role as
+            | "all"
+            | "admin"
+            | "moderator"
+            | "user"
+            | undefined,
           status: search.status as "all" | "active" | "suspended" | undefined,
         },
         page,
-        20,
+        20
       );
       return { kind: "users", users, totalCount, error, page };
     }
     case "comments": {
       const { reports, totalCount, error } = await getReportedComments(
-        { status: search.status as "all" | "pending" | "reviewed" | "dismissed" | undefined },
+        {
+          status: search.status as
+            | "all"
+            | "pending"
+            | "reviewed"
+            | "dismissed"
+            | undefined,
+        },
         page,
-        20,
+        20
       );
       return { kind: "comments", reports, totalCount, error, page };
     }
@@ -153,7 +186,9 @@ export async function loadDashboardBoardData(
     }
     case "testimonials": {
       const status: AdminTestimonialsFilter =
-        search.status === "all" || isTestimonialStatus(search.status) ? search.status : "pending";
+        search.status === "all" || isTestimonialStatus(search.status)
+          ? search.status
+          : "pending";
       const { testimonials, error } = await listAdminTestimonials(status);
       return { kind: "testimonials", testimonials, error, status };
     }

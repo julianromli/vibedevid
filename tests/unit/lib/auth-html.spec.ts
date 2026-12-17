@@ -7,6 +7,8 @@ describe("escapeHtml", () => {
   });
 
   it("escapes ampersands and quotes", () => {
-    expect(escapeHtml(`Tom & "Jerry" 'x'`)).toBe("Tom &amp; &quot;Jerry&quot; &#39;x&#39;");
+    expect(escapeHtml(`Tom & "Jerry" 'x'`)).toBe(
+      "Tom &amp; &quot;Jerry&quot; &#39;x&#39;"
+    );
   });
 });

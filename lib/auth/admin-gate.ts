@@ -14,16 +14,18 @@ export const ROLES = {
  * auth helpers never execute (or get bundled) on the client when
  * `beforeLoad` re-runs during client-side navigation.
  */
-export const resolveAdminUser = createServerFn({ method: "GET" }).handler(async () => {
-  const user = await getCurrentUser();
+export const resolveAdminUser = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const user = await getCurrentUser();
 
-  if (!user) {
-    throw redirect({ to: "/user/auth" });
+    if (!user) {
+      throw redirect({ to: "/user/auth" });
+    }
+
+    if (user.role !== ROLES.ADMIN) {
+      throw redirect({ to: "/" });
+    }
+
+    return { user };
   }
-
-  if (user.role !== ROLES.ADMIN) {
-    throw redirect({ to: "/" });
-  }
-
-  return { user };
-});
+);

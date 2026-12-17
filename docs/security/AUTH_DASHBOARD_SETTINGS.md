@@ -316,17 +316,26 @@ export async function checkRateLimit(identifier: string) {
 
 ```typescript
 // lib/password-validator.ts
-export function validatePassword(password: string): { valid: boolean; error?: string } {
+export function validatePassword(password: string): {
+  valid: boolean;
+  error?: string;
+} {
   if (password.length < 12) {
     return { valid: false, error: "Password must be at least 12 characters" };
   }
 
   if (!/[A-Z]/.test(password)) {
-    return { valid: false, error: "Password must contain at least 1 uppercase letter" };
+    return {
+      valid: false,
+      error: "Password must contain at least 1 uppercase letter",
+    };
   }
 
   if (!/[a-z]/.test(password)) {
-    return { valid: false, error: "Password must contain at least 1 lowercase letter" };
+    return {
+      valid: false,
+      error: "Password must contain at least 1 lowercase letter",
+    };
   }
 
   if (!/[0-9]/.test(password)) {
@@ -334,7 +343,10 @@ export function validatePassword(password: string): { valid: boolean; error?: st
   }
 
   if (!/[^A-Za-z0-9]/.test(password)) {
-    return { valid: false, error: "Password must contain at least 1 special character" };
+    return {
+      valid: false,
+      error: "Password must contain at least 1 special character",
+    };
   }
 
   return { valid: true };

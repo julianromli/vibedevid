@@ -29,15 +29,18 @@ const DEFAULTS: Required<CompressImageOptions> = {
   skipBelowBytes: 60 * 1024,
 };
 
+const COMPRESSIBLE_IMAGE_TYPE_PATTERN = /^image\/(?:jpe?g|png|webp)$/iu;
+const FILE_EXTENSION_PATTERN = /\.[^.]+$/u;
+
 function isCompressibleImage(file: File): boolean {
   // GIFs would lose animation; SVGs are vector. Only raster JPEG/PNG/WebP benefit.
-  return /^image\/(jpe?g|png|webp)$/i.test(file.type);
+  return COMPRESSIBLE_IMAGE_TYPE_PATTERN.test(file.type);
 }
 
 function computeTargetSize(
   width: number,
   height: number,
-  maxDimension: number,
+  maxDimension: number
 ): { width: number; height: number } {
   const longest = Math.max(width, height);
   if (longest <= maxDimension) {
@@ -50,7 +53,7 @@ function computeTargetSize(
   };
 }
 
-async function decodeImage(file: File): Promise<ImageBitmap | HTMLImageElement> {
+function decodeImage(file: File): Promise<ImageBitmap | HTMLImageElement> {
   if (typeof createImageBitmap === "function") {
     return createImageBitmap(file);
   }
@@ -71,7 +74,7 @@ async function decodeImage(file: File): Promise<ImageBitmap | HTMLImageElement> 
 }
 
 function renameToWebp(name: string): string {
-  return name.replace(/\.[^.]+$/, "") + ".webp";
+  return `${name.replace(FILE_EXTENSION_PATTERN, "")}.webp`;
 }
 
 /**
@@ -81,35 +84,51 @@ function renameToWebp(name: string): string {
  */
 export async function compressImageFile(
   file: File,
-  options: CompressImageOptions = {},
+  options: CompressImageOptions = {}
 ): Promise<File> {
   const opts = { ...DEFAULTS, ...options };
 
-  if (typeof document === "undefined") return file; // SSR guard
-  if (!isCompressibleImage(file)) return file;
-  if (file.size <= opts.skipBelowBytes) return file;
+  if (typeof document === "undefined") {
+    return file; // SSR guard
+  }
+  if (!isCompressibleImage(file)) {
+    return file;
+  }
+  if (file.size <= opts.skipBelowBytes) {
+    return file;
+  }
 
   try {
     const bitmap = await decodeImage(file);
     const srcWidth = "width" in bitmap ? bitmap.width : 0;
     const srcHeight = "height" in bitmap ? bitmap.height : 0;
-    if (!srcWidth || !srcHeight) {
-      if ("close" in bitmap) bitmap.close();
+    if (!(srcWidth && srcHeight)) {
+      if ("close" in bitmap) {
+        bitmap.close();
+      }
       return file;
     }
 
-    const { width, height } = computeTargetSize(srcWidth, srcHeight, opts.maxDimension);
+    const { width, height } = computeTargetSize(
+      srcWidth,
+      srcHeight,
+      opts.maxDimension
+    );
 
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext("2d");
     if (!ctx) {
-      if ("close" in bitmap) bitmap.close();
+      if ("close" in bitmap) {
+        bitmap.close();
+      }
       return file;
     }
     ctx.drawImage(bitmap, 0, 0, width, height);
-    if ("close" in bitmap) bitmap.close();
+    if ("close" in bitmap) {
+      bitmap.close();
+    }
 
     const blob = await new Promise<Blob | null>((resolve) => {
       canvas.toBlob((b) => resolve(b), "image/webp", opts.quality);
@@ -134,9 +153,9 @@ export async function compressImageFile(
  * Compress a list of files. Suitable as an UploadThing `onBeforeUploadBegin`
  * handler: `onBeforeUploadBegin={compressImageFiles}`.
  */
-export async function compressImageFiles(
+export function compressImageFiles(
   files: File[],
-  options: CompressImageOptions = {},
+  options: CompressImageOptions = {}
 ): Promise<File[]> {
   return Promise.all(files.map((file) => compressImageFile(file, options)));
 }

@@ -1,11 +1,7 @@
 import { cx } from "class-variance-authority";
 import {
-  Command,
-  createSuggestionItems,
   HorizontalRule,
-  handleCommandNavigation,
   Placeholder,
-  renderItems,
   StarterKit,
   TaskItem,
   TaskList,
@@ -25,7 +21,7 @@ export const placeholder = Placeholder;
 export const tiptapLink = TiptapLink.configure({
   HTMLAttributes: {
     class: cx(
-      "text-muted-foreground underline underline-offset-[3px] hover:text-primary transition-colors cursor-pointer",
+      "text-muted-foreground underline underline-offset-[3px] hover:text-primary transition-colors cursor-pointer"
     ),
   },
 });
@@ -128,4 +124,9 @@ export const defaultExtensions = [
 ];
 
 // Re-export command-related utilities for slash commands
-export { Command, createSuggestionItems, renderItems, handleCommandNavigation };
+export {
+  Command,
+  createSuggestionItems,
+  handleCommandNavigation,
+  renderItems,
+} from "novel";

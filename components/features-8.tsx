@@ -4,7 +4,11 @@ import { Image } from "@unpic/react";
 import { Shield, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Card, CardContent } from "@/components/ui/card";
-import { ScrollReveal, StaggerContainer, StaggerItem } from "@/components/ui/motion-wrapper";
+import {
+  ScrollReveal,
+  StaggerContainer,
+  StaggerItem,
+} from "@/components/ui/motion-wrapper";
 
 export default function FeaturesSection() {
   const { t } = useTranslation("features");
@@ -14,7 +18,9 @@ export default function FeaturesSection() {
       <div className="mx-auto max-w-5xl px-6">
         {/* Section Header */}
         <ScrollReveal className="mb-12 text-center md:mb-16">
-          <h2 className="mb-4 text-4xl font-bold tracking-tight lg:text-5xl">{t("title")}</h2>
+          <h2 className="mb-4 text-4xl font-bold tracking-tight lg:text-5xl">
+            {t("title")}
+          </h2>
           <p className="text-muted-foreground mx-auto max-w-2xl text-lg md:text-xl">
             {t("subtitle")}
           </p>
@@ -29,8 +35,8 @@ export default function FeaturesSection() {
                     <svg
                       aria-hidden="true"
                       className="text-muted absolute inset-0 size-full"
-                      viewBox="0 0 254 104"
                       fill="none"
+                      viewBox="0 0 254 104"
                       xmlns="http://www.w3.org/2000/svg"
                     >
                       <path
@@ -42,19 +48,21 @@ export default function FeaturesSection() {
                       {t("stats.count")}
                     </span>
                   </div>
-                  <h2 className="mt-6 text-center text-3xl font-semibold">{t("stats.title")}</h2>
+                  <h2 className="mt-6 text-center text-3xl font-semibold">
+                    {t("stats.title")}
+                  </h2>
                 </CardContent>
               </Card>
             </StaggerItem>
             <StaggerItem className="col-span-full sm:col-span-3 lg:col-span-2">
               <Card className="relative h-full overflow-hidden">
                 <CardContent className="pt-6">
-                  <div className="relative mx-auto flex aspect-square size-32 rounded-full border before:absolute before:-inset-2 before:rounded-full before:border before:border-border/50">
+                  <div className="before:border-border/50 relative mx-auto flex aspect-square size-32 rounded-full border before:absolute before:-inset-2 before:rounded-full before:border">
                     <svg
                       aria-hidden="true"
                       className="m-auto h-fit w-24"
-                      viewBox="0 0 212 143"
                       fill="none"
+                      viewBox="0 0 212 143"
                       xmlns="http://www.w3.org/2000/svg"
                     >
                       <path
@@ -72,17 +80,17 @@ export default function FeaturesSection() {
                         className="text-primary-600 dark:text-primary-500"
                         d="M3 72H209"
                         stroke="currentColor"
-                        strokeWidth="6"
                         strokeLinecap="round"
+                        strokeWidth="6"
                       />
                       <defs>
                         <linearGradient
+                          gradientUnits="userSpaceOnUse"
                           id="paint0_linear_0_1"
                           x1="106.385"
-                          y1="1.34375"
                           x2="106"
+                          y1="1.34375"
                           y2="72"
-                          gradientUnits="userSpaceOnUse"
                         >
                           <stop stopColor="white" stopOpacity="0" />
                           <stop
@@ -92,7 +100,12 @@ export default function FeaturesSection() {
                           />
                         </linearGradient>
                         <clipPath id="clip0_0_1">
-                          <rect width="129" height="72" fill="white" transform="translate(41)" />
+                          <rect
+                            fill="white"
+                            height="72"
+                            transform="translate(41)"
+                            width="129"
+                          />
                         </clipPath>
                       </defs>
                     </svg>
@@ -101,7 +114,9 @@ export default function FeaturesSection() {
                     <h2 className="text-foreground hover:text-primary text-lg font-medium transition">
                       {t("trusted.title")}
                     </h2>
-                    <p className="text-foreground">{t("trusted.description")}</p>
+                    <p className="text-foreground">
+                      {t("trusted.description")}
+                    </p>
                   </div>
                 </CardContent>
               </Card>
@@ -113,32 +128,32 @@ export default function FeaturesSection() {
                     <svg
                       aria-hidden="true"
                       className="dark:text-muted-foreground w-full"
-                      viewBox="0 0 386 123"
                       fill="none"
+                      viewBox="0 0 386 123"
                       xmlns="http://www.w3.org/2000/svg"
                     >
-                      <rect width="386" height="123" rx="10" />
+                      <rect height="123" rx="10" width="386" />
                       <g clipPath="url(#clip0_0_106)">
                         <circle
                           className="text-muted-foreground dark:text-muted"
                           cx="29"
                           cy="29"
-                          r="15"
                           fill="currentColor"
+                          r="15"
                         />
                         <path
                           d="M29 23V35"
                           stroke="white"
-                          strokeWidth="2"
                           strokeLinecap="round"
                           strokeLinejoin="round"
+                          strokeWidth="2"
                         />
                         <path
                           d="M35 29L29 35L23 29"
                           stroke="white"
-                          strokeWidth="2"
                           strokeLinecap="round"
                           strokeLinejoin="round"
+                          strokeWidth="2"
                         />
                         <path
                           d="M55.2373 32H58.7988C61.7383 32 63.4404 30.1816 63.4404 27.0508V27.0371C63.4404 23.9404 61.7246 22.1357 58.7988 22.1357H55.2373V32ZM56.7686 30.6807V23.4551H58.6279C60.6719 23.4551 61.8818 24.7881 61.8818 27.0576V27.0713C61.8818 29.3613 60.6924 30.6807 58.6279 30.6807H56.7686ZM69.4922 32.1436C71.666 32.1436 72.999 30.6875 72.999 28.2949V28.2812C72.999 25.8887 71.6592 24.4326 69.4922 24.4326C67.3184 24.4326 65.9785 25.8955 65.9785 28.2812V28.2949C65.9785 30.6875 67.3115 32.1436 69.4922 32.1436ZM69.4922 30.9062C68.2139 30.9062 67.4961 29.9424 67.4961 28.2949V28.2812C67.4961 26.6338 68.2139 25.6699 69.4922 25.6699C70.7637 25.6699 71.4883 26.6338 71.4883 28.2812V28.2949C71.4883 29.9355 70.7637 30.9062 69.4922 30.9062ZM76.9111 32H78.4219L79.9531 26.4629H80.0693L81.6074 32H83.1318L85.1758 24.5762H83.7061L82.3799 30.3047H82.2637L80.7324 24.5762H79.3242L77.793 30.3047H77.6836L76.3506 24.5762H74.8604L76.9111 32ZM87.6934 32H89.1768V27.6455C89.1768 26.4492 89.8535 25.7041 90.9404 25.7041C92.0273 25.7041 92.54 26.3125 92.54 27.543V32H94.0166V27.1943C94.0166 25.4238 93.1006 24.4326 91.4395 24.4326C90.3594 24.4326 89.6484 24.9111 89.2861 25.7041H89.1768V24.5762H87.6934V32ZM97.1562 32H98.6396V21.6641H97.1562V32ZM104.992 32.1436C107.166 32.1436 108.499 30.6875 108.499 28.2949V28.2812C108.499 25.8887 107.159 24.4326 104.992 24.4326C102.818 24.4326 101.479 25.8955 101.479 28.2812V28.2949C101.479 30.6875 102.812 32.1436 104.992 32.1436ZM104.992 30.9062C103.714 30.9062 102.996 29.9424 102.996 28.2949V28.2812C102.996 26.6338 103.714 25.6699 104.992 25.6699C106.264 25.6699 106.988 26.6338 106.988 28.2812V28.2949C106.988 29.9355 106.264 30.9062 104.992 30.9062ZM113.307 32.123C114.291 32.123 115.07 31.6992 115.508 30.9473H115.624V32H117.094V26.9209C117.094 25.3623 116.041 24.4326 114.175 24.4326C112.486 24.4326 111.317 25.2461 111.14 26.4629L111.133 26.5107H112.562L112.568 26.4834C112.746 25.957 113.286 25.6562 114.106 25.6562C115.111 25.6562 115.624 26.1074 115.624 26.9209V27.5771L113.614 27.6934C111.844 27.8027 110.846 28.5752 110.846 29.9014V29.915C110.846 31.2617 111.892 32.123 113.307 32.123ZM112.322 29.8535V29.8398C112.322 29.1699 112.787 28.8008 113.812 28.7393L115.624 28.623V29.2588C115.624 30.2158 114.811 30.9404 113.703 30.9404C112.903 30.9404 112.322 30.5371 112.322 29.8535ZM122.893 32.123C123.932 32.123 124.745 31.6445 125.176 30.8311H125.292V32H126.769V21.6641H125.292V25.752H125.176C124.779 24.9521 123.911 24.4463 122.893 24.4463C121.006 24.4463 119.816 25.9297 119.816 28.2812V28.2949C119.816 30.626 121.026 32.123 122.893 32.123ZM123.316 30.8584C122.072 30.8584 121.327 29.8877 121.327 28.2949V28.2812C121.327 26.6885 122.072 25.7178 123.316 25.7178C124.547 25.7178 125.312 26.6953 125.312 28.2812V28.2949C125.312 29.8809 124.554 30.8584 123.316 30.8584Z"
@@ -150,10 +165,10 @@ export default function FeaturesSection() {
                         />
                       </g>
                       <path
-                        fillRule="evenodd"
                         clipRule="evenodd"
                         d="M3 123C3 123 14.3298 94.153 35.1282 88.0957C55.9266 82.0384 65.9333 80.5508 65.9333 80.5508C65.9333 80.5508 80.699 80.5508 92.1777 80.5508C103.656 80.5508 100.887 63.5348 109.06 63.5348C117.233 63.5348 117.217 91.9728 124.78 91.9728C132.343 91.9728 142.264 78.03 153.831 80.5508C165.398 83.0716 186.825 91.9728 193.761 91.9728C200.697 91.9728 206.296 63.5348 214.07 63.5348C221.844 63.5348 238.653 93.7771 244.234 91.9728C249.814 90.1684 258.8 60 266.19 60C272.075 60 284.1 88.057 286.678 88.0957C294.762 88.2171 300.192 72.9284 305.423 72.9284C312.323 72.9284 323.377 65.2437 335.553 63.5348C347.729 61.8259 348.218 82.07 363.639 80.5508C367.875 80.1335 372.949 82.2017 376.437 87.1008C379.446 91.3274 381.054 97.4325 382.521 104.647C383.479 109.364 382.521 123 382.521 123"
                         fill="url(#paint0_linear_0_106)"
+                        fillRule="evenodd"
                       />
                       <path
                         className="text-primary-600 dark:text-primary-500"
@@ -163,12 +178,12 @@ export default function FeaturesSection() {
                       />
                       <defs>
                         <linearGradient
+                          gradientUnits="userSpaceOnUse"
                           id="paint0_linear_0_106"
                           x1="3"
-                          y1="60"
                           x2="3"
+                          y1="60"
                           y2="123"
-                          gradientUnits="userSpaceOnUse"
                         >
                           <stop
                             className="text-primary/15 dark:text-primary/35"
@@ -182,14 +197,23 @@ export default function FeaturesSection() {
                           />
                         </linearGradient>
                         <clipPath id="clip0_0_106">
-                          <rect width="358" height="30" fill="white" transform="translate(14 14)" />
+                          <rect
+                            fill="white"
+                            height="30"
+                            transform="translate(14 14)"
+                            width="358"
+                          />
                         </clipPath>
                       </defs>
                     </svg>
                   </div>
                   <div className="relative z-10 mt-14 space-y-2 text-center">
-                    <h2 className="text-lg font-medium transition">{t("levelUp.title")}</h2>
-                    <p className="text-foreground">{t("levelUp.description")}</p>
+                    <h2 className="text-lg font-medium transition">
+                      {t("levelUp.title")}
+                    </h2>
+                    <p className="text-foreground">
+                      {t("levelUp.description")}
+                    </p>
                   </div>
                 </CardContent>
               </Card>
@@ -198,34 +222,36 @@ export default function FeaturesSection() {
               <Card className="relative h-full overflow-hidden">
                 <CardContent className="grid pt-6 sm:grid-cols-2">
                   <div className="relative z-10 flex flex-col justify-between space-y-12 lg:space-y-6">
-                    <div className="relative flex aspect-square size-12 rounded-full border before:absolute before:-inset-2 before:rounded-full before:border before:border-border/50">
+                    <div className="before:border-border/50 relative flex aspect-square size-12 rounded-full border before:absolute before:-inset-2 before:rounded-full before:border">
                       <Shield className="m-auto size-5" strokeWidth={1} />
                     </div>
                     <div className="space-y-2">
                       <h2 className="text-foreground hover:text-primary text-lg font-medium transition">
                         {t("safeSpace.title")}
                       </h2>
-                      <p className="text-foreground">{t("safeSpace.description")}</p>
+                      <p className="text-foreground">
+                        {t("safeSpace.description")}
+                      </p>
                     </div>
                   </div>
                   <div className="relative mt-6 -mr-6 -mb-6 h-fit rounded-tl-(--radius) border-t border-l p-6 py-6 sm:ml-6">
                     <div className="absolute top-2 left-3 flex gap-1">
-                      <span className="block size-2 rounded-full border bg-component"></span>
-                      <span className="block size-2 rounded-full border bg-component"></span>
-                      <span className="block size-2 rounded-full border bg-component"></span>
+                      <span className="bg-component block size-2 rounded-full border" />
+                      <span className="bg-component block size-2 rounded-full border" />
+                      <span className="bg-component block size-2 rounded-full border" />
                     </div>
                     <svg
                       aria-hidden="true"
                       className="w-full sm:w-[150%]"
-                      viewBox="0 0 366 231"
                       fill="none"
+                      viewBox="0 0 366 231"
                       xmlns="http://www.w3.org/2000/svg"
                     >
                       <path
-                        fillRule="evenodd"
                         clipRule="evenodd"
                         d="M0.148438 231V179.394L1.92188 180.322L2.94482 177.73L4.05663 183.933L6.77197 178.991L7.42505 184.284L9.42944 187.985L11.1128 191.306V155.455L13.6438 153.03V145.122L14.2197 142.829V150.454V154.842L15.5923 160.829L17.0793 172.215H19.2031V158.182L20.7441 153.03L22.426 148.111V142.407L24.7471 146.86V128.414L26.7725 129.918V120.916L28.1492 118.521L28.4653 127.438L29.1801 123.822L31.0426 120.525V130.26L32.3559 134.71L34.406 145.122V137.548L35.8982 130.26L37.1871 126.049L38.6578 134.71L40.659 138.977V130.26V126.049L43.7557 130.26V123.822L45.972 112.407L47.3391 103.407V92.4726L49.2133 98.4651V106.053L52.5797 89.7556L54.4559 82.7747L56.1181 87.9656L58.9383 89.7556V98.4651L60.7617 103.407L62.0545 123.822L63.8789 118.066L65.631 122.082L68.5479 114.229L70.299 109.729L71.8899 118.066L73.5785 123.822V130.26L74.9446 134.861L76.9243 127.87L78.352 134.71V138.977L80.0787 142.407V152.613L83.0415 142.407V130.26L86.791 123.822L89.0121 116.645V122.082L90.6059 127.87L92.3541 131.77L93.7104 123.822L95.4635 118.066L96.7553 122.082V137.548L99.7094 140.988V131.77L101.711 120.525L103.036 116.645V133.348L104.893 136.218L106.951 140.988L108.933 134.71L110.797 130.26L112.856 140.988V148.111L115.711 152.613L117.941 145.122L119.999 140.988V148.111L123.4 152.613L125.401 158.182L130.547 150.454V156.566L131.578 155.455L134.143 158.182L135.594 168.136L138.329 158.182L140.612 160.829L144.681 169.5L147.011 155.455L148.478 151.787L151.02 152.613L154.886 145.122L158 143.412L159.406 140.637L159.496 133.348L162.295 127.87V122.082L163.855 116.645V109.729L164.83 104.407L166.894 109.729L176.249 98.4651L178.254 106.169L180.77 98.4651V81.045L182.906 69.1641L184.8 56.8669L186.477 62.8428L187.848 79.7483L188.849 106.169L191.351 79.7483L193.485 75.645V98.4651L196.622 94.4523L198.623 87.4228V79.7483L200.717 75.645L202.276 81.045V89.3966L203.638 113.023L205.334 99.8037L207.164 94.4523L208.982 98.4651V102.176L211.267 107.64L212.788 81.045L214.437 66.0083L216.19 62.8428L217.941 56.8669V73.676V79.7483L220.28 75.645L222.516 66.0083V73.676H226.174V84.8662L228.566 98.4651L230.316 75.645L233.61 94.4523V104.25L236.882 102.176L239.543 113.023L241.057 98.4651L243.604 94.4523L244.975 106.169L245.975 87.4228L247.272 89.3966L250.732 84.8662L251.733 96.7549L254.644 94.4523L257.452 99.8037L259.853 91.3111L261.193 84.8662L264.162 75.645L265.808 87.4228L267.247 58.4895L269.757 66.0083L276.625 13.5146L273.33 58.4895L276.25 67.6563L282.377 20.1968L281.37 58.4895V66.0083L283.579 75.645L286.033 56.8669L287.436 73.676L290.628 77.6636L292.414 84.8662L294.214 61.3904L296.215 18.9623L300.826 0.947876L297.531 56.8669L299.973 62.8428L305.548 22.0598L299.755 114.956L301.907 105.378L304.192 112.688V94.9932L308.009 80.0829L310.003 94.9932L311.004 102.127L312.386 105.378L315.007 112.688L316.853 98.004L318.895 105.378L321.257 94.9932L324.349 100.81L325.032 80.0829L327.604 61.5733L329.308 82.3223L333.525 52.7986L334.097 52.145L334.735 55.6812L337.369 59.8108V73.676L340.743 87.9656L343.843 96.3728L348.594 82.7747L349.607 81.045L351 89.7556L352.611 96.3728L355.149 94.9932L356.688 102.176L359.396 108.784L360.684 111.757L365 95.7607V231H148.478H0.148438Z"
                         fill="url(#paint0_linear_0_705)"
+                        fillRule="evenodd"
                       />
                       <path
                         className="text-primary-600 dark:text-primary-500"
@@ -235,12 +261,12 @@ export default function FeaturesSection() {
                       />
                       <defs>
                         <linearGradient
+                          gradientUnits="userSpaceOnUse"
                           id="paint0_linear_0_705"
                           x1="0.85108"
-                          y1="0.947876"
                           x2="0.85108"
+                          y1="0.947876"
                           y2="230.114"
-                          gradientUnits="userSpaceOnUse"
                         >
                           <stop
                             className="text-primary/15 dark:text-primary/35"
@@ -263,12 +289,16 @@ export default function FeaturesSection() {
               <Card className="relative h-full overflow-hidden">
                 <CardContent className="grid h-full pt-6 sm:grid-cols-2">
                   <div className="relative z-10 flex flex-col justify-between space-y-12 lg:space-y-6">
-                    <div className="relative flex aspect-square size-12 rounded-full border before:absolute before:-inset-2 before:rounded-full before:border before:border-border/50">
+                    <div className="before:border-border/50 relative flex aspect-square size-12 rounded-full border before:absolute before:-inset-2 before:rounded-full before:border">
                       <Users className="m-auto size-6" strokeWidth={1} />
                     </div>
                     <div className="space-y-2">
-                      <h2 className="text-lg font-medium transition">{t("collaboration.title")}</h2>
-                      <p className="text-foreground">{t("collaboration.description")}</p>
+                      <h2 className="text-lg font-medium transition">
+                        {t("collaboration.title")}
+                      </h2>
+                      <p className="text-foreground">
+                        {t("collaboration.description")}
+                      </p>
                     </div>
                   </div>
                   <div className="relative mt-6 before:absolute before:inset-0 before:mx-auto before:w-px before:bg-(--color-border) sm:-my-6 sm:-mr-6">
@@ -279,24 +309,24 @@ export default function FeaturesSection() {
                         </span>
                         <div className="ring-background relative size-7 ring-4">
                           <Image
-                            width={64}
+                            alt="Likeur avatar"
+                            className="h-full w-full rounded-full object-cover"
                             height={64}
                             loading="lazy"
-                            className="rounded-full object-cover w-full h-full"
                             src="https://avatars.githubusercontent.com/u/102558960?s=64&v=4"
-                            alt="Likeur avatar"
+                            width={64}
                           />
                         </div>
                       </div>
                       <div className="relative ml-[calc(50%-1rem)] flex items-center gap-2">
                         <div className="ring-background relative size-8 ring-4">
                           <Image
-                            width={64}
+                            alt="M. Irung avatar"
+                            className="h-full w-full rounded-full object-cover"
                             height={64}
                             loading="lazy"
-                            className="rounded-full object-cover w-full h-full"
                             src="https://avatars.githubusercontent.com/u/47919550?s=64&v=4"
-                            alt="M. Irung avatar"
+                            width={64}
                           />
                         </div>
                         <span className="block h-fit rounded border px-2 py-1 text-xs shadow-sm">
@@ -309,12 +339,12 @@ export default function FeaturesSection() {
                         </span>
                         <div className="ring-background relative size-7 ring-4">
                           <Image
-                            width={64}
+                            alt="B. Ng avatar"
+                            className="h-full w-full rounded-full object-cover"
                             height={64}
                             loading="lazy"
-                            className="rounded-full object-cover w-full h-full"
                             src="https://avatars.githubusercontent.com/u/31113941?s=64&v=4"
-                            alt="B. Ng avatar"
+                            width={64}
                           />
                         </div>
                       </div>

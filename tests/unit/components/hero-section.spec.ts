@@ -1,7 +1,16 @@
 import { render, screen } from "@testing-library/react";
 import React from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { HeroSection } from "@/components/sections/hero-section";
+
+const JOIN_COMMUNITY_RE = /join community/iu;
 
 const { messages, translatorRef } = vi.hoisted(() => {
   const baseMessages = {
@@ -66,7 +75,10 @@ vi.mock("@/components/ui/animated-gradient-text", () => ({
 }));
 
 vi.mock("@/components/ui/button", () => ({
-  Button: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) =>
+  Button: ({
+    children,
+    ...props
+  }: React.ButtonHTMLAttributes<HTMLButtonElement>) =>
     React.createElement("button", { type: "button", ...props }, children),
 }));
 
@@ -112,12 +124,12 @@ describe("HeroSection", () => {
       React.createElement(HeroSection, {
         joinHref: "https://example.com/join",
         handleViewShowcase: vi.fn(),
-      }),
+      })
     );
 
     expect(screen.getByText("Announcement").closest("a")).toHaveAttribute(
       "href",
-      "https://wa.vibedeveloper.id",
+      "https://wa.vibedeveloper.id"
     );
   });
 
@@ -126,12 +138,11 @@ describe("HeroSection", () => {
       React.createElement(HeroSection, {
         joinHref: "https://wa.vibedeveloper.id",
         handleViewShowcase: vi.fn(),
-      }),
+      })
     );
 
-    expect(screen.getByRole("link", { name: /join community/i })).toHaveAttribute(
-      "href",
-      "https://wa.vibedeveloper.id",
-    );
+    expect(
+      screen.getByRole("link", { name: JOIN_COMMUNITY_RE })
+    ).toHaveAttribute("href", "https://wa.vibedeveloper.id");
   });
 });

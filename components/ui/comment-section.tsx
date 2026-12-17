@@ -1,17 +1,21 @@
 "use client";
 
-import { Flag, Loader2, MessageCircle, Send } from "lucide-react";
 import { Link } from "@tanstack/react-router";
+import { Flag, Loader2, MessageCircle, Send } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { OptimizedAvatar } from "@/components/ui/optimized-avatar";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { UserDisplayName } from "@/components/ui/user-display-name";
-import { createCommentFn, getCommentsFn, reportCommentFn } from "@/lib/actions/comments.functions";
+import {
+  createCommentFn,
+  getCommentsFn,
+  reportCommentFn,
+} from "@/lib/actions/comments.functions";
 import type { Comment, CommentSectionProps } from "@/types/comments";
 
 /**
@@ -43,12 +47,16 @@ export function CommentSection({
 
   const canSubmit = isLoggedIn
     ? newComment.trim().length >= 2
-    : allowGuest && newComment.trim().length >= 2 && guestName.trim().length >= 2;
+    : allowGuest &&
+      newComment.trim().length >= 2 &&
+      guestName.trim().length >= 2;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     // requestSubmit() from Cmd/Ctrl+Enter ignores the disabled button, so guard here.
-    if (!canSubmit || isSubmitting) return;
+    if (!canSubmit || isSubmitting) {
+      return;
+    }
 
     setIsSubmitting(true);
     try {
@@ -57,13 +65,15 @@ export function CommentSection({
           entityType,
           entityId,
           content: newComment.trim(),
-          guestName: !isLoggedIn ? guestName.trim() : undefined,
+          guestName: isLoggedIn ? undefined : guestName.trim(),
         },
       });
 
       if (result.success) {
         setNewComment("");
-        if (!isLoggedIn) setGuestName("");
+        if (!isLoggedIn) {
+          setGuestName("");
+        }
         toast.success("Comment posted successfully");
         const { comments: updatedComments } = await getCommentsFn({
           data: { entityType, entityId },
@@ -87,7 +97,9 @@ export function CommentSection({
 
     setReportingId(commentId);
     try {
-      const result = await reportCommentFn({ data: { commentId, reason: "inappropriate" } });
+      const result = await reportCommentFn({
+        data: { commentId, reason: "inappropriate" },
+      });
       if (result.success) {
         toast.success("Comment reported for review");
       } else {
@@ -114,11 +126,22 @@ export function CommentSection({
       }
       return `${diffHours}h ago`;
     }
-    if (diffDays === 1) return "Yesterday";
-    if (diffDays < 7) return `${diffDays}d ago`;
+    if (diffDays === 1) {
+      return "Yesterday";
+    }
+    if (diffDays < 7) {
+      return `${diffDays}d ago`;
+    }
 
     return date.toLocaleDateString();
   };
+
+  let commentPlaceholder = "Sign in to leave a comment";
+  if (isLoggedIn) {
+    commentPlaceholder = `Share your thoughts${currentUser?.name ? `, ${currentUser.name}` : ""}...`;
+  } else if (allowGuest) {
+    commentPlaceholder = "Share your thoughts...";
+  }
 
   return (
     <section className="space-y-6">
@@ -133,20 +156,20 @@ export function CommentSection({
       {/* Comment Form */}
       <Card>
         <CardContent className="p-4">
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form className="space-y-4" onSubmit={handleSubmit}>
             {/* Guest name input (only when not logged in and guest allowed) */}
             {!isLoggedIn && allowGuest && (
               <div className="space-y-2">
                 <Label htmlFor="guest-comment-name">Your name</Label>
                 <Input
-                  id="guest-comment-name"
-                  type="text"
-                  name="guestName"
                   autoComplete="name"
-                  value={guestName}
+                  id="guest-comment-name"
+                  maxLength={50}
+                  name="guestName"
                   onChange={(e) => setGuestName(e.target.value)}
                   placeholder="Alex"
-                  maxLength={50}
+                  type="text"
+                  value={guestName}
                 />
               </div>
             )}
@@ -154,7 +177,9 @@ export function CommentSection({
             {/* Comment textarea */}
             <Textarea
               aria-label="Comment"
-              value={newComment}
+              className="min-h-[100px] resize-none"
+              disabled={!(isLoggedIn || allowGuest)}
+              maxLength={2000}
               onChange={(e) => setNewComment(e.target.value)}
               onKeyDown={(e) => {
                 // Cmd/Ctrl+Enter posts; plain Enter still makes a new line.
@@ -163,32 +188,27 @@ export function CommentSection({
                   e.currentTarget.form?.requestSubmit();
                 }
               }}
-              placeholder={
-                isLoggedIn
-                  ? `Share your thoughts${currentUser?.name ? `, ${currentUser.name}` : ""}...`
-                  : allowGuest
-                    ? "Share your thoughts..."
-                    : "Sign in to leave a comment"
-              }
-              className="min-h-[100px] resize-none"
-              disabled={!isLoggedIn && !allowGuest}
-              maxLength={2000}
+              placeholder={commentPlaceholder}
+              value={newComment}
             />
 
             {/* Submit button or sign in prompt */}
             <div className="flex items-center justify-between">
-              {!isLoggedIn && !allowGuest ? (
+              {isLoggedIn || allowGuest ? (
+                <div /> // Spacer
+              ) : (
                 <p className="text-muted-foreground text-sm">
-                  <Link to="/user/auth" className="text-primary hover:underline">
+                  <Link
+                    className="text-primary hover:underline"
+                    to="/user/auth"
+                  >
                     Sign in
                   </Link>{" "}
                   to leave a comment
                 </p>
-              ) : (
-                <div /> // Spacer
               )}
 
-              <Button type="submit" disabled={!canSubmit || isSubmitting}>
+              <Button disabled={!canSubmit || isSubmitting} type="submit">
                 {isSubmitting ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -221,40 +241,40 @@ export function CommentSection({
               <CardContent className="p-4">
                 <div className="flex items-start gap-3">
                   <OptimizedAvatar
-                    src={comment.author?.avatarUrl}
                     alt={comment.author?.displayName ?? "Anonymous"}
-                    size="sm"
                     isGuest={comment.isGuest}
                     showSkeleton={true}
+                    size="sm"
+                    src={comment.author?.avatarUrl}
                   />
 
                   <div className="min-w-0 flex-1">
                     <div className="mb-1 flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <UserDisplayName
+                          className="text-sm font-medium"
                           name={comment.author?.displayName ?? "Anonymous"}
                           role={comment.author?.role ?? null}
-                          className="text-sm font-medium"
                         />
-                        {comment.isGuest && (
+                        {comment.isGuest ? (
                           <span className="text-muted-foreground bg-muted rounded px-2 py-0.5 text-xs">
                             Guest
                           </span>
-                        )}
+                        ) : null}
                         <span className="text-muted-foreground text-xs">
                           {formatTimestamp(comment.createdAt)}
                         </span>
                       </div>
 
                       {/* Report button (only for logged in users) */}
-                      {isLoggedIn && (
+                      {isLoggedIn ? (
                         <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8"
-                          onClick={() => handleReport(comment.id)}
-                          disabled={reportingId === comment.id}
                           aria-label="Report comment"
+                          className="h-8 w-8"
+                          disabled={reportingId === comment.id}
+                          onClick={() => handleReport(comment.id)}
+                          size="icon"
+                          variant="ghost"
                         >
                           {reportingId === comment.id ? (
                             <Loader2 className="text-muted-foreground h-4 w-4 animate-spin" />
@@ -262,10 +282,10 @@ export function CommentSection({
                             <Flag className="text-muted-foreground h-4 w-4" />
                           )}
                         </Button>
-                      )}
+                      ) : null}
                     </div>
 
-                    <p className="text-foreground whitespace-pre-wrap break-words">
+                    <p className="text-foreground break-words whitespace-pre-wrap">
                       {comment.content}
                     </p>
                   </div>

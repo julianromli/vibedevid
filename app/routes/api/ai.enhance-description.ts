@@ -3,10 +3,10 @@ import { generateText } from "ai";
 import { getAIModel } from "@/lib/ai/openrouter";
 
 interface EnhanceRequest {
-  description: string;
-  title?: string;
+  description?: string;
   tagline?: string;
   tags?: string[];
+  title?: string;
 }
 
 const SYSTEM_PROMPT = `Kamu adalah AI writer untuk VibeDev Indonesia community - komunitas developer Indonesia.
@@ -46,17 +46,23 @@ export const Route = createFileRoute("/api/ai/enhance-description")({
           const body: EnhanceRequest = await request.json();
           const { description, title, tagline, tags } = body;
 
-          if (!description?.trim() && !title?.trim()) {
+          if (!(description?.trim() || title?.trim())) {
             return Response.json(
               { error: "Minimal harus ada title atau description" },
-              { status: 400 },
+              { status: 400 }
             );
           }
 
           const contextParts: string[] = [];
-          if (title?.trim()) contextParts.push(`Title: ${title.trim()}`);
-          if (tagline?.trim()) contextParts.push(`Tagline: ${tagline.trim()}`);
-          if (tags?.length) contextParts.push(`Tech Stack/Tags: ${tags.join(", ")}`);
+          if (title?.trim()) {
+            contextParts.push(`Title: ${title.trim()}`);
+          }
+          if (tagline?.trim()) {
+            contextParts.push(`Tagline: ${tagline.trim()}`);
+          }
+          if (tags?.length) {
+            contextParts.push(`Tech Stack/Tags: ${tags.join(", ")}`);
+          }
 
           let userPrompt: string;
           if (description?.trim()) {
@@ -80,10 +86,13 @@ Tolong buatkan description yang menarik untuk project ini berdasarkan informasi 
             maxOutputTokens: 2500,
           });
 
-          const enhancedDescription = result.text?.trim() || "";
+          const enhancedDescription = result.text.trim();
 
           if (!enhancedDescription) {
-            return Response.json({ error: "AI tidak menghasilkan output" }, { status: 500 });
+            return Response.json(
+              { error: "AI tidak menghasilkan output" },
+              { status: 500 }
+            );
           }
 
           return Response.json({ description: enhancedDescription });
@@ -91,7 +100,7 @@ Tolong buatkan description yang menarik untuk project ini berdasarkan informasi 
           console.error("AI enhance description error:", error);
           return Response.json(
             { error: "Gagal generate description. Coba lagi." },
-            { status: 500 },
+            { status: 500 }
           );
         }
       },

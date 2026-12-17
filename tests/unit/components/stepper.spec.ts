@@ -27,14 +27,25 @@ describe("Stepper", () => {
 
     fireEvent.click(within(items[0] as HTMLElement).getByRole("button"));
     expect(onSelect).toHaveBeenCalledWith(0);
-    expect(within(items[2] as HTMLElement).queryByRole("button")).not.toBeInTheDocument();
-    expect(within(items[3] as HTMLElement).queryByRole("button")).not.toBeInTheDocument();
+    expect(
+      within(items[2] as HTMLElement).queryByRole("button")
+    ).not.toBeInTheDocument();
+    expect(
+      within(items[3] as HTMLElement).queryByRole("button")
+    ).not.toBeInTheDocument();
     expect(items[3]).toHaveTextContent("Step 4 of 4, Review, not started");
   });
 
   it("disables going back while locked", () => {
     const onSelect = vi.fn();
-    render(React.createElement(Stepper, { steps, currentStep: 2, onSelect, locked: true }));
+    render(
+      React.createElement(Stepper, {
+        steps,
+        currentStep: 2,
+        onSelect,
+        locked: true,
+      })
+    );
 
     const first = screen.getAllByRole("listitem")[0] as HTMLElement;
     expect(within(first).getByRole("button")).toBeDisabled();

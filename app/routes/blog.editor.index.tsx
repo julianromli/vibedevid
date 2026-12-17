@@ -1,5 +1,5 @@
-import { createServerFn } from "@tanstack/react-start";
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createServerFn } from "@tanstack/react-start";
 import BlogEditorClient from "@/app/blog/editor/blog-editor-client";
 import { NOINDEX_META } from "@/lib/seo/site-url";
 import { getCurrentUser } from "@/lib/server/auth";
@@ -13,29 +13,40 @@ export const Route = createFileRoute("/blog/editor/")({
   component: BlogEditorRoute,
 });
 
-const loadBlogEditorData = createServerFn({ method: "GET" }).handler(async () => {
-  const currentUser = await getCurrentUser();
+const loadBlogEditorData = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const currentUser = await getCurrentUser();
 
-  if (!currentUser) {
-    throw redirect({ to: "/user/auth", search: { redirectTo: "/blog/editor" } });
+    if (!currentUser) {
+      throw redirect({
+        to: "/user/auth",
+        search: { redirectTo: "/blog/editor" },
+      });
+    }
+
+    const userData: User = {
+      id: currentUser.id,
+      name: currentUser.name,
+      email: currentUser.email,
+      avatar: currentUser.avatar,
+      username: currentUser.username,
+      role: currentUser.role ?? null,
+    };
+
+    if (!userData.username) {
+      console.error(
+        "[BlogEditor] User profile not found for user:",
+        currentUser.id
+      );
+      throw redirect({
+        to: "/user/auth",
+        search: { redirectTo: "/blog/editor" },
+      });
+    }
+
+    return { user: userData };
   }
-
-  const userData: User = {
-    id: currentUser.id,
-    name: currentUser.name,
-    email: currentUser.email,
-    avatar: currentUser.avatar,
-    username: currentUser.username,
-    role: currentUser.role ?? null,
-  };
-
-  if (!userData.username) {
-    console.error("[BlogEditor] User profile not found for user:", currentUser.id);
-    throw redirect({ to: "/user/auth", search: { redirectTo: "/blog/editor" } });
-  }
-
-  return { user: userData };
-});
+);
 
 function BlogEditorRoute() {
   const { user } = Route.useLoaderData();

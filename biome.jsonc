@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "extends": [
+    "ultracite/biome/core",
+    "ultracite/biome/react",
+    "ultracite/biome/tanstack",
+    "ultracite/biome/drizzle",
+    "ultracite/biome/vitest",
+    "ultracite/biome/playwright"
+  ],
+  "files": {
+    "includes": [
+      "!components/brainless",
+      // Marketing workspace content, not app code.
+      "!.pawbytes",
+      // Static assets served as-is; reformatting only adds bytes.
+      "!public"
+    ]
+  },
+  "linter": {
+    "rules": {
+      "performance": {
+        // Inline handlers (onClick={() => ...}) only cost re-renders when the
+        // child is memoized. Almost all of ours are DOM elements or unmemoized
+        // shadcn components, so wrapping ~340 handlers in useCallback would add
+        // stale-closure risk for no measurable gain.
+        "noJsxPropsBind": "off"
+      }
+    }
+  }
+}

@@ -7,6 +7,7 @@
 
 import postgres from "postgres";
 import { loadSeedEnv } from "./seed/env";
+import type { SeedUser } from "./seed/fixtures";
 import {
   assertSeedFixtures,
   SEED_AVATAR,
@@ -26,7 +27,10 @@ import {
   SEED_VIEWS,
   seedOwnedIds,
 } from "./seed/fixtures";
-import { assertNoRealUsersBeforeSeed, assertSafeSeedTarget } from "./seed/guards";
+import {
+  assertNoRealUsersBeforeSeed,
+  assertSafeSeedTarget,
+} from "./seed/guards";
 
 type SeedSql = postgres.TransactionSql;
 
@@ -34,7 +38,10 @@ function getConnectionUrl(): string {
   return process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL || "";
 }
 
-async function resetSeedRows(sql: SeedSql, owned: ReturnType<typeof seedOwnedIds>) {
+async function resetSeedRows(
+  sql: SeedSql,
+  owned: ReturnType<typeof seedOwnedIds>
+) {
   await sql`DELETE FROM blog_reports WHERE id = ANY(${owned.reportIds}::uuid[])`;
   await sql`DELETE FROM views WHERE id = ANY(${owned.viewIds}::uuid[])`;
   await sql`DELETE FROM likes WHERE id = ANY(${owned.likeIds}::uuid[])`;
@@ -56,6 +63,7 @@ async function resetSeedRows(sql: SeedSql, owned: ReturnType<typeof seedOwnedIds
 
 async function seedUsers(sql: SeedSql) {
   for (const user of SEED_USERS) {
+    // biome-ignore lint/performance/noAwaitInLoops: seed statements share one transaction connection and run in order so referenced rows exist first
     await sql`
       INSERT INTO "user" (id, name, email, email_verified, image, created_at, updated_at)
       VALUES (${user.id}, ${user.name}, ${user.email}, true, ${SEED_AVATAR}, NOW(), NOW())
@@ -93,6 +101,7 @@ async function seedUsers(sql: SeedSql) {
 
 async function seedLookupRows(sql: SeedSql) {
   for (const category of SEED_CATEGORIES) {
+    // biome-ignore lint/performance/noAwaitInLoops: seed statements share one transaction connection and run in order so referenced rows exist first
     await sql`
       INSERT INTO categories (id, name, display_name, description, icon, color, sort_order, is_active)
       VALUES (
@@ -111,6 +120,7 @@ async function seedLookupRows(sql: SeedSql) {
   }
 
   for (const tag of SEED_POST_TAGS) {
+    // biome-ignore lint/performance/noAwaitInLoops: seed statements share one transaction connection and run in order so referenced rows exist first
     await sql`
       INSERT INTO post_tags (id, name, slug)
       VALUES (${tag.id}::uuid, ${tag.name}, ${tag.slug})
@@ -123,6 +133,7 @@ async function seedProjects(sql: SeedSql): Promise<Map<string, number>> {
   const bySlug = new Map<string, number>();
 
   for (const project of SEED_PROJECTS) {
+    // biome-ignore lint/performance/noAwaitInLoops: upserts run in order on the single transaction connection; each RETURNING id is collected for later rows
     const [row] = await sql<{ id: number }[]>`
       INSERT INTO projects (
         title, slug, description, category, website_url, image_url, image_urls, image_keys,
@@ -148,7 +159,9 @@ async function seedProjects(sql: SeedSql): Promise<Map<string, number>> {
         updated_at = NOW()
       RETURNING id
     `;
-    if (!row) throw new Error(`Failed to upsert project ${project.slug}`);
+    if (!row) {
+      throw new Error(`Failed to upsert project ${project.slug}`);
+    }
     bySlug.set(project.slug, row.id);
   }
 
@@ -160,6 +173,7 @@ async function seedPosts(sql: SeedSql) {
 
   for (const post of SEED_POSTS) {
     const publishedAt = post.status === "published" ? sql`NOW()` : sql`NULL`;
+    // biome-ignore lint/performance/noAwaitInLoops: seed statements share one transaction connection and run in order so referenced rows exist first
     await sql`
       INSERT INTO posts (
         id, title, slug, content, excerpt, cover_image, author_id, status,
@@ -185,7 +199,10 @@ async function seedPosts(sql: SeedSql) {
 
     for (const tagSlug of post.tags) {
       const tagId = tagBySlug.get(tagSlug);
-      if (!tagId) throw new Error(`Unknown post tag ${tagSlug}`);
+      if (!tagId) {
+        throw new Error(`Unknown post tag ${tagSlug}`);
+      }
+      // biome-ignore lint/performance/noAwaitInLoops: join rows must follow their post insert on the same transaction connection
       await sql`
         INSERT INTO blog_post_tags (post_id, tag_id)
         VALUES (${post.id}::uuid, ${tagId}::uuid)
@@ -197,16 +214,20 @@ async function seedPosts(sql: SeedSql) {
 
 function parentIds(
   row: { projectSlug?: string; postSlug?: string },
-  projects: Map<string, number>,
+  projects: Map<string, number>
 ): { projectId: number | null; postId: string | null } {
   if (row.projectSlug) {
     const projectId = projects.get(row.projectSlug);
-    if (projectId === undefined) throw new Error(`Unknown project slug ${row.projectSlug}`);
+    if (projectId === undefined) {
+      throw new Error(`Unknown project slug ${row.projectSlug}`);
+    }
     return { projectId, postId: null };
   }
   if (row.postSlug) {
     const post = SEED_POSTS.find((item) => item.slug === row.postSlug);
-    if (!post) throw new Error(`Unknown post slug ${row.postSlug}`);
+    if (!post) {
+      throw new Error(`Unknown post slug ${row.postSlug}`);
+    }
     return { projectId: null, postId: post.id };
   }
   throw new Error("Seed parent row is missing a project or post");
@@ -215,6 +236,7 @@ function parentIds(
 async function seedEngagement(sql: SeedSql, projects: Map<string, number>) {
   for (const comment of SEED_COMMENTS) {
     const parent = parentIds(comment, projects);
+    // biome-ignore lint/performance/noAwaitInLoops: seed statements share one transaction connection and run in order so referenced rows exist first
     await sql`
       INSERT INTO comments (id, project_id, post_id, user_id, author_name, content)
       VALUES (
@@ -227,6 +249,7 @@ async function seedEngagement(sql: SeedSql, projects: Map<string, number>) {
 
   for (const like of SEED_LIKES) {
     const parent = parentIds(like, projects);
+    // biome-ignore lint/performance/noAwaitInLoops: seed statements share one transaction connection and run in order so referenced rows exist first
     await sql`
       INSERT INTO likes (id, project_id, post_id, user_id)
       VALUES (${like.id}::uuid, ${parent.projectId}, ${parent.postId}::uuid, ${like.userId})
@@ -236,6 +259,7 @@ async function seedEngagement(sql: SeedSql, projects: Map<string, number>) {
 
   for (const view of SEED_VIEWS) {
     const parent = parentIds(view, projects);
+    // biome-ignore lint/performance/noAwaitInLoops: seed statements share one transaction connection and run in order so referenced rows exist first
     await sql`
       INSERT INTO views (id, project_id, post_id, user_id, session_id)
       VALUES (
@@ -249,6 +273,7 @@ async function seedEngagement(sql: SeedSql, projects: Map<string, number>) {
 
 async function seedCommunity(sql: SeedSql) {
   for (const event of SEED_EVENTS) {
+    // biome-ignore lint/performance/noAwaitInLoops: seed statements share one transaction connection and run in order so referenced rows exist first
     await sql`
       INSERT INTO events (
         id, slug, name, description, date, time, location_type, location_detail,
@@ -274,6 +299,7 @@ async function seedCommunity(sql: SeedSql) {
   }
 
   for (const faq of SEED_FAQS) {
+    // biome-ignore lint/performance/noAwaitInLoops: seed statements share one transaction connection and run in order so referenced rows exist first
     await sql`
       INSERT INTO faqs (id, question, answer, is_active, sort_order)
       VALUES (${faq.id}::uuid, ${faq.question}, ${faq.answer}, true, ${faq.sortOrder})
@@ -286,6 +312,7 @@ async function seedCommunity(sql: SeedSql) {
   }
 
   for (const video of SEED_VIDEOS) {
+    // biome-ignore lint/performance/noAwaitInLoops: seed statements share one transaction connection and run in order so referenced rows exist first
     await sql`
       INSERT INTO vibe_videos (
         id, title, description, thumbnail, video_id, published_at, view_count, position
@@ -305,6 +332,7 @@ async function seedCommunity(sql: SeedSql) {
 
   for (const row of SEED_TESTIMONIALS) {
     const approvedAt = row.status === "approved" ? sql`NOW()` : sql`NULL`;
+    // biome-ignore lint/performance/noAwaitInLoops: seed statements share one transaction connection and run in order so referenced rows exist first
     await sql`
       INSERT INTO testimonials (
         id, full_name, role, body, avatar_url, avatar_key, status, approved_at
@@ -323,6 +351,7 @@ async function seedCommunity(sql: SeedSql) {
   }
 
   for (const report of SEED_REPORTS) {
+    // biome-ignore lint/performance/noAwaitInLoops: seed statements share one transaction connection and run in order so referenced rows exist first
     await sql`
       INSERT INTO blog_reports (id, comment_id, reporter_id, reason, status)
       VALUES (
@@ -336,16 +365,24 @@ async function seedCommunity(sql: SeedSql) {
   }
 }
 
+const ROLE_LABELS: Record<SeedUser["role"], string> = {
+  0: "admin",
+  1: "moderator",
+  2: "member",
+};
+
 function printSummary() {
   console.log("\nLocal seed complete.\n");
-  console.log("Accounts (sign in with email OTP; the code prints in the dev server log):");
+  console.log(
+    "Accounts (sign in with email OTP; the code prints in the dev server log):"
+  );
   for (const user of SEED_USERS) {
-    const role = user.role === 0 ? "admin" : user.role === 1 ? "moderator" : "member";
+    const role = ROLE_LABELS[user.role];
     console.log(`  ${user.email}  (${role}, /${user.username})`);
   }
   console.log("\nAdmin: http://localhost:3000/dashboard");
   console.log(
-    "UploadThing, Resend, and OpenRouter are optional for local browsing and OTP sign-in.\n",
+    "UploadThing, Resend, and OpenRouter are optional for local browsing and OTP sign-in.\n"
   );
 }
 

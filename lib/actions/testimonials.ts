@@ -3,43 +3,48 @@ import { and, count, desc, eq, gte } from "drizzle-orm";
 import { requireAdmin } from "@/lib/auth/permissions";
 import { getDb } from "@/lib/db";
 import { testimonials } from "@/lib/db/schema";
-import { requireUser } from "@/lib/server/auth";
 import { readFileBytes, sniffImageMime } from "@/lib/image-sniff";
+import { requireUser } from "@/lib/server/auth";
 import { invalidateApprovedTestimonialsCache } from "@/lib/server/testimonials-public";
+import type { TestimonialStatus } from "@/lib/testimonial-form-utils";
 import {
   isHoneypotFilled,
   isTestimonialStatus,
   TESTIMONIAL_RATE_LIMIT,
   TESTIMONIAL_RATE_WINDOW_MS,
-  type TestimonialStatus,
   validateTestimonialAvatar,
   validateTestimonialFields,
 } from "@/lib/testimonial-form-utils";
-import { deleteUploadthingFiles, uploadAnonymousImage } from "@/lib/uploadthing";
+import {
+  deleteUploadthingFiles,
+  uploadAnonymousImage,
+} from "@/lib/uploadthing";
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 
 export interface AdminTestimonial {
-  id: string;
-  fullName: string;
-  role: string;
-  body: string;
-  avatarUrl: string;
-  status: TestimonialStatus;
   approvedAt: string | null;
+  avatarUrl: string;
+  body: string;
   createdAt: string;
+  fullName: string;
+  id: string;
+  role: string;
+  status: TestimonialStatus;
 }
 
 export interface SubmitTestimonialInput {
-  fullName: string;
-  role: string;
-  body: string;
-  honeypot?: string;
   avatar: File | null;
+  body: string;
+  fullName: string;
+  honeypot?: string;
   ipHash?: string;
+  role: string;
 }
 
-export type SubmitTestimonialResult = { success: true } | { success: false; error: string };
+export type SubmitTestimonialResult =
+  { success: true } | { success: false; error: string };
 
 export type AdminTestimonialsFilter = TestimonialStatus | "all";
 
@@ -48,13 +53,19 @@ function isValidUUID(value: string): boolean {
 }
 
 function toIso(value: Date | string | null | undefined): string | null {
-  if (!value) return null;
-  if (value instanceof Date) return value.toISOString();
+  if (!value) {
+    return null;
+  }
+  if (value instanceof Date) {
+    return value.toISOString();
+  }
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
-function toAdminTestimonial(row: typeof testimonials.$inferSelect): AdminTestimonial {
+function toAdminTestimonial(
+  row: typeof testimonials.$inferSelect
+): AdminTestimonial {
   return {
     id: row.id,
     fullName: row.fullName,
@@ -77,7 +88,7 @@ export async function hashClientIp(ip: string): Promise<string> {
 
 export function getClientIp(): string {
   try {
-    const headers = getRequest().headers;
+    const { headers } = getRequest();
     return (
       headers.get("cf-connecting-ip") ||
       headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
@@ -96,7 +107,7 @@ async function checkAdminAccess() {
 }
 
 export async function submitTestimonial(
-  input: SubmitTestimonialInput,
+  input: SubmitTestimonialInput
 ): Promise<SubmitTestimonialResult> {
   try {
     if (isHoneypotFilled(input.honeypot)) {
@@ -106,8 +117,14 @@ export async function submitTestimonial(
     const validation = validateTestimonialFields(input);
     const avatarError = validateTestimonialAvatar(input.avatar);
     if (!validation.isValid || avatarError) {
-      const messages = [...Object.values(validation.errors), avatarError].filter(Boolean);
-      return { success: false, error: `Validation failed: ${messages.join(", ")}` };
+      const messages = [
+        ...Object.values(validation.errors),
+        avatarError,
+      ].filter(Boolean);
+      return {
+        success: false,
+        error: `Validation failed: ${messages.join(", ")}`,
+      };
     }
 
     const ipHash = input.ipHash ?? (await hashClientIp(getClientIp()));
@@ -116,15 +133,23 @@ export async function submitTestimonial(
     const [rate] = await db
       .select({ value: count() })
       .from(testimonials)
-      .where(and(eq(testimonials.ipHash, ipHash), gte(testimonials.createdAt, since)));
+      .where(
+        and(eq(testimonials.ipHash, ipHash), gte(testimonials.createdAt, since))
+      );
 
     if ((rate?.value ?? 0) >= TESTIMONIAL_RATE_LIMIT) {
-      return { success: false, error: "Terlalu banyak kiriman. Coba lagi nanti." };
+      return {
+        success: false,
+        error: "Terlalu banyak kiriman. Coba lagi nanti.",
+      };
     }
 
     const avatarBytes = await readFileBytes(input.avatar as File);
     if (!sniffImageMime(avatarBytes)) {
-      return { success: false, error: "Validation failed: Foto harus JPG, PNG, atau WebP" };
+      return {
+        success: false,
+        error: "Validation failed: Foto harus JPG, PNG, atau WebP",
+      };
     }
 
     let uploadedKey: string | undefined;
@@ -148,7 +173,10 @@ export async function submitTestimonial(
         try {
           await deleteUploadthingFiles(uploadedKey);
         } catch (cleanupError) {
-          console.error("Failed to delete orphaned testimonial upload:", cleanupError);
+          console.error(
+            "Failed to delete orphaned testimonial upload:",
+            cleanupError
+          );
         }
       }
       console.error("Unexpected error submitting testimonial:", error);
@@ -165,8 +193,8 @@ function formString(formData: FormData, key: string): string {
   return typeof value === "string" ? value : "";
 }
 
-export async function submitTestimonialFromFormData(
-  formData: FormData,
+export function submitTestimonialFromFormData(
+  formData: FormData
 ): Promise<SubmitTestimonialResult> {
   const avatar = formData.get("avatar");
   return submitTestimonial({
@@ -178,7 +206,9 @@ export async function submitTestimonialFromFormData(
   });
 }
 
-export async function listAdminTestimonials(status: AdminTestimonialsFilter = "pending"): Promise<{
+export async function listAdminTestimonials(
+  status: AdminTestimonialsFilter = "pending"
+): Promise<{
   testimonials: AdminTestimonial[];
   error?: string;
 }> {
@@ -187,7 +217,10 @@ export async function listAdminTestimonials(status: AdminTestimonialsFilter = "p
     const db = getDb();
     const rows =
       status === "all"
-        ? await db.select().from(testimonials).orderBy(desc(testimonials.createdAt))
+        ? await db
+            .select()
+            .from(testimonials)
+            .orderBy(desc(testimonials.createdAt))
         : await db
             .select()
             .from(testimonials)
@@ -206,7 +239,7 @@ export async function listAdminTestimonials(status: AdminTestimonialsFilter = "p
 
 async function setTestimonialStatus(
   testimonialId: string,
-  status: TestimonialStatus,
+  status: TestimonialStatus
 ): Promise<{ success: boolean; error?: string }> {
   try {
     if (!isValidUUID(testimonialId)) {
@@ -241,14 +274,14 @@ async function setTestimonialStatus(
   }
 }
 
-export async function approveTestimonial(testimonialId: string) {
+export function approveTestimonial(testimonialId: string) {
   return setTestimonialStatus(testimonialId, "approved");
 }
 
-export async function rejectTestimonial(testimonialId: string) {
+export function rejectTestimonial(testimonialId: string) {
   return setTestimonialStatus(testimonialId, "rejected");
 }
 
-export async function unpublishTestimonial(testimonialId: string) {
+export function unpublishTestimonial(testimonialId: string) {
   return setTestimonialStatus(testimonialId, "rejected");
 }

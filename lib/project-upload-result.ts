@@ -5,18 +5,20 @@
  * reject it later.
  */
 export interface ProjectUploadResult {
+  key?: string;
   serverData?: { key?: string; url?: string } | null;
   url?: string;
-  key?: string;
 }
 
 /** The URL and key the server recorded, or null when the server never confirmed the file. */
 export function getConfirmedUpload(
-  result: ProjectUploadResult | undefined,
+  result: ProjectUploadResult | undefined
 ): { url: string; key: string } | null {
   const url = result?.serverData?.url?.trim();
   const key = result?.serverData?.key?.trim();
-  if (!url || !key) return null;
+  if (!(url && key)) {
+    return null;
+  }
   return { url, key };
 }
 
