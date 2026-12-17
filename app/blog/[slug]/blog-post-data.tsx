@@ -96,17 +96,20 @@ export default function BlogPostData({
     : null;
   const authorName = post.author?.display_name ?? "Anonymous";
   const renderPostContent = () => {
-    if (typeof post.content === "object" && post.content !== null) {
+    // Loader data is deserialized at runtime; keep the null guard even though
+    // the declared type excludes null.
+    const content: unknown = post.content;
+    if (typeof content === "object" && content !== null) {
       return (
         <div
           // biome-ignore lint/security/noDangerouslySetInnerHtml: sanitized via DOMPurify in contentToHtml
           dangerouslySetInnerHTML={{
-            __html: contentToHtml(post.content as Record<string, unknown>),
+            __html: contentToHtml(content as Record<string, unknown>),
           }}
         />
       );
     }
-    return <p>{typeof post.content === "string" ? post.content : ""}</p>;
+    return <p>{typeof content === "string" ? content : ""}</p>;
   };
   const authorContent = (
     <>
@@ -182,19 +185,19 @@ export default function BlogPostData({
                 <span className="flex items-center gap-2">{authorContent}</span>
               )}
 
-              {post.published_at && (
+              {post.published_at ? (
                 <span className="flex items-center gap-1">
                   <Calendar className="h-4 w-4" />
                   {format(new Date(post.published_at), "MMMM d, yyyy")}
                 </span>
-              )}
+              ) : null}
 
-              {post.read_time_minutes && (
+              {post.read_time_minutes ? (
                 <span className="flex items-center gap-1">
                   <Clock className="h-4 w-4" />
                   {post.read_time_minutes} min read
                 </span>
-              )}
+              ) : null}
 
               <span className="flex items-center gap-1">
                 <Eye className="h-4 w-4" />
@@ -222,11 +225,11 @@ export default function BlogPostData({
       </header>
 
       <div className="mx-auto max-w-4xl px-4 py-12 md:px-8">
-        {post.excerpt && (
+        {post.excerpt ? (
           <p className="text-muted-foreground mb-8 text-xl italic">
             {post.excerpt}
           </p>
-        )}
+        ) : null}
 
         <div className="prose prose-lg prose-neutral dark:prose-invert max-w-none">
           {renderPostContent()}

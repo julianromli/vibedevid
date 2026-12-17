@@ -58,6 +58,11 @@ export function UserSuspendDialog({
     }
   };
 
+  let submitLabel = user.is_suspended ? "Unsuspend User" : "Suspend User";
+  if (isLoading) {
+    submitLabel = "Processing...";
+  }
+
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent>
@@ -98,11 +103,7 @@ export function UserSuspendDialog({
             onClick={handleSubmit}
             variant={user.is_suspended ? "default" : "destructive"}
           >
-            {isLoading
-              ? "Processing..."
-              : user.is_suspended
-                ? "Unsuspend User"
-                : "Suspend User"}
+            {submitLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -10,9 +10,12 @@ import { escapeXml } from "@/lib/seo/escape-xml";
  * `/api/og?title=...`.
  */
 
+const WHITESPACE_RUN = /\s+/u;
+const TRAILING_PARTIAL_WORD = /\s+\S*$/u;
+
 /** Naive word-wrap into at most `maxLines` lines of ~`maxChars` characters. */
 function wrapText(text: string, maxChars: number, maxLines: number): string[] {
-  const words = text.split(/\s+/).filter(Boolean);
+  const words = text.split(WHITESPACE_RUN).filter(Boolean);
   const lines: string[] = [];
   let current = "";
 
@@ -37,7 +40,7 @@ function wrapText(text: string, maxChars: number, maxLines: number): string[] {
   const consumed = lines.join(" ").length;
   if (consumed < text.length && lines.length > 0) {
     lines[lines.length - 1] =
-      `${lines[lines.length - 1].replace(/\s+\S*$/, "")}…`;
+      `${(lines.at(-1) ?? "").replace(TRAILING_PARTIAL_WORD, "")}…`;
   }
 
   return lines;
@@ -46,7 +49,7 @@ function wrapText(text: string, maxChars: number, maxLines: number): string[] {
 export const Route = createFileRoute("/api/og")({
   server: {
     handlers: {
-      GET: async ({ request }) => {
+      GET: ({ request }) => {
         const { searchParams } = new URL(request.url);
         const rawTitle = searchParams.get("title");
 

@@ -211,7 +211,7 @@ export function PostDashboardClient({
                   </div>
 
                   {/* Thumbnail Section */}
-                  {post.cover_image && (
+                  {post.cover_image ? (
                     <div className="bg-muted relative aspect-video w-full shrink-0 overflow-hidden rounded-lg border sm:w-48">
                       <Image
                         alt={post.title}
@@ -220,7 +220,7 @@ export function PostDashboardClient({
                         src={post.cover_image}
                       />
                     </div>
-                  )}
+                  ) : null}
 
                   {/* Actions Section */}
                   <div className="flex items-center gap-1 self-start sm:ml-2">

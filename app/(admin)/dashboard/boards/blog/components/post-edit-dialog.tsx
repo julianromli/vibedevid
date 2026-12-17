@@ -49,7 +49,7 @@ export function PostEditDialog({
     status: post.status,
     featured: post.featured,
     read_time_minutes: post.read_time_minutes || 0,
-    tags: post.tags || [],
+    tags: post.tags,
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -166,7 +166,7 @@ export function PostEditDialog({
                 onChange={(e) =>
                   setFormData({
                     ...formData,
-                    read_time_minutes: Number.parseInt(e.target.value) || 0,
+                    read_time_minutes: Number.parseInt(e.target.value, 10) || 0,
                   })
                 }
                 type="number"
@@ -176,13 +176,17 @@ export function PostEditDialog({
           </div>
 
           <div className="space-y-2">
-            <Label>Tags</Label>
+            <Label htmlFor="new_tag">Tags</Label>
             <div className="flex gap-2">
               <Input
+                id="new_tag"
                 onChange={(e) => setNewTag(e.target.value)}
-                onKeyDown={(e) =>
-                  e.key === "Enter" && (e.preventDefault(), addTag())
-                }
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addTag();
+                  }
+                }}
                 placeholder="Add a tag..."
                 value={newTag}
               />

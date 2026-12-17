@@ -29,6 +29,18 @@ export interface EventDetailDataProps {
   relatedEvents: RelatedEvents;
 }
 
+function statusBadgeVariant(
+  status: string
+): "default" | "secondary" | "outline" {
+  if (status === "upcoming") {
+    return "default";
+  }
+  if (status === "ongoing") {
+    return "secondary";
+  }
+  return "outline";
+}
+
 export default function EventDetailData({
   event,
   relatedEvents,
@@ -71,13 +83,7 @@ export default function EventDetailData({
                 </Badge>
                 <Badge
                   className="capitalize"
-                  variant={
-                    event.status === "upcoming"
-                      ? "default"
-                      : event.status === "ongoing"
-                        ? "secondary"
-                        : "outline"
-                  }
+                  variant={statusBadgeVariant(event.status)}
                 >
                   {event.status}
                 </Badge>

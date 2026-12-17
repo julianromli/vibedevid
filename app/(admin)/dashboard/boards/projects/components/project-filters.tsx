@@ -97,11 +97,11 @@ export function ProjectFilters({ categories }: ProjectFiltersProps) {
           Filter
         </Button>
 
-        {hasFilters && (
+        {hasFilters ? (
           <Button onClick={clearFilters} size="sm" variant="ghost">
             Clear
           </Button>
-        )}
+        ) : null}
       </div>
     </div>
   );

@@ -37,7 +37,7 @@ export function UserRoleDialog({
 
     try {
       const result = await updateUserRoleFn({
-        data: { userId: user.id, role: Number.parseInt(selectedRole) },
+        data: { userId: user.id, role: Number.parseInt(selectedRole, 10) },
       });
 
       if (result.success) {

@@ -42,8 +42,23 @@ function statusBadge(status: AdminTestimonial["status"]) {
   return <Badge variant="outline">Rejected</Badge>;
 }
 
+function filterTitle(status: AdminTestimonialsFilter): string {
+  if (status === "all") {
+    return "All testimonials";
+  }
+  if (status === "approved") {
+    return "Approved testimonials";
+  }
+  if (status === "rejected") {
+    return "Rejected testimonials";
+  }
+  return "Pending testimonials";
+}
+
+const WHITESPACE_RUN = /\s+/u;
+
 function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const parts = name.trim().split(WHITESPACE_RUN).filter(Boolean);
   return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "?";
 }
 
@@ -78,14 +93,7 @@ export function TestimonialsTable({
     toast.error(result.error || "The update failed");
   }
 
-  const title =
-    status === "all"
-      ? "All testimonials"
-      : status === "approved"
-        ? "Approved testimonials"
-        : status === "rejected"
-          ? "Rejected testimonials"
-          : "Pending testimonials";
+  const title = filterTitle(status);
 
   return (
     <Card>

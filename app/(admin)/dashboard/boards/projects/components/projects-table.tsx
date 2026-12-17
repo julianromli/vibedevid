@@ -172,13 +172,13 @@ export function ProjectsTable({
         </div>
       </div>
 
-      {editingProject && (
+      {editingProject ? (
         <ProjectEditDialog
           onOpenChange={(open: boolean) => !open && setEditingProject(null)}
           open={!!editingProject}
           project={editingProject}
         />
-      )}
+      ) : null}
     </>
   );
 }

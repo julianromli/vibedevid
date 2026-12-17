@@ -1,7 +1,7 @@
 @import "tailwindcss";
-@plugin "@tailwindcss/typography";
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
+@plugin "@tailwindcss/typography";
 
 /* Canvas-only face for the hero water effect. Geist Mono, SIL OFL 1.1 (see public/fonts/GeistMono-OFL.txt). */
 @font-face {
@@ -323,16 +323,13 @@
   }
 }
 
-body {
-  letter-spacing: var(--tracking-normal);
-}
-
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
   body {
     @apply bg-background text-foreground;
+    letter-spacing: var(--tracking-normal);
   }
 }
 
@@ -641,8 +638,10 @@ body {
 }
 
 /* Block caret for the Claude terminal prompt (components/brainless). Chrome 144+ / Edge 144+; others fall back to a bar. */
-.term-input {
-  caret-shape: block;
+@supports (caret-shape: block) {
+  .term-input {
+    caret-shape: block;
+  }
 }
 
 @keyframes theme-toggle-glow {
@@ -683,23 +682,35 @@ body {
 
 /* Added theme-aware scrollbar styling for better dark mode integration */
 /* Custom scrollbar styling that adapts to light/dark themes */
-.scrollbar-thin {
-  scrollbar-width: thin;
+@supports (scrollbar-width: thin) {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+  }
 }
 
-.scrollbar-track-muted {
-  scrollbar-color: color-mix(in oklch, var(--muted-foreground) 30%, transparent)
-    color-mix(in oklch, var(--muted) 10%, transparent);
-}
+@supports (scrollbar-color: auto) {
+  .scrollbar-track-muted {
+    scrollbar-color: color-mix(
+        in oklch,
+        var(--muted-foreground) 30%,
+        transparent
+      )
+      color-mix(in oklch, var(--muted) 10%, transparent);
+  }
 
-.scrollbar-thumb-muted-foreground {
-  scrollbar-color: color-mix(in oklch, var(--muted-foreground) 50%, transparent)
-    color-mix(in oklch, var(--muted) 10%, transparent);
-}
+  .scrollbar-thumb-muted-foreground {
+    scrollbar-color: color-mix(
+        in oklch,
+        var(--muted-foreground) 50%,
+        transparent
+      )
+      color-mix(in oklch, var(--muted) 10%, transparent);
+  }
 
-.hover\:scrollbar-thumb-foreground:hover {
-  scrollbar-color: color-mix(in oklch, var(--foreground) 70%, transparent)
-    color-mix(in oklch, var(--muted) 10%, transparent);
+  .hover\:scrollbar-thumb-foreground:hover {
+    scrollbar-color: color-mix(in oklch, var(--foreground) 70%, transparent)
+      color-mix(in oklch, var(--muted) 10%, transparent);
+  }
 }
 
 /* Webkit scrollbar styling for better browser support */

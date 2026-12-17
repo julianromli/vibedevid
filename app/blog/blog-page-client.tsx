@@ -54,8 +54,9 @@ export default function BlogPageClient({
   const flattenedPosts = posts.map((post) => ({
     ...post,
     tags:
-      (post.tags?.map((t) => t.post_tags?.name).filter(Boolean) as string[]) ||
-      [],
+      (post.tags
+        ?.map((tag) => tag.post_tags?.name)
+        .filter(Boolean) as string[]) || [],
   }));
 
   return (
@@ -87,7 +88,7 @@ export default function BlogPageClient({
               </div>
 
               {/* Quick Actions for logged-in users */}
-              {isLoggedIn && (
+              {isLoggedIn ? (
                 <div className="flex flex-wrap items-center gap-3">
                   <Link to="/dashboard/posts">
                     <Button className="gap-2" variant="outline">
@@ -102,7 +103,7 @@ export default function BlogPageClient({
                     </Button>
                   </Link>
                 </div>
-              )}
+              ) : null}
             </div>
           </ScrollReveal>
 

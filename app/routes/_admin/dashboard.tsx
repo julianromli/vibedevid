@@ -97,6 +97,11 @@ function DashboardTabPanel({
     // distinguishes them.
     case "client-fetched":
       return tab === "analytics" ? <Analytics /> : <Overview />;
+    default: {
+      // Compile-time check: a new board kind without a case fails tsc here.
+      const unhandled: never = boardData;
+      return unhandled;
+    }
   }
 }
 

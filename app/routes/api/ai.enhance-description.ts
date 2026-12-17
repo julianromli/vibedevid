@@ -3,7 +3,7 @@ import { generateText } from "ai";
 import { getAIModel } from "@/lib/ai/openrouter";
 
 interface EnhanceRequest {
-  description: string;
+  description?: string;
   tagline?: string;
   tags?: string[];
   title?: string;
@@ -86,7 +86,7 @@ Tolong buatkan description yang menarik untuk project ini berdasarkan informasi 
             maxOutputTokens: 2500,
           });
 
-          const enhancedDescription = result.text?.trim() || "";
+          const enhancedDescription = result.text.trim();
 
           if (!enhancedDescription) {
             return Response.json(

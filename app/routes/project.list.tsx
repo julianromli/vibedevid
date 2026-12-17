@@ -92,7 +92,7 @@ export const Route = createFileRoute("/project/list")({
     });
     // Reuse the user already resolved in the root `beforeLoad` instead of
     // re-querying it here (saves a `users` SELECT per project-list request).
-    const currentUser = context.currentUser;
+    const { currentUser } = context;
     const user = currentUser
       ? {
           name: currentUser.name,

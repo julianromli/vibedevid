@@ -86,9 +86,9 @@ function ProjectDetailRoute() {
 
   return (
     <>
-      {appSchema && (
+      {appSchema ? (
         <script type="application/ld+json">{JSON.stringify(appSchema)}</script>
-      )}
+      ) : null}
       <ProjectDetailsPage data={data} />
     </>
   );

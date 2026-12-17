@@ -1,4 +1,5 @@
-// Presentational project detail page — rendered by app/routes/project.$slug.tsx
+// Presentational project detail page — rendered by app/routes/project.$slug.tsx;
+// data is fetched in the route loader.
 
 import { Link } from "@tanstack/react-router";
 import { Image } from "@unpic/react";
@@ -21,6 +22,89 @@ import { ProjectImageCarousel } from "@/components/ui/project-image-carousel";
 import { ProminentLikeButton } from "@/components/ui/prominent-like-button";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { UserDisplayName } from "@/components/ui/user-display-name";
+import type { getComments } from "@/lib/actions/comments";
+import type { getCategories } from "@/lib/categories";
+import type { getCurrentUser } from "@/lib/server/auth";
+import type { ProjectDetail } from "@/lib/server/project-public";
+
+const CRLF = /\r\n/gu;
+const LONE_CR = /\r/gu;
+const PARAGRAPH_BREAK = /\n\n+/u;
+const BULLET_LINE = /^[\s]*[•\-*]\s/u;
+const BULLET_ITEM = /^[\s]*[•\-*]\s*(?<item>.*)$/u;
+
+/**
+ * Returns a function that turns text into a React key unique within one
+ * render, numbering repeats ("a", "a#1", ...). Description text is static, so
+ * keys stay stable across renders without relying on array indexes.
+ */
+function createKeyer(prefix: string): (text: string) => string {
+  const seen = new Map<string, number>();
+  return (text) => {
+    const count = seen.get(text) ?? 0;
+    seen.set(text, count + 1);
+    return count === 0 ? `${prefix}${text}` : `${prefix}${text}#${count}`;
+  };
+}
+
+function renderBulletParagraph(
+  lines: string[],
+  paragraphKey: string
+): ReactNode {
+  // Check if paragraph contains bullet points
+  const [firstLine] = lines;
+  const isHeader = Boolean(firstLine) && !BULLET_LINE.test(firstLine);
+  const contentLines = isHeader ? lines.slice(1) : lines;
+  const contentNodes: ReactNode[] = [];
+  const keyFor = createKeyer(`${paragraphKey}-`);
+  let bulletItems: ReactNode[] = [];
+  let bulletListKey = "";
+
+  const flushBulletItems = () => {
+    if (bulletItems.length === 0) {
+      return;
+    }
+
+    contentNodes.push(
+      <ul className="mb-4 list-disc space-y-1 pl-5" key={bulletListKey}>
+        {bulletItems}
+      </ul>
+    );
+    bulletItems = [];
+  };
+
+  for (const line of contentLines) {
+    const bulletItem = line.match(BULLET_ITEM)?.groups?.item;
+
+    if (bulletItem !== undefined) {
+      if (bulletItems.length === 0) {
+        bulletListKey = keyFor(`list-${line}`);
+      }
+
+      bulletItems.push(<li key={keyFor(`bullet-${line}`)}>{bulletItem}</li>);
+      continue;
+    }
+
+    flushBulletItems();
+
+    if (line.trim()) {
+      contentNodes.push(
+        <p className="mb-4" key={keyFor(`line-${line}`)}>
+          {line}
+        </p>
+      );
+    }
+  }
+
+  flushBulletItems();
+
+  return (
+    <div key={paragraphKey}>
+      {isHeader ? <p className="mt-4 mb-2 font-semibold">{firstLine}</p> : null}
+      {contentNodes}
+    </div>
+  );
+}
 
 /**
  * Render plain text description with proper line breaks and bullet points.
@@ -31,100 +115,34 @@ function renderDescription(text: string): ReactNode {
   }
 
   // Normalize Windows line endings (CRLF) to Unix (LF)
-  const normalized = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  const normalized = text.replace(CRLF, "\n").replace(LONE_CR, "\n");
 
   // Split by double newlines for paragraphs, single newlines for line breaks
-  const paragraphs = normalized.split(/\n\n+/);
+  const paragraphs = normalized.split(PARAGRAPH_BREAK);
+  const paragraphKeyFor = createKeyer("para-");
 
-  return paragraphs.map((paragraph, paragraphIndex) => {
+  return paragraphs.map((paragraph) => {
+    const paragraphKey = paragraphKeyFor(paragraph);
     const lines = paragraph.split("\n");
-    const hasBullets = lines.some((line) => /^[\s]*[•\-*]\s/.test(line));
+    const hasBullets = lines.some((line) => BULLET_LINE.test(line));
 
     if (hasBullets) {
-      // Check if paragraph contains bullet points
-      const firstLine = lines[0];
-      const isHeader = firstLine && !/^[\s]*[•\-*]\s/.test(firstLine);
-      const contentLines = isHeader ? lines.slice(1) : lines;
-      const contentNodes: ReactNode[] = [];
-      let bulletItems: ReactNode[] = [];
-      let bulletListStartIndex = 0;
-
-      const flushBulletItems = () => {
-        if (bulletItems.length === 0) {
-          return;
-        }
-
-        contentNodes.push(
-          <ul
-            className="mb-4 list-disc space-y-1 pl-5"
-            key={`para-${paragraphIndex}-list-${bulletListStartIndex}`}
-          >
-            {bulletItems}
-          </ul>
-        );
-        bulletItems = [];
-      };
-
-      contentLines.forEach((line, lineIndex) => {
-        const bulletMatch = line.match(/^[\s]*[•\-*]\s*(.*)$/);
-
-        if (bulletMatch) {
-          if (bulletItems.length === 0) {
-            bulletListStartIndex = lineIndex;
-          }
-
-          bulletItems.push(
-            <li
-              key={`para-${paragraphIndex}-bullet-${lineIndex}-${bulletMatch[1]}`}
-            >
-              {bulletMatch[1]}
-            </li>
-          );
-          return;
-        }
-
-        flushBulletItems();
-
-        if (line.trim()) {
-          contentNodes.push(
-            <p
-              className="mb-4"
-              key={`para-${paragraphIndex}-line-${lineIndex}-${line}`}
-            >
-              {line}
-            </p>
-          );
-        }
-      });
-
-      flushBulletItems();
-
-      return (
-        <div key={`para-${paragraphIndex}-${paragraph}`}>
-          {isHeader && <p className="mt-4 mb-2 font-semibold">{firstLine}</p>}
-          {contentNodes}
-        </div>
-      );
+      return renderBulletParagraph(lines, paragraphKey);
     }
 
+    const lineKeyFor = createKeyer(`${paragraphKey}-line-`);
     return (
-      <p className="mb-4" key={`para-${paragraphIndex}-${paragraph}`}>
+      <p className="mb-4" key={paragraphKey}>
         {lines.map((line, lineIndex) => (
-          <span key={`para-${paragraphIndex}-line-${lineIndex}-${line}`}>
+          <span key={lineKeyFor(line)}>
             {line}
-            {lineIndex < lines.length - 1 && <br />}
+            {lineIndex < lines.length - 1 ? <br /> : null}
           </span>
         ))}
       </p>
     );
   });
 }
-
-import type { getComments } from "@/lib/actions/comments";
-import type { getCategories } from "@/lib/categories";
-// Presentational component — data is fetched in the route loader (app/routes/project.$slug.tsx)
-import type { getCurrentUser } from "@/lib/server/auth";
-import type { ProjectDetail } from "@/lib/server/project-public";
 
 type ProjectData = ProjectDetail;
 type CurrentUser = Awaited<ReturnType<typeof getCurrentUser>>;
@@ -156,6 +174,11 @@ export default function ProjectDetailsPage({
     ownerImageKeys,
   } = data;
   const { t, i18n } = useTranslation("common");
+  // Loader data is deserialized at runtime; treat these fields as optional so
+  // the fallbacks below stay even though the declared type is stricter.
+  const loaded: Partial<
+    Pick<ProjectData, "description" | "imageUrls" | "tags">
+  > = project;
   return (
     <div className="bg-grid-pattern relative min-h-screen">
       {/* Background Gradient Overlay */}
@@ -186,7 +209,7 @@ export default function ProjectDetailsPage({
                 alt={project.title}
                 className="w-full"
                 images={
-                  project.imageUrls || (project.image ? [project.image] : [])
+                  loaded.imageUrls || (project.image ? [project.image] : [])
                 }
               />
             </ScrollReveal>
@@ -241,11 +264,11 @@ export default function ProjectDetailsPage({
                     <h1 className="text-foreground mb-1 text-3xl leading-tight font-bold tracking-tight text-balance">
                       {project.title}
                     </h1>
-                    {project.tagline && (
+                    {project.tagline ? (
                       <p className="text-muted-foreground text-lg leading-relaxed">
                         {project.tagline}
                       </p>
-                    )}
+                    ) : null}
                   </div>
                 </div>
 
@@ -264,16 +287,16 @@ export default function ProjectDetailsPage({
                 <CardContent>
                   <div className="prose prose-neutral dark:prose-invert max-w-none">
                     <div className="text-muted-foreground max-w-prose text-base leading-relaxed text-pretty *:first:mt-0 *:last:mb-0">
-                      {renderDescription(project.description ?? "")}
+                      {renderDescription(loaded.description ?? "")}
                     </div>
                   </div>
                 </CardContent>
               </Card>
 
               {/* Tech Stack Tags */}
-              {project.tags && project.tags.length > 0 && (
+              {loaded.tags && loaded.tags.length > 0 && (
                 <div className="flex flex-wrap gap-2">
-                  {project.tags.map((tag: string) => (
+                  {loaded.tags.map((tag: string) => (
                     <Badge key={tag} variant="secondary">
                       <Tag />
                       {tag}
@@ -283,7 +306,7 @@ export default function ProjectDetailsPage({
               )}
 
               {/* Project URL */}
-              {project.url && (
+              {project.url ? (
                 <Card className="py-4">
                   <CardContent className="px-4">
                     <div className="flex items-center justify-between gap-4">
@@ -314,16 +337,16 @@ export default function ProjectDetailsPage({
                     </div>
                   </CardContent>
                 </Card>
-              )}
+              ) : null}
 
               {/* Edit Mode - Client Component */}
-              {isOwner && (
+              {isOwner ? (
                 <ProjectEditClient
                   categories={categories}
                   isOwner={isOwner}
                   project={{
                     title: project.title,
-                    description: project.description ?? "",
+                    description: loaded.description ?? "",
                     tagline: project.tagline,
                     categoryRaw: project.categoryRaw,
                     url: project.url,
@@ -335,7 +358,7 @@ export default function ProjectDetailsPage({
                   }}
                   projectSlug={slug}
                 />
-              )}
+              ) : null}
             </ScrollReveal>
 
             {/* Comments Section - Unified Component */}
@@ -451,7 +474,7 @@ export default function ProjectDetailsPage({
             </ScrollReveal>
 
             {/* Project Actions - Client Component (Owner only) */}
-            {isOwner && (
+            {isOwner ? (
               <ScrollReveal delay={0.22} duration={0.32}>
                 <Card>
                   <CardContent className="p-6">
@@ -464,7 +487,7 @@ export default function ProjectDetailsPage({
                   </CardContent>
                 </Card>
               </ScrollReveal>
-            )}
+            ) : null}
 
             {/* Share Button - Client Component */}
             <ScrollReveal delay={isOwner ? 0.28 : 0.22} duration={0.32}>

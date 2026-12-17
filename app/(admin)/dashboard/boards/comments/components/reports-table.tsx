@@ -175,13 +175,13 @@ export function ReportsTable({
         </div>
       </div>
 
-      {viewingReport && (
+      {viewingReport ? (
         <CommentPreview
           onOpenChange={(open: boolean) => !open && setViewingReport(null)}
           open={!!viewingReport}
           report={viewingReport}
         />
-      )}
+      ) : null}
     </>
   );
 }

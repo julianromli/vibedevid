@@ -22,7 +22,7 @@ function resolveInitialFilter(
   categories: Awaited<ReturnType<typeof getCategories>>,
   requestedFilter: string | undefined
 ): string {
-  const options = (categories ?? []).map((category) => category.name);
+  const options = categories.map((category) => category.name);
   return requestedFilter && options.includes(requestedFilter)
     ? requestedFilter
     : "all";
@@ -109,19 +109,24 @@ const loadHomeData = createServerFn({ method: "GET" })
     const initialSort = normalizeSortParam(getSingleSearchParam(search.sort));
     const requestedFilter = getSingleSearchParam(search.filter);
 
-    const projectsPromise = categoriesPromise.then(async (categories) => {
-      const initialFilter = resolveInitialFilter(categories, requestedFilter);
-      const page = await loadHomeProjects(
-        initialSort,
-        initialFilter === "all" ? undefined : initialFilter
-      );
-      return {
-        initialFilter,
-        initialProjects: page.projects,
-        initialNextCursor: page.nextCursor,
-        initialError: page.error,
-      };
-    });
+    const projectsPromise = categoriesPromise.then(
+      async (resolvedCategories) => {
+        const initialFilter = resolveInitialFilter(
+          resolvedCategories,
+          requestedFilter
+        );
+        const page = await loadHomeProjects(
+          initialSort,
+          initialFilter === "all" ? undefined : initialFilter
+        );
+        return {
+          initialFilter,
+          initialProjects: page.projects,
+          initialNextCursor: page.nextCursor,
+          initialError: page.error,
+        };
+      }
+    );
 
     const [categories, initialVibeVideos, initialTestimonials, projectResult] =
       await Promise.all([
@@ -164,7 +169,7 @@ export const Route = createFileRoute("/")({
     });
     // Reuse the user already resolved in the root `beforeLoad` instead of
     // re-querying it here (saves a `users` SELECT per homepage request).
-    const currentUser = context.currentUser;
+    const { currentUser } = context;
     const initialUser: User | null = currentUser
       ? {
           id: currentUser.id,

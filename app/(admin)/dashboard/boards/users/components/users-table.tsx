@@ -112,6 +112,7 @@ export function UsersTable({
                     <button
                       className="hover:text-foreground flex items-center gap-1 transition-colors"
                       onClick={() => setViewingStats(user)}
+                      type="button"
                     >
                       <IconFolder className="h-3.5 w-3.5" />
                       {user.stats.projects_count}
@@ -190,29 +191,29 @@ export function UsersTable({
         </div>
       </div>
 
-      {editingUser && (
+      {editingUser ? (
         <UserRoleDialog
           onOpenChange={(open: boolean) => !open && setEditingUser(null)}
           open={!!editingUser}
           user={editingUser}
         />
-      )}
+      ) : null}
 
-      {suspendingUser && (
+      {suspendingUser ? (
         <UserSuspendDialog
           onOpenChange={(open: boolean) => !open && setSuspendingUser(null)}
           open={!!suspendingUser}
           user={suspendingUser}
         />
-      )}
+      ) : null}
 
-      {viewingStats && (
+      {viewingStats ? (
         <UserStats
           onOpenChange={(open: boolean) => !open && setViewingStats(null)}
           open={!!viewingStats}
           user={viewingStats}
         />
-      )}
+      ) : null}
     </>
   );
 }

@@ -113,11 +113,13 @@ async function getDynamicEntries(base: string): Promise<SitemapEntry[]> {
   return [...postEntries, ...projectEntries, ...eventEntries, ...userEntries];
 }
 
+const TRAILING_SLASH = /\/$/u;
+
 export const Route = createFileRoute("/sitemap.xml")({
   server: {
     handlers: {
       GET: async () => {
-        const base = getSiteUrl().replace(/\/$/, "");
+        const base = getSiteUrl().replace(TRAILING_SLASH, "");
 
         try {
           const dynamicEntries = await getDynamicEntries(base);

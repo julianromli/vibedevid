@@ -83,12 +83,13 @@ function RootLayout() {
           dangerouslySetInnerHTML={{ __html: ssrLocaleScript(locale) }}
         />
         <HeadContent />
-        {import.meta.env.DEV && (
+        {import.meta.env.DEV ? (
+          // biome-ignore lint/performance/noSyncScripts: dev-only react-grab overlay must load before the app hydrates; never shipped to production.
           <script
             crossOrigin="anonymous"
             src="//unpkg.com/react-grab/dist/index.global.js"
           />
-        )}
+        ) : null}
         <link href="//cdn.jsdelivr.net" rel="dns-prefetch" />
         <link href="//utfs.io" rel="dns-prefetch" />
         <script type="application/ld+json">

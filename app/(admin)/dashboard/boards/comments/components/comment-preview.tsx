@@ -78,11 +78,11 @@ export function CommentPreview({
                   <span className="font-medium">
                     {report.comment.author?.display_name || "Unknown"}
                   </span>
-                  {report.comment.isGuest && (
+                  {report.comment.isGuest ? (
                     <Badge className="text-xs" variant="outline">
                       Guest
                     </Badge>
-                  )}
+                  ) : null}
                 </div>
                 <p className="text-muted-foreground text-sm">
                   {new Date(report.comment.created_at).toLocaleString()}

@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { Image } from "@unpic/react";
 import { Plus } from "lucide-react";
 import { motion, useInView } from "motion/react";
+import type { ReactNode } from "react";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
@@ -172,6 +173,32 @@ export function ProjectListClient({
     { value: "newest" as SortBy, label: t("trendingOptions.newest") },
   ];
 
+  let gridContent: ReactNode;
+  if (loading) {
+    gridContent = <ProjectGridSkeleton count={9} />;
+  } else if (projects.length === 0) {
+    gridContent = (
+      <div className="col-span-full py-12 text-center">
+        <p className="text-muted-foreground mb-4 text-xl">{t("noProjects")}</p>
+        <Button asChild>
+          <Link to="/project/submit">
+            <Plus className="mr-2 h-4 w-4" />
+            {t("beFirst")}
+          </Link>
+        </Button>
+      </div>
+    );
+  } else {
+    gridContent = projects.map((project, index) => (
+      <ProjectListCard
+        index={index}
+        key={project.id}
+        prefersReducedMotion={prefersReducedMotion}
+        project={project}
+      />
+    ));
+  }
+
   return (
     <>
       <div className="mb-8">
@@ -255,30 +282,7 @@ export function ProjectListClient({
       ) : null}
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {loading ? (
-          <ProjectGridSkeleton count={9} />
-        ) : projects.length === 0 ? (
-          <div className="col-span-full py-12 text-center">
-            <p className="text-muted-foreground mb-4 text-xl">
-              {t("noProjects")}
-            </p>
-            <Button asChild>
-              <Link to="/project/submit">
-                <Plus className="mr-2 h-4 w-4" />
-                {t("beFirst")}
-              </Link>
-            </Button>
-          </div>
-        ) : (
-          projects.map((project, index) => (
-            <ProjectListCard
-              index={index}
-              key={project.id}
-              prefersReducedMotion={prefersReducedMotion}
-              project={project}
-            />
-          ))
-        )}
+        {gridContent}
       </div>
 
       {!loading && hasMore && (

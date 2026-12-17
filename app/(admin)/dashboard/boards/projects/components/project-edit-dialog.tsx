@@ -29,6 +29,25 @@ interface ProjectEditDialogProps {
   project: AdminProject;
 }
 
+function WebsiteUrlHint({ value }: { value: string }) {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return "Optional. You can paste a full URL or just type google.com and we’ll save it as https://google.com.";
+  }
+  const normalized = normalizeProjectWebsiteUrl(value);
+  if (normalized && normalized !== trimmed) {
+    return `Will be saved as ${normalized}`;
+  }
+  if (isValidProjectWebsiteUrl(value)) {
+    return "Looking good! ✨";
+  }
+  return (
+    <span className="text-destructive">
+      Enter a valid website URL or leave it empty
+    </span>
+  );
+}
+
 export function ProjectEditDialog({
   project,
   open,
@@ -131,21 +150,7 @@ export function ProjectEditDialog({
               value={formData.website_url}
             />
             <p className="text-muted-foreground mt-1 text-xs">
-              {formData.website_url.trim() ? (
-                normalizeProjectWebsiteUrl(formData.website_url) &&
-                normalizeProjectWebsiteUrl(formData.website_url) !==
-                  formData.website_url.trim() ? (
-                  `Will be saved as ${normalizeProjectWebsiteUrl(formData.website_url)}`
-                ) : isValidProjectWebsiteUrl(formData.website_url) ? (
-                  "Looking good! ✨"
-                ) : (
-                  <span className="text-destructive">
-                    Enter a valid website URL or leave it empty
-                  </span>
-                )
-              ) : (
-                "Optional. You can paste a full URL or just type google.com and we’ll save it as https://google.com."
-              )}
+              <WebsiteUrlHint value={formData.website_url} />
             </p>
           </div>
 

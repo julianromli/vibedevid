@@ -10,7 +10,14 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 const updatedAt = "20 February 2026";
 const effectiveAt = "20 February 2026";
 
-const sections = [
+interface LegalSection {
+  body: string[];
+  bullets?: string[];
+  id: string;
+  title: string;
+}
+
+const sections: LegalSection[] = [
   {
     id: "scope",
     title: "1. Ruang Lingkup",

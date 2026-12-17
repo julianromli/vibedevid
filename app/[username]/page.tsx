@@ -28,6 +28,22 @@ import { SiteNavbar } from "@/components/ui/site-navbar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { updateUserProfileFn } from "@/lib/actions/user.functions";
 
+function buildEditDefaults(user: ProfileUser) {
+  return {
+    name: user.display_name || "",
+    username: user.username || "",
+    avatar: user.avatar_url || "/placeholder.svg",
+    bio: user.bio || "",
+    location: user.location || "",
+    website: user.website || "",
+    github_url: user.github_url || "",
+    x_url: user.x_url || user.twitter_url || "",
+    instagram_url: user.instagram_url || "",
+    threads_url: user.threads_url || "",
+    twitter_url: user.twitter_url || "",
+  };
+}
+
 export default function ProfilePage({ data }: { data: ProfilePageData }) {
   const router = useRouter();
   const { t } = useTranslation("common");
@@ -299,19 +315,7 @@ export default function ProfilePage({ data }: { data: ProfilePageData }) {
       </div>
 
       <ProfileEditDialog
-        defaultValues={{
-          name: user?.display_name || "",
-          username: user?.username || "",
-          avatar: user?.avatar_url || "/placeholder.svg",
-          bio: user?.bio || "",
-          location: user?.location || "",
-          website: user?.website || "",
-          github_url: user?.github_url || "",
-          x_url: user?.x_url || user?.twitter_url || "",
-          instagram_url: user?.instagram_url || "",
-          threads_url: user?.threads_url || "",
-          twitter_url: user?.twitter_url || "",
-        }}
+        defaultValues={buildEditDefaults(user)}
         onOpenChange={setShowEditDialog}
         onSave={handleSaveProfile}
         open={showEditDialog}

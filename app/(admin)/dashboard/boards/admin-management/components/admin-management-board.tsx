@@ -252,11 +252,11 @@ export function AdminManagementBoard({
                       <p className="text-muted-foreground text-sm">
                         @{user.username}
                       </p>
-                      {user.email && (
+                      {user.email ? (
                         <p className="text-muted-foreground text-xs">
                           {user.email}
                         </p>
-                      )}
+                      ) : null}
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -364,11 +364,11 @@ export function AdminManagementBoard({
                               >
                                 {user.display_name}
                               </Link>
-                              {user.is_current_user && (
+                              {user.is_current_user ? (
                                 <Badge className="text-xs" variant="outline">
                                   You
                                 </Badge>
-                              )}
+                              ) : null}
                             </div>
                             <p className="text-muted-foreground text-sm">
                               @{user.username}

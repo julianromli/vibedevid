@@ -41,15 +41,132 @@ function EditorSkeleton() {
   );
 }
 
+type EditorContent = Record<string, unknown>;
+
 interface EditorRef {
-  getContent: () => Record<string, any>;
-  setContent: (content: Record<string, any>) => void;
+  getContent: () => EditorContent;
+  setContent: (content: EditorContent) => void;
 }
 
+/** Post fields the editor reads when editing (see `getPostForEdit`). */
+interface BlogEditorInitialData {
+  content?: object | null;
+  cover_image?: string | null;
+  excerpt?: string | null;
+  id?: string;
+  slug?: string;
+  tags?: string[];
+  title?: string;
+}
+
+interface SaveResult {
+  error?: string;
+  slug?: string;
+  success: boolean;
+}
+
+const EMPTY_DOC: EditorContent = { type: "doc", content: [] };
+
 interface BlogEditorClientProps {
-  initialData?: any;
+  initialData?: BlogEditorInitialData;
   mode?: "create" | "edit";
   user: User;
+}
+
+/**
+ * Validates the cover image field. Returns `false` (after showing an error
+ * toast) when saving must stop, otherwise the parsed URL or null when empty.
+ */
+function checkCoverImage(
+  coverImage: string
+): { url: string; isHttp: boolean } | null | false {
+  const trimmedCoverImage = coverImage.trim();
+  const parsedCoverImageUrl = trimmedCoverImage
+    ? parseHttpOrHttpsUrl(trimmedCoverImage)
+    : null;
+
+  if (trimmedCoverImage && !parsedCoverImageUrl) {
+    toast.error("Cover image URL must be http(s)");
+    return false;
+  }
+
+  if (parsedCoverImageUrl?.isHttp) {
+    toast.info("Cover image uses http:// and may fail to load on HTTPS");
+  }
+
+  return parsedCoverImageUrl;
+}
+
+type BlogPostPayload = Parameters<typeof createBlogPostFn>[0]["data"];
+
+/**
+ * Serializes the editor document. Returns null (after an error toast) when the
+ * content is too short for the requested status.
+ */
+function serializeEditorContent(
+  editor: EditorRef | null,
+  status: "published" | "draft"
+): string | null {
+  const editorContent = editor ? editor.getContent() : EMPTY_DOC;
+
+  // Log content before saving for debugging
+  console.log(
+    "[BlogEditorClient] Content before save:",
+    JSON.stringify(editorContent, null, 2)
+  );
+
+  const contentJson = JSON.stringify(editorContent);
+  const minLength = status === "draft" ? 10 : 100;
+  if (contentJson.length < minLength) {
+    toast.error("Content is too short");
+    return null;
+  }
+  return contentJson;
+}
+
+function persistPost(
+  mode: "create" | "edit",
+  editId: string | undefined,
+  postData: BlogPostPayload
+): Promise<SaveResult> {
+  if (mode === "edit" && editId) {
+    return updateBlogPostFn({ data: { id: editId, data: postData } });
+  }
+  return createBlogPostFn({ data: postData });
+}
+
+/**
+ * Pre-save checks. Returns `false` (after an error toast) when saving must
+ * stop, otherwise the parsed cover image URL (null when empty).
+ */
+function validateBeforeSave(
+  title: string,
+  isUploadingCover: boolean,
+  coverImage: string
+): ReturnType<typeof checkCoverImage> {
+  if (!title.trim()) {
+    toast.error("Please add a title");
+    return false;
+  }
+
+  if (isUploadingCover) {
+    toast.error("Please wait for cover upload to finish");
+    return false;
+  }
+
+  return checkCoverImage(coverImage);
+}
+
+/** Where to go after a successful save, or null to stay on the editor. */
+function redirectAfterSave(
+  mode: "create" | "edit",
+  status: "published" | "draft",
+  slug: string | undefined
+): string | null {
+  if (status === "published") {
+    return `/blog/${slug}`;
+  }
+  return mode === "create" ? "/dashboard/posts" : null;
 }
 
 function parseHttpOrHttpsUrl(
@@ -83,18 +200,17 @@ export default function BlogEditorClient({
 
   // Tags state
   const [selectedTags, setSelectedTags] = useState<Option[]>(
-    initialData?.tags?.map((t: string) => ({ label: t, value: t })) || []
+    initialData?.tags?.map((t) => ({ label: t, value: t })) || []
   );
 
   // Memoize content for preview
-  const [currentContent, setCurrentContent] = useState<any>(
-    initialData?.content || { type: "doc", content: [] }
+  const [currentContent, setCurrentContent] = useState<EditorContent>(
+    (initialData?.content as EditorContent | null | undefined) || EMPTY_DOC
   );
 
   const initialEditorContent = useMemo(
     () =>
-      initialData?.content ||
-      ({ type: "doc", content: [] } as Record<string, any>),
+      (initialData?.content as EditorContent | null | undefined) || EMPTY_DOC,
     [initialData]
   );
 
@@ -104,53 +220,24 @@ export default function BlogEditorClient({
 
   const handleSave = useCallback(
     async (status: "published" | "draft") => {
-      if (!title.trim()) {
-        toast.error("Please add a title");
-        return;
-      }
-
-      if (isUploadingCover) {
-        toast.error("Please wait for cover upload to finish");
-        return;
-      }
-
-      const trimmedCoverImage = coverImage.trim();
-      const parsedCoverImageUrl = trimmedCoverImage
-        ? parseHttpOrHttpsUrl(trimmedCoverImage)
-        : null;
-
-      if (trimmedCoverImage && !parsedCoverImageUrl) {
-        toast.error("Cover image URL must be http(s)");
-        return;
-      }
-
-      if (parsedCoverImageUrl?.isHttp) {
-        toast.info("Cover image uses http:// and may fail to load on HTTPS");
-      }
-
-      const editorContent = editorRef.current?.getContent() ?? {
-        type: "doc",
-        content: [],
-      };
-
-      // Log content before saving for debugging
-      console.log(
-        "[BlogEditorClient] Content before save:",
-        JSON.stringify(editorContent, null, 2)
+      const parsedCoverImageUrl = validateBeforeSave(
+        title,
+        isUploadingCover,
+        coverImage
       );
+      if (parsedCoverImageUrl === false) {
+        return;
+      }
 
-      const contentJson = JSON.stringify(editorContent);
-      const minLength = status === "draft" ? 10 : 100;
-      if (contentJson.length < minLength) {
-        toast.error("Content is too short");
+      const contentJson = serializeEditorContent(editorRef.current, status);
+      if (contentJson === null) {
         return;
       }
 
       setSaving(true);
 
       try {
-        let result: any;
-        const postData = {
+        const postData: BlogPostPayload = {
           title: title.trim(),
           excerpt: excerpt.trim() || undefined,
           content: contentJson,
@@ -159,13 +246,7 @@ export default function BlogEditorClient({
           tags: selectedTags.map((t) => t.label),
         };
 
-        if (mode === "edit" && initialData?.id) {
-          result = await updateBlogPostFn({
-            data: { id: initialData.id, data: postData },
-          });
-        } else {
-          result = await createBlogPostFn({ data: postData });
-        }
+        const result = await persistPost(mode, initialData?.id, postData);
 
         if (result.success) {
           toast.success(
@@ -175,14 +256,9 @@ export default function BlogEditorClient({
           const finalSlug = result.slug || initialData?.slug;
           console.log("[BlogEditor] Redirecting with slug:", finalSlug);
 
-          if (mode === "create") {
-            if (status === "published") {
-              router.navigate({ to: `/blog/${finalSlug}` });
-            } else {
-              router.navigate({ to: "/dashboard/posts" });
-            }
-          } else if (status === "published") {
-            router.navigate({ to: `/blog/${finalSlug}` });
+          const redirectTo = redirectAfterSave(mode, status, finalSlug);
+          if (redirectTo) {
+            router.navigate({ to: redirectTo });
           }
         } else {
           toast.error(result.error ?? "Failed to save");
@@ -205,7 +281,7 @@ export default function BlogEditorClient({
     ]
   );
 
-  const handleEditorChange = useCallback((json: Record<string, any>) => {
+  const handleEditorChange = useCallback((json: EditorContent) => {
     setCurrentContent(json);
   }, []);
 
@@ -276,7 +352,7 @@ export default function BlogEditorClient({
             </div>
 
             <div className="space-y-2">
-              <Label>Tags</Label>
+              <Label htmlFor="tags">Tags</Label>
               <MultipleSelector
                 creatable
                 emptyIndicator={
@@ -284,6 +360,7 @@ export default function BlogEditorClient({
                     No tags found.
                   </p>
                 }
+                inputProps={{ id: "tags" }}
                 onChange={setSelectedTags}
                 onSearch={handleTagSearch}
                 placeholder="Add tags..."
@@ -309,7 +386,10 @@ export default function BlogEditorClient({
             />
 
             <div className="space-y-2">
-              <Label>Content</Label>
+              {/* Not a <label>: the rich-text editor has no single form control to point at. */}
+              <p className="flex items-center gap-2 text-sm leading-none font-medium select-none">
+                Content
+              </p>
               <Suspense fallback={<EditorSkeleton />}>
                 <NovelEditor
                   content={initialEditorContent}

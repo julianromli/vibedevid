@@ -29,6 +29,19 @@ interface GitHubRepo {
   private?: boolean;
 }
 
+const LEADING_SLASHES_OR_GIT_SUFFIX = /^\/+|\.git$/gu;
+const MD_CODE_BLOCK = /```[\s\S]*?```/gu;
+const MD_IMAGE = /!\[[^\]]*\]\([^)]*\)/gu;
+const MD_LINK = /\[(?<text>[^\]]+)\]\((?<href>[^)]+)\)/gu;
+const HTML_TAG = /<[^>]+>/gu;
+const LINE_BREAK = /\r?\n/u;
+const MD_HEADING_PREFIX = /^\s*#+\s*/u;
+const BADGE_LINE = /shields\.io|badge|ci|build status/iu;
+const PARAGRAPH_BREAK = /\n\s*\n+/u;
+const WHITESPACE_RUN = /\s+/gu;
+const BOILERPLATE_SECTION = /^license\b|^changelog\b|^installation\b/iu;
+const SEPARATOR_RUN = /[-_]+/gu;
+
 function parseRepoUrl(input: string): { owner: string; repo: string } | null {
   if (!input) {
     return null;
@@ -44,7 +57,7 @@ function parseRepoUrl(input: string): { owner: string; repo: string } | null {
         return null;
       }
       const parts = u.pathname
-        .replace(/^\/+|\.git$/g, "")
+        .replace(LEADING_SLASHES_OR_GIT_SUFFIX, "")
         .split("/")
         .filter(Boolean);
       if (parts.length < 2) {
@@ -56,7 +69,7 @@ function parseRepoUrl(input: string): { owner: string; repo: string } | null {
     // fallthrough to owner/repo parse
   }
   const parts = s
-    .replace(/^\/+|\.git$/g, "")
+    .replace(LEADING_SLASHES_OR_GIT_SUFFIX, "")
     .split("/")
     .filter(Boolean);
   if (parts.length === 2) {
@@ -108,26 +121,26 @@ async function fetchReadmeSummary(
     }
     const md = await readmeRes.text();
 
-    let txt = md.replace(/```[\s\S]*?```/g, " ");
-    txt = txt.replace(/!\[[^\]]*\]\([^)]*\)/g, " ");
-    txt = txt.replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1");
-    txt = txt.replace(/<[^>]+>/g, " ");
+    let txt = md.replace(MD_CODE_BLOCK, " ");
+    txt = txt.replace(MD_IMAGE, " ");
+    txt = txt.replace(MD_LINK, "$<text>");
+    txt = txt.replace(HTML_TAG, " ");
     const lines = txt
-      .split(/\r?\n/)
-      .map((l) => l.replace(/^\s*#+\s*/, "").trim())
-      .filter((l) => l && !/shields\.io|badge|ci|build status/i.test(l));
+      .split(LINE_BREAK)
+      .map((l) => l.replace(MD_HEADING_PREFIX, "").trim())
+      .filter((l) => l && !BADGE_LINE.test(l));
     const paragraphs = lines
       .join("\n")
-      .split(/\n\s*\n+/)
+      .split(PARAGRAPH_BREAK)
       .map((p) => p.trim());
 
     let best = "";
     for (const p of paragraphs) {
-      const plain = p.replace(/\s+/g, " ").trim();
+      const plain = p.replace(WHITESPACE_RUN, " ").trim();
       if (plain.length < 60) {
         continue;
       }
-      if (/^license\b|^changelog\b|^installation\b/i.test(plain)) {
+      if (BOILERPLATE_SECTION.test(plain)) {
         continue;
       }
       best = plain;
@@ -235,7 +248,7 @@ export const Route = createFileRoute("/api/github-import")({
           const languages = Object.keys(langsJson || {});
 
           const title =
-            normalizeText(repoData.name).replace(/[-_]+/g, " ") || repo;
+            normalizeText(repoData.name).replace(SEPARATOR_RUN, " ") || repo;
           const readmeSummary = await fetchReadmeSummary(owner, repo, headers);
           const repoDescription = normalizeText(repoData.description);
           const description = (

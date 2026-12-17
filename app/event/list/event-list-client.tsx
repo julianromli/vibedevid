@@ -44,7 +44,9 @@ function persistViewMode(mode: ViewMode): void {
 
   try {
     window.localStorage.setItem(EVENT_VIEW_MODE_STORAGE_KEY, mode);
-  } catch {}
+  } catch {
+    // Storage can be unavailable (private mode, quota); the preference is optional.
+  }
 }
 
 interface EventListClientProps {

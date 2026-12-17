@@ -254,10 +254,8 @@ async function fetchAnalyticsData(days: number): Promise<AnalyticsData> {
       getMostViewedPostsFn({ data: { limit: 10 } }),
     ]);
 
-  let stats: PlatformStats | null = null;
-  if (statsResult.success && statsResult.stats) {
-    stats = statsResult.stats;
-  }
+  const stats: PlatformStats | null =
+    statsResult.success && statsResult.stats ? statsResult.stats : null;
 
   let timeSeries: TimeSeriesPoint[] = [];
   if (timeSeriesResult.success && timeSeriesResult.data) {
@@ -339,41 +337,52 @@ function TopItemsCard({
         <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent>
-        {loading ? (
-          <Skeleton className="h-[200px] w-full" />
-        ) : items.length === 0 ? (
-          <p className="text-muted-foreground py-8 text-center">No items yet</p>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Title</TableHead>
-                <TableHead className="text-right">Views</TableHead>
-                <TableHead className="text-right">Likes</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {items.map((item) => (
-                <TableRow key={item.id}>
-                  <TableCell>
-                    <div className="font-medium">{item.title}</div>
-                    <div className="text-muted-foreground text-sm">
-                      by {item.author}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {item.views.toLocaleString()}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {item.likes.toLocaleString()}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
+        <TopItemsContent items={items} loading={loading} />
       </CardContent>
     </Card>
+  );
+}
+
+function TopItemsContent({
+  items,
+  loading,
+}: Pick<TopItemsCardProps, "items" | "loading">) {
+  if (loading) {
+    return <Skeleton className="h-[200px] w-full" />;
+  }
+  if (items.length === 0) {
+    return (
+      <p className="text-muted-foreground py-8 text-center">No items yet</p>
+    );
+  }
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Title</TableHead>
+          <TableHead className="text-right">Views</TableHead>
+          <TableHead className="text-right">Likes</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {items.map((item) => (
+          <TableRow key={item.id}>
+            <TableCell>
+              <div className="font-medium">{item.title}</div>
+              <div className="text-muted-foreground text-sm">
+                by {item.author}
+              </div>
+            </TableCell>
+            <TableCell className="text-right">
+              {item.views.toLocaleString()}
+            </TableCell>
+            <TableCell className="text-right">
+              {item.likes.toLocaleString()}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }
 

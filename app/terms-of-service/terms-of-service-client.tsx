@@ -1,6 +1,7 @@
 "use client";
 
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { PageBreadcrumbs } from "@/components/seo/page-breadcrumbs";
 import { Footer } from "@/components/ui/footer";
@@ -10,7 +11,14 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 const UPDATED_AT = "20 February 2026";
 const EFFECTIVE_AT = "20 February 2026";
 
-const SECTIONS = [
+interface LegalSection {
+  body: ReactNode[];
+  bullets?: string[];
+  id: string;
+  title: string;
+}
+
+const SECTIONS: LegalSection[] = [
   {
     id: "acceptance",
     title: "1. Persetujuan atas Syarat",
@@ -198,13 +206,14 @@ export function TermsOfServiceClient() {
                 </h2>
                 <div className="text-muted-foreground space-y-3 text-sm leading-6 sm:text-base">
                   {section.body.map((paragraph, i) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: body is a static constant (some entries are JSX, so there is no text key) and never reorders.
                     <p key={`p-${section.id}-${i}`}>{paragraph}</p>
                   ))}
                 </div>
                 {section.bullets ? (
                   <ul className="text-muted-foreground mt-4 list-disc space-y-2 pl-5 text-sm leading-6 sm:text-base">
-                    {section.bullets.map((bullet, i) => (
-                      <li key={`b-${section.id}-${i}`}>{bullet}</li>
+                    {section.bullets.map((bullet) => (
+                      <li key={bullet}>{bullet}</li>
                     ))}
                   </ul>
                 ) : null}

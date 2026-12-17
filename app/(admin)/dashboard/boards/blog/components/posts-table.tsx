@@ -109,11 +109,11 @@ export function PostsTable({
                 <TableCell>
                   <div className="space-y-1">
                     {getStatusBadge(post.status)}
-                    {post.featured && (
+                    {post.featured ? (
                       <Badge className="bg-yellow-500/10 text-yellow-600">
                         Featured
                       </Badge>
-                    )}
+                    ) : null}
                   </div>
                 </TableCell>
                 <TableCell>
@@ -122,12 +122,12 @@ export function PostsTable({
                       <IconEye className="h-3.5 w-3.5" />
                       {post.view_count}
                     </span>
-                    {post.read_time_minutes && (
+                    {post.read_time_minutes ? (
                       <span className="flex items-center gap-1">
                         <IconClock className="h-3.5 w-3.5" />
                         {post.read_time_minutes}m
                       </span>
-                    )}
+                    ) : null}
                   </div>
                 </TableCell>
                 <TableCell>
@@ -193,13 +193,13 @@ export function PostsTable({
         </div>
       </div>
 
-      {editingPost && (
+      {editingPost ? (
         <PostEditDialog
           onOpenChange={(open: boolean) => !open && setEditingPost(null)}
           open={!!editingPost}
           post={editingPost}
         />
-      )}
+      ) : null}
     </>
   );
 }

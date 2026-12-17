@@ -64,11 +64,11 @@ function UsernameRoute() {
 
   return (
     <>
-      {profileSchema && (
+      {profileSchema ? (
         <script type="application/ld+json">
           {JSON.stringify(profileSchema)}
         </script>
-      )}
+      ) : null}
       <ProfilePage data={data} key={data.user?.username} />
     </>
   );

@@ -91,6 +91,59 @@ const statusChartConfig = {
   count: { label: "Posts", color: "var(--chart-3)" },
 } satisfies ChartConfig;
 
+/** Fetches every analytics series and throws on the first failed result. */
+async function loadAnalyticsResults(days: number) {
+  const [
+    periodResult,
+    growthResult,
+    engagementResult,
+    categoryResult,
+    roleResult,
+    statusResult,
+    healthResult,
+  ] = await Promise.all([
+    getPeriodSignupStatsFn({ data: { days } }),
+    getContentGrowthTimeSeriesFn({ data: { days } }),
+    getAnalyticsTimeSeriesFn({ data: { days } }),
+    getProjectsByCategoryFn({ data: { limit: 8 } }),
+    getUsersByRoleFn(),
+    getPostsByStatusFn(),
+    getCommunityHealthCountsFn(),
+  ]);
+
+  if (!periodResult.success) {
+    throw new Error(periodResult.error);
+  }
+  if (!growthResult.success) {
+    throw new Error(growthResult.error);
+  }
+  if (!engagementResult.success) {
+    throw new Error(engagementResult.error);
+  }
+  if (!categoryResult.success) {
+    throw new Error(categoryResult.error);
+  }
+  if (!roleResult.success) {
+    throw new Error(roleResult.error);
+  }
+  if (!statusResult.success) {
+    throw new Error(statusResult.error);
+  }
+  if (!healthResult.success) {
+    throw new Error(healthResult.error);
+  }
+
+  return {
+    periodResult,
+    growthResult,
+    engagementResult,
+    categoryResult,
+    roleResult,
+    statusResult,
+    healthResult,
+  };
+}
+
 export default function Analytics() {
   const [days, setDays] = useState(30);
   const [loading, setLoading] = useState(true);
@@ -114,7 +167,7 @@ export default function Analytics() {
       setError(null);
 
       try {
-        const [
+        const {
           periodResult,
           growthResult,
           engagementResult,
@@ -122,37 +175,7 @@ export default function Analytics() {
           roleResult,
           statusResult,
           healthResult,
-        ] = await Promise.all([
-          getPeriodSignupStatsFn({ data: { days } }),
-          getContentGrowthTimeSeriesFn({ data: { days } }),
-          getAnalyticsTimeSeriesFn({ data: { days } }),
-          getProjectsByCategoryFn({ data: { limit: 8 } }),
-          getUsersByRoleFn(),
-          getPostsByStatusFn(),
-          getCommunityHealthCountsFn(),
-        ]);
-
-        if (!periodResult.success) {
-          throw new Error(periodResult.error);
-        }
-        if (!growthResult.success) {
-          throw new Error(growthResult.error);
-        }
-        if (!engagementResult.success) {
-          throw new Error(engagementResult.error);
-        }
-        if (!categoryResult.success) {
-          throw new Error(categoryResult.error);
-        }
-        if (!roleResult.success) {
-          throw new Error(roleResult.error);
-        }
-        if (!statusResult.success) {
-          throw new Error(statusResult.error);
-        }
-        if (!healthResult.success) {
-          throw new Error(healthResult.error);
-        }
+        } = await loadAnalyticsResults(days);
 
         setPeriodStats({
           new_users: periodResult.new_users || 0,
@@ -506,15 +529,18 @@ function ChartCard({
   loading: boolean;
   children: ReactNode;
 }) {
+  const content = loading ? (
+    <Skeleton className="h-[280px] w-full" />
+  ) : (
+    children
+  );
   return (
     <Card>
       <CardHeader>
         <CardTitle className="text-base">{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
-      <CardContent>
-        {loading ? <Skeleton className="h-[280px] w-full" /> : children}
-      </CardContent>
+      <CardContent>{content}</CardContent>
     </Card>
   );
 }
