@@ -37,6 +37,12 @@ const secrets: Record<string, string> = {
   EMAIL_FROM: env.EMAIL_FROM ?? "",
 };
 
+// Optional: exact addresses (comma-separated) allowed to sign up outside the
+// email domain list. Kept out of wrangler.jsonc so addresses are not committed.
+if (env.NEW_ACCOUNT_ALLOWED_EMAILS) {
+  secrets.NEW_ACCOUNT_ALLOWED_EMAILS = env.NEW_ACCOUNT_ALLOWED_EMAILS;
+}
+
 const requiredKeys = [
   "BETTER_AUTH_SECRET",
   "BETTER_AUTH_URL",
