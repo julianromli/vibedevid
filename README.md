@@ -23,7 +23,7 @@ _Indonesia's premier community for developers, vibe coders, and AI enthusiasts. 
 - 🛠️ **Admin Dashboard** - Full admin panel dengan moderation tools
 - ⌨️ **Command Palette** - Quick navigation dan search (cmdk)
 - 🎬 **Vibe Videos** - Video content section untuk tutorial dan highlights
-- 🌙 **Dark-first Theme** - Dark jadi tema default, light tetap bisa lewat toggle. Aturan desain ada di [DESIGN.md](DESIGN.md) dan `tests/unit/repo-rules/design-tokens.spec.ts`.
+- 🌙 **Dark-first Theme** - Dark jadi tema default, light tetap bisa lewat toggle. Aturan desain ada di `tests/unit/repo-rules/design-tokens.spec.ts`.
 - 🖥️ **Hero Claude Code Terminal** - Mockup hero diganti sesi Claude Code CLI (`components/brainless/blocks/claude-session.tsx`) yang dirender sebagai komponen React, bukan screenshot.
 - 🌊 **Hero Water Background** - Background hero dark mode memakai efek WebGL "digital water" (`components/ui/digital-water.tsx`, renderer di `lib/digital-waves.ts`). Light mode tetap memakai grid biasa.
 - 📱 **Responsive Design** - Perfect di semua device
