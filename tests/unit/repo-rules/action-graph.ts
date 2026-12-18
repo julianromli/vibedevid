@@ -49,6 +49,42 @@ function isExported(node: ts.Node): boolean {
   );
 }
 
+const COMMENT = /\/\*[\s\S]*?\*\/|\/\/[^\n]*/gu;
+
+/**
+ * The node's source with string, template and regex literal contents and all
+ * comments replaced by spaces, so offsets still line up but `// requireUser()`
+ * or `"db.delete("` cannot count as code.
+ */
+function codeOnly(node: ts.Node, sf: ts.SourceFile): string {
+  const start = node.getStart(sf);
+  const chars = node.getText(sf).split("");
+  const blank = (from: number, to: number) => {
+    for (let i = Math.max(from - start, 0); i < to - start; i += 1) {
+      if (chars[i] !== "\n") {
+        chars[i] = " ";
+      }
+    }
+  };
+  const visit = (child: ts.Node) => {
+    if (
+      ts.isStringLiteral(child) ||
+      ts.isNoSubstitutionTemplateLiteral(child) ||
+      ts.isTemplateHead(child) ||
+      ts.isTemplateMiddle(child) ||
+      ts.isTemplateTail(child) ||
+      ts.isRegularExpressionLiteral(child) ||
+      ts.isJsxText(child)
+    ) {
+      blank(child.getStart(sf), child.getEnd());
+    }
+    ts.forEachChild(child, visit);
+  };
+  visit(node);
+  // Strings are blank now, so any remaining // or /* starts a real comment.
+  return chars.join("").replace(COMMENT, (c) => c.replace(/[^\n]/gu, " "));
+}
+
 /** Arrow/function-expression consts and `createServerFn().handler(fn)` exports. */
 function addVariableFunctions(
   node: ts.VariableStatement,
@@ -63,7 +99,7 @@ function addVariableFunctions(
     const fn = isFunctionLike(init) ? init : handlerCallback(init);
     if (isFunctionLike(fn)) {
       fns.set(decl.name.text, {
-        body: fn.getText(sf),
+        body: codeOnly(fn, sf),
         exported: isExported(node),
       });
     }
@@ -81,11 +117,29 @@ export function actionFunctions(file: string): Map<string, ActionFn> {
   for (const node of sf.statements) {
     if (ts.isFunctionDeclaration(node) && node.name && node.body) {
       fns.set(node.name.text, {
-        body: node.body.getText(sf),
+        body: codeOnly(node.body, sf),
         exported: isExported(node),
       });
     } else if (ts.isVariableStatement(node)) {
       addVariableFunctions(node, sf, fns);
+    }
+  }
+  // `export { action }` / `export { action as alias }` without a module.
+  for (const node of sf.statements) {
+    if (
+      ts.isExportDeclaration(node) &&
+      !node.moduleSpecifier &&
+      !node.isTypeOnly &&
+      node.exportClause &&
+      ts.isNamedExports(node.exportClause)
+    ) {
+      for (const el of node.exportClause.elements) {
+        const local = (el.propertyName ?? el.name).text;
+        const fn = fns.get(local);
+        if (fn && !el.isTypeOnly) {
+          fn.exported = true;
+        }
+      }
     }
   }
   return fns;

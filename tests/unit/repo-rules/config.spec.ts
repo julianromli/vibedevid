@@ -5,7 +5,9 @@ import { listFiles, readRepoFile, TS_FILE } from "./source-files";
 /** Rules that used to be prose in AGENTS.md and SECURITY.md. */
 
 const RULE_OFF = /:\s*"off"/u;
-const ENV_ASSIGNMENT = /^(?<key>[A-Z][A-Z0-9_]*)=(?<value>.*)$/u;
+// dotenv: optional `export`, spaces around `=`, optional matching quotes.
+const ENV_ASSIGNMENT =
+  /^\s*(?:export\s+)?(?<key>[A-Za-z_][A-Za-z0-9_]*)\s*=\s*(?<q>["']?)(?<value>.*?)\k<q>\s*(?:#.*)?$/u;
 /** Exact template shapes allowed as values in .env.example. */
 const PLACEHOLDER_VALUE =
   /^(?:|https?:\/\/localhost(?::\d+)?\/?|postgres(?:ql)?:\/\/postgres:postgres@localhost:\d+\/\w+|your_[a-z0-9_]+|<[^<>]+>)$/u;

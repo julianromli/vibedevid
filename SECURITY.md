@@ -17,5 +17,6 @@ Secrets live in `.env.local` (local) and Worker secrets (`bunx wrangler secret p
    - `RESEND_API_KEY`: revoke in Resend (a leaked key can send mail as `EMAIL_FROM`).
    - `OPENROUTER_API_KEY`: revoke in OpenRouter (a leaked key spends credits).
    - `GITHUB_TOKEN` (GitHub import): revoke in GitHub settings.
+   - `NEW_ACCOUNT_ALLOWED_EMAILS`: personal addresses, not a credential. Replace the Worker secret if the list should change, and tell the people listed that their address was exposed.
 2. Update every environment: local `.env.local`, Worker secrets, other deployments.
 3. Check for misuse: Postgres logs on the VPS, and usage pages at UploadThing, Resend, OpenRouter and GitHub.
