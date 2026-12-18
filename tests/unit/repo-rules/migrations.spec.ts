@@ -13,7 +13,7 @@ import { repoRoot } from "./source-files";
  * CI provides one (see .github/workflows/lint.yml). It is skipped otherwise.
  */
 
-const MIGRATION_NAME = /^\d{2}_[a-z0-9_]+\.sql$/u;
+const MIGRATION_NAME = /^\d{2}(?:_[a-z0-9]+)+\.sql$/u;
 
 const dir = path.join(repoRoot, "scripts/migrations");
 const files = readdirSync(dir)

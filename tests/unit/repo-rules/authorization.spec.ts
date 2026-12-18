@@ -22,18 +22,28 @@ const SUSPENSION_ENFORCED =
 
 /**
  * Exported actions that write without a signed-in user, on purpose. Each one
- * needs its own abuse guard (rate limit, captcha, hashing) instead.
+ * names the abuse guard that must run before its first write.
  */
-const PUBLIC_WRITE_ACTIONS: Record<string, string> = {
-  "lib/actions/testimonials.ts#submitTestimonial":
-    "anonymous testimonials; rate-limited by hashed client IP",
-  "lib/actions/testimonials.ts#submitTestimonialFromFormData":
-    "form wrapper around submitTestimonial",
-  "lib/actions/comments.ts#createComment":
-    "guests may comment on projects; name policy + IP rate limit, members get the suspension check",
-  "lib/actions/blog.ts#incrementBlogPostViews":
-    "view counter; one row per session per day",
-};
+const PUBLIC_WRITE_ACTIONS: Record<string, { reason: string; guard: RegExp }> =
+  {
+    "lib/actions/testimonials.ts#submitTestimonial": {
+      reason: "anonymous testimonials",
+      guard: /\bTESTIMONIAL_RATE_LIMIT\b/u,
+    },
+    "lib/actions/testimonials.ts#submitTestimonialFromFormData": {
+      reason: "form wrapper around submitTestimonial",
+      guard: /\bsubmitTestimonial\s*\(/u,
+    },
+    "lib/actions/comments.ts#createComment": {
+      reason:
+        "guests may comment on projects; members get the suspension check",
+      guard: /\bguestCommentBlockReason\s*\(/u,
+    },
+    "lib/actions/blog.ts#incrementBlogPostViews": {
+      reason: "view counter; one row per session per day",
+      guard: /\.onConflictDoNothing\s*\(/u,
+    },
+  };
 
 /**
  * Member writes that skip the suspended-account check, on purpose. Every other
@@ -91,6 +101,19 @@ describe("authorization rules", () => {
     // write. Only a deliberately anonymous write belongs in
     // PUBLIC_WRITE_ACTIONS, with its abuse guard named.
     expect(unguarded).toEqual([]);
+  });
+
+  it("every public write runs its named abuse guard", () => {
+    const missing: string[] = [];
+    for (const [id, { guard }] of Object.entries(PUBLIC_WRITE_ACTIONS)) {
+      const [file, name] = id.split("#") as [string, string];
+      // Presence, not order: a dedupe guard (onConflictDoNothing) is part
+      // of the write chain itself.
+      if (!Number.isFinite(firstOffset(actionFunctions(file), name, guard))) {
+        missing.push(id);
+      }
+    }
+    expect(missing).toEqual([]);
   });
 
   it("every member write rejects suspended accounts before writing", () => {

@@ -47,6 +47,8 @@
   "lib/actions/events.ts#approveEvent": 1,
   "lib/actions/events.ts#getPendingEvents": 1,
   "lib/actions/events.ts#rejectEvent": 1,
+  "lib/actions/likes.ts#getProjectLikeStatusFn": 1,
+  "lib/actions/likes.ts#toggleLikeFn": 1,
   "lib/actions/onboarding.ts#checkUsernameAvailability": 1,
   "lib/actions/onboarding.ts#claimUsername": 1,
   "lib/actions/onboarding.ts#getOnboardingState": 1,

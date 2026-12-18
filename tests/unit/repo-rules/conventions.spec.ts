@@ -124,7 +124,11 @@ function serverActions(): string[] {
       } else if (ts.isVariableStatement(node)) {
         for (const decl of node.declarationList.declarations) {
           if (ts.isIdentifier(decl.name)) {
-            names.push([decl.name.text, false]);
+            // createServerFn(...).handler(...) defined in an action module.
+            const isServerFn =
+              decl.initializer?.getText().startsWith("createServerFn(") ??
+              false;
+            names.push([decl.name.text, isServerFn]);
           }
         }
       }

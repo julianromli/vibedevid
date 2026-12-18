@@ -50,6 +50,9 @@ jobs:
       # Repo-rule baselines may only shrink (scripts/check-ratchets.ts).
       - name: Ratchet baselines did not grow
         if: github.event_name == 'pull_request'
+        # Pass the ref through env so a branch name cannot inject shell.
+        env:
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
-          bun run scripts/check-ratchets.ts "origin/${{ github.base_ref }}"
+          git fetch --no-tags --depth=1 origin "$BASE_REF"
+          bun run scripts/check-ratchets.ts "origin/$BASE_REF"
