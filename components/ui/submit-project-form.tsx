@@ -781,7 +781,7 @@ export function SubmitProjectForm({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t("form.confirmCancelKeep")}</AlertDialogCancel>
-            <AlertDialogAction onClick={leave}>
+            <AlertDialogAction onClick={leave} variant="destructive">
               {t("form.confirmCancelDiscard")}
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -9,6 +9,23 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      # Throwaway database for the apply-every-migration-twice test
+      # (tests/unit/repo-rules/migrations.spec.ts).
+      postgres:
+        image: postgres:17
+        env:
+          # Throwaway container reachable only from this job: no password.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      MIGRATION_TEST_DATABASE_URL: postgres://postgres@localhost:5432/postgres
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -29,3 +46,13 @@ jobs:
 
       - name: Unit tests
         run: bun run test
+
+      # Repo-rule baselines may only shrink (scripts/check-ratchets.ts).
+      - name: Ratchet baselines did not grow
+        if: github.event_name == 'pull_request'
+        # Pass the ref through env so a branch name cannot inject shell.
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_REF"
+          bun run scripts/check-ratchets.ts "origin/$BASE_REF"

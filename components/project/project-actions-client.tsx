@@ -70,9 +70,9 @@ export function ProjectActionsClient({
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
           <AlertDialogAction
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             disabled={isDeleting}
             onClick={handleDelete}
+            variant="destructive"
           >
             {isDeleting ? (
               <>

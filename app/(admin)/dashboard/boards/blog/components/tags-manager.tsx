@@ -159,9 +159,9 @@ export function TagsManager({ tags: initialTags }: TagsManagerProps) {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isLoading}>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive hover:bg-destructive/90"
               disabled={isLoading}
               onClick={() => tagToDelete && handleDeleteTag(tagToDelete.id)}
+              variant="destructive"
             >
               Delete
             </AlertDialogAction>

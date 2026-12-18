@@ -244,8 +244,8 @@ export function PendingEventsTable({ events }: PendingEventsTableProps) {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive hover:bg-destructive/90"
               onClick={() => eventToReject && handleReject(eventToReject.id)}
+              variant="destructive"
             >
               Reject
             </AlertDialogAction>

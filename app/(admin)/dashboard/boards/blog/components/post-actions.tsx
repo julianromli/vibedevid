@@ -144,9 +144,9 @@ export function PostActions({ post, onEdit }: PostActionsProps) {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isLoading}>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive hover:bg-destructive/90"
               disabled={isLoading}
               onClick={handleDelete}
+              variant="destructive"
             >
               Delete
             </AlertDialogAction>
