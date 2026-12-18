@@ -12,6 +12,11 @@ import { listFiles, readRepoFile, TS_FILE } from "./source-files";
 /** Solid action fills; `bg-destructive/10` style tints are fine. */
 const SOLID_ACTION_FILL =
   /\bbg-(?:destructive|danger-subtle|brand)\b(?![/-])/gu;
+/** The cva definitions that own the solid action fills. */
+const VARIANT_DEFINITIONS = new Set([
+  "components/ui/button.tsx",
+  "components/ui/badge.tsx",
+]);
 const VARIANT_KEY = /^\s{8}"?(?<key>[\w-]+)"?:/gmu;
 const MODAL_BACKDROP = /\bbg-black\/50\b/u;
 const FIELD_CLASSES = /fieldClassName\s*=\s*"(?<classes>[^"]+)"/u;
@@ -63,10 +68,10 @@ describe("design token rules", () => {
 
   it("never restyles a button into a destructive or brand fill", () => {
     // Pick the variant instead: <Button variant="destructive">,
-    // <AlertDialogAction variant="destructive">. Solid fills outside
-    // components/ui are how confirm buttons drifted from the variant set.
+    // <AlertDialogAction variant="destructive">. Only the files that define
+    // the variants may spell the fill out.
     const hits = uiFiles
-      .filter((f) => !f.startsWith("components/ui/"))
+      .filter((f) => !VARIANT_DEFINITIONS.has(f))
       .flatMap((f) =>
         [...readRepoFile(f).matchAll(SOLID_ACTION_FILL)].map(
           (m) => `${f}: ${m[0]}`

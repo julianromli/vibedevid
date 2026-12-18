@@ -9,7 +9,7 @@ import { repoRoot } from "./source-files";
  * run, with no record of what already ran. So every file must be idempotent.
  *
  * The apply-twice test needs a throwaway Postgres 17 database:
- *   MIGRATION_TEST_DATABASE_URL=postgres://postgres@localhost:5433/postgres
+ *   MIGRATION_TEST_DATABASE_URL=postgres://postgres@localhost:5432/postgres
  * CI provides one (see .github/workflows/lint.yml). It is skipped otherwise.
  */
 

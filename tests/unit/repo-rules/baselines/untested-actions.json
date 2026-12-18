@@ -1,5 +1,8 @@
 {
   "lib/actions/admin/admins.ts#getPrivilegedUsers": 1,
+  "lib/actions/admin/admins.ts#grantAdminAccess": 1,
+  "lib/actions/admin/admins.ts#grantModeratorAccess": 1,
+  "lib/actions/admin/admins.ts#revokePrivilegedAccess": 1,
   "lib/actions/admin/admins.ts#searchUsersForAdminGrant": 1,
   "lib/actions/admin/admins.ts#setPrivilegedUserRole": 1,
   "lib/actions/admin/comments.ts#adminDeleteComment": 1,
@@ -53,6 +56,8 @@
   "lib/actions/projects.ts#submitProject": 1,
   "lib/actions/testimonials.ts#hashClientIp": 1,
   "lib/actions/testimonials.ts#listAdminTestimonials": 1,
+  "lib/actions/testimonials.ts#submitTestimonialFromFormData": 1,
+  "lib/actions/testimonials.ts#unpublishTestimonial": 1,
   "lib/actions/user.ts#getCurrentUser": 1,
   "lib/actions/user.ts#updateUserProfile": 1
 }

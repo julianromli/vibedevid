@@ -1,16 +1,24 @@
-import ts from "typescript";
 import { describe, expect, it } from "vite-plus/test";
+import type { ActionFn } from "./action-graph";
+import { actionFunctions, firstOffset } from "./action-graph";
 import { findMatches, listFiles, readRepoFile, TS_FILE } from "./source-files";
 
 /**
  * Authorization is enforced in TypeScript, not by the database (there is no
- * RLS). These checks replace the prose rules that used to live in
- * docs/security/authorization.md.
+ * RLS). These checks are static: they prove a guard runs before the first
+ * write, not that the guard picks the right role or owner. Ownership stays a
+ * per-action concern covered by each action's own spec.
  */
 
-const GUARD_CALL =
-  /\b(?:requireUser|requireCurrentUser|requireAdmin|requireAdminOrModeratorUser|getServerSession)\s*\(/u;
+/** A call that rejects anonymous callers, or an explicit session check. */
+const GUARD =
+  /\b(?:requireUser|requireCurrentUser|requireAdmin|requireAdminOrModerator|requireAdminOrModeratorUser)\s*\(|if\s*\(\s*!\s*session(?:\?\.user|\.user)?\s*\)/u;
+const ADMIN_GUARD =
+  /\b(?:requireAdmin|requireAdminOrModerator|requireAdminOrModeratorUser)\s*\(/u;
 const DB_WRITE = /\.(?:insert|update|delete)\s*\(|\binsertWithUniqueSlug\s*\(/u;
+/** `const x = ... mutationBlockReason(...); if (x) { return | throw`. */
+const SUSPENSION_ENFORCED =
+  /\b(?<v>\w+)\s*=[^;]*?\bmutationBlockReason\s*\([^;]*;\s*if\s*\(\s*\k<v>\s*\)\s*\{?\s*(?:return|throw)\b/u;
 
 /**
  * Exported actions that write without a signed-in user, on purpose. Each one
@@ -21,93 +29,44 @@ const PUBLIC_WRITE_ACTIONS: Record<string, string> = {
     "anonymous testimonials; rate-limited by hashed client IP",
   "lib/actions/testimonials.ts#submitTestimonialFromFormData":
     "form wrapper around submitTestimonial",
+  "lib/actions/comments.ts#createComment":
+    "guests may comment on projects; name policy + IP rate limit, members get the suspension check",
+  "lib/actions/blog.ts#incrementBlogPostViews":
+    "view counter; one row per session per day",
 };
-
-const ADMIN_GUARD =
-  /\b(?:requireAdmin|requireAdminOrModerator|requireAdminOrModeratorUser)\s*\(/u;
-const SUSPENSION_CHECK = /\bmutationBlockReason\s*\(/u;
 
 /**
  * Member writes that skip the suspended-account check, on purpose. Every other
- * member write must call mutationBlockReason (lib/server/account-status.ts).
+ * member write must call mutationBlockReason (lib/server/account-status.ts)
+ * and return or throw on its result before writing.
  */
 const SUSPENSION_EXEMPT: Record<string, string> = {
-  "lib/actions/blog.ts#incrementBlogPostViews": "view counter, not content",
   "lib/actions/onboarding.ts#claimUsername":
     "first-run username claim; suspended accounts have no public profile",
   "lib/actions/blog.ts#deleteBlogPost":
     "predates the rule; removing content is allowed while suspended (deleteProject is not, review)",
 };
 
-interface FnInfo {
-  body: string;
-  exported: boolean;
-}
+const actionFiles = listFiles(["lib/actions"], TS_FILE).filter(
+  (f) => !(f.endsWith(".functions.ts") || f.endsWith("schemas.ts"))
+);
 
-function topLevelFunctions(file: string): Map<string, FnInfo> {
-  const sf = ts.createSourceFile(
-    file,
-    readRepoFile(file),
-    ts.ScriptTarget.Latest,
-    true
-  );
-  const fns = new Map<string, FnInfo>();
-  const isExported = (node: ts.Node) =>
-    ts.canHaveModifiers(node) &&
-    (ts.getModifiers(node) ?? []).some(
-      (m) => m.kind === ts.SyntaxKind.ExportKeyword
-    );
-  for (const node of sf.statements) {
-    if (ts.isFunctionDeclaration(node) && node.name && node.body) {
-      fns.set(node.name.text, {
-        body: node.body.getText(sf),
-        exported: isExported(node),
-      });
-    }
-    if (ts.isVariableStatement(node)) {
-      for (const decl of node.declarationList.declarations) {
-        const init = decl.initializer;
-        if (
-          ts.isIdentifier(decl.name) &&
-          init &&
-          (ts.isArrowFunction(init) || ts.isFunctionExpression(init))
-        ) {
-          fns.set(decl.name.text, {
-            body: init.getText(sf),
-            exported: isExported(node),
-          });
-        }
+/** Exported actions that write, with the offset of their first write. */
+function* writingActions(): Generator<{
+  id: string;
+  fns: Map<string, ActionFn>;
+  name: string;
+  write: number;
+}> {
+  for (const file of actionFiles) {
+    const fns = actionFunctions(file);
+    for (const [name, fn] of fns) {
+      const write = firstOffset(fns, name, DB_WRITE);
+      if (fn.exported && Number.isFinite(write)) {
+        yield { id: `${file}#${name}`, fns, name, write };
       }
     }
   }
-  return fns;
-}
-
-/** Does `name` (or a same-file function it calls) match `re`? */
-function reaches(
-  fns: Map<string, FnInfo>,
-  name: string,
-  re: RegExp,
-  seen = new Set<string>()
-): boolean {
-  const fn = fns.get(name);
-  if (!fn || seen.has(name)) {
-    return false;
-  }
-  seen.add(name);
-  if (re.test(fn.body)) {
-    return true;
-  }
-  for (const other of fns.keys()) {
-    if (
-      other !== name &&
-      new RegExp(`\\b${other}\\s*\\(`, "u").test(fn.body) &&
-      reaches(fns, other, re, seen)
-    ) {
-      return true;
-    }
-  }
-  return false;
 }
 
 const USE_CLIENT = /^["']use client["']/mu;
@@ -116,54 +75,42 @@ const DB_IMPORT =
 const SUPABASE_BYPASS =
   /SUPABASE_SERVICE_ROLE_KEY|@supabase\/(?:supabase-js|ssr)/gu;
 
-const actionFiles = listFiles(["lib/actions"], /\.ts$/u).filter(
-  (f) => !(f.endsWith(".functions.ts") || f.endsWith("schemas.ts"))
-);
-
 describe("authorization rules", () => {
-  it("every exported action that writes to the database calls an auth guard", () => {
+  it("every exported action guards the caller before its first write", () => {
     const unguarded: string[] = [];
-    for (const file of actionFiles) {
-      const fns = topLevelFunctions(file);
-      for (const [name, fn] of fns) {
-        const id = `${file}#${name}`;
-        if (
-          fn.exported &&
-          !(id in PUBLIC_WRITE_ACTIONS) &&
-          reaches(fns, name, DB_WRITE) &&
-          !reaches(fns, name, GUARD_CALL)
-        ) {
-          unguarded.push(id);
-        }
+    for (const { id, fns, name, write } of writingActions()) {
+      if (
+        !(id in PUBLIC_WRITE_ACTIONS) &&
+        firstOffset(fns, name, GUARD) > write
+      ) {
+        unguarded.push(id);
       }
     }
     // Fix: call requireUser() / requireAdminOrModeratorUser() / requireAdmin()
-    // (lib/server/auth.ts) before the write. Only a deliberately anonymous
-    // write belongs in PUBLIC_WRITE_ACTIONS, with its abuse guard named.
+    // (lib/server/auth.ts), or `if (!session?.user) return ...`, before the
+    // write. Only a deliberately anonymous write belongs in
+    // PUBLIC_WRITE_ACTIONS, with its abuse guard named.
     expect(unguarded).toEqual([]);
   });
 
-  it("every member write blocks suspended accounts", () => {
+  it("every member write rejects suspended accounts before writing", () => {
     // Recurring miss in the 2026-12 agent eval: new member actions forgot it.
     const missing: string[] = [];
-    for (const file of actionFiles) {
-      const fns = topLevelFunctions(file);
-      for (const [name, fn] of fns) {
-        const id = `${file}#${name}`;
-        if (
-          fn.exported &&
-          !(id in PUBLIC_WRITE_ACTIONS) &&
-          !(id in SUSPENSION_EXEMPT) &&
-          reaches(fns, name, DB_WRITE) &&
-          !reaches(fns, name, ADMIN_GUARD) &&
-          !reaches(fns, name, SUSPENSION_CHECK)
-        ) {
-          missing.push(id);
-        }
+    for (const { id, fns, name, write } of writingActions()) {
+      if (
+        id in PUBLIC_WRITE_ACTIONS ||
+        id in SUSPENSION_EXEMPT ||
+        firstOffset(fns, name, ADMIN_GUARD) <= write
+      ) {
+        continue;
+      }
+      if (firstOffset(fns, name, SUSPENSION_ENFORCED) > write) {
+        missing.push(id);
       }
     }
-    // Fix: after resolving the user, return early when
-    // `await mutationBlockReason(user.id)` gives a message.
+    // Fix: after resolving the user, and before the write:
+    //   const blocked = await mutationBlockReason(user.id);
+    //   if (blocked) return { success: false, error: blocked };
     expect(missing).toEqual([]);
   });
 
@@ -173,7 +120,7 @@ describe("authorization rules", () => {
       ...Object.keys(SUSPENSION_EXEMPT),
     ]) {
       const [file, name] = id.split("#") as [string, string];
-      expect(topLevelFunctions(file).has(name), id).toBe(true);
+      expect(actionFunctions(file).has(name), id).toBe(true);
     }
   });
 
@@ -182,14 +129,12 @@ describe("authorization rules", () => {
     const clientFiles = listFiles(
       ["app", "components", "hooks", "lib"],
       TS_FILE
-    ).filter((f) => {
-      const src = readRepoFile(f);
-      return (
+    ).filter(
+      (f) =>
         f.startsWith("components/") ||
         f.startsWith("hooks/") ||
-        USE_CLIENT.test(src)
-      );
-    });
+        USE_CLIENT.test(readRepoFile(f))
+    );
     expect(findMatches(clientFiles, DB_IMPORT)).toEqual([]);
   });
 

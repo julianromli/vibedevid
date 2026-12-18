@@ -858,8 +858,8 @@ export function VideoVibeCodingManager() {
                             <AlertDialogFooter>
                               <AlertDialogCancel>Cancel</AlertDialogCancel>
                               <AlertDialogAction
-                                className="bg-destructive text-destructive-foreground hover:bg-destructive-hover"
                                 onClick={() => handleDeleteVideo(video.id)}
+                                variant="destructive"
                               >
                                 Delete
                               </AlertDialogAction>

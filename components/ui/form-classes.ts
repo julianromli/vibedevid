@@ -1,5 +1,5 @@
 /**
- * One look for every text field (Input, InputWithIcon, Textarea); call sites pass layout and size only.
+ * One look for every text field (Input, InputWithIcon, Textarea).
  * Edge is `field` (3:1 on every surface); hover lifts it, focus switches it to primary with an offset ring,
  * aria-invalid keeps it destructive even while focused. Text is 16px below md so iOS does not zoom.
  */
