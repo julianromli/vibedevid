@@ -15,7 +15,8 @@ jobs:
       postgres:
         image: postgres:17
         env:
-          POSTGRES_PASSWORD: postgres
+          # Throwaway container reachable only from this job: no password.
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports:
           - 5432:5432
         options: >-
@@ -24,7 +25,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      MIGRATION_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      MIGRATION_TEST_DATABASE_URL: postgres://postgres@localhost:5432/postgres
     steps:
       - name: Checkout
         uses: actions/checkout@v4
