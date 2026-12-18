@@ -1,0 +1,23 @@
+{
+  "app/(admin)/dashboard/boards/admin-management/components/admin-management-board.tsx": 4,
+  "app/(admin)/dashboard/boards/analytics/index.tsx": 3,
+  "app/(admin)/dashboard/boards/blog/components/posts-table.tsx": 4,
+  "app/(admin)/dashboard/boards/comments/components/reports-table.tsx": 4,
+  "app/(admin)/dashboard/boards/projects/components/projects-table.tsx": 3,
+  "app/(admin)/dashboard/boards/testimonials/components/testimonials-table.tsx": 4,
+  "app/(admin)/dashboard/boards/users/components/user-actions.tsx": 1,
+  "app/(admin)/dashboard/boards/users/components/user-stats.tsx": 1,
+  "app/(admin)/dashboard/boards/users/components/users-table.tsx": 6,
+  "app/event/[slug]/event-detail-data.tsx": 1,
+  "app/privacy-policy/privacy-policy-client.tsx": 2,
+  "app/terms-of-service/terms-of-service-client.tsx": 2,
+  "components/blog/novel-ai-selector.tsx": 1,
+  "components/blog/novel-link-selector.tsx": 1,
+  "components/event/cover-image-uploader.tsx": 2,
+  "components/event/event-card.tsx": 2,
+  "components/project/project-edit-client.tsx": 1,
+  "components/ui/prominent-like-button.tsx": 2,
+  "components/ui/user-avatar.tsx": 1,
+  "components/ui/video-vibe-coding-manager.tsx": 2,
+  "components/ui/youtube-video-showcase.tsx": 6
+}

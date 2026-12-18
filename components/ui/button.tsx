@@ -5,7 +5,8 @@ import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-// Interfere button system (DESIGN.md → Button). Colors 150ms, press scale 200ms.
+// Interfere button system. Colors 150ms, press scale 200ms. The variant set is
+// closed (tests/unit/repo-rules/design-tokens.spec.ts).
 // On touch screens the ::before box grows the hit area 6px per side: h-8 → 44px, h-9 → 48px.
 // A button that sits inside a field opts out with before:hidden.
 const buttonVariants = cva(

@@ -45,3 +45,10 @@ jobs:
 
       - name: Unit tests
         run: bun run test
+
+      # Repo-rule baselines may only shrink (scripts/check-ratchets.ts).
+      - name: Ratchet baselines did not grow
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+          bun run scripts/check-ratchets.ts "origin/${{ github.base_ref }}"

@@ -23,6 +23,22 @@ const PUBLIC_WRITE_ACTIONS: Record<string, string> = {
     "form wrapper around submitTestimonial",
 };
 
+const ADMIN_GUARD =
+  /\b(?:requireAdmin|requireAdminOrModerator|requireAdminOrModeratorUser)\s*\(/u;
+const SUSPENSION_CHECK = /\bmutationBlockReason\s*\(/u;
+
+/**
+ * Member writes that skip the suspended-account check, on purpose. Every other
+ * member write must call mutationBlockReason (lib/server/account-status.ts).
+ */
+const SUSPENSION_EXEMPT: Record<string, string> = {
+  "lib/actions/blog.ts#incrementBlogPostViews": "view counter, not content",
+  "lib/actions/onboarding.ts#claimUsername":
+    "first-run username claim; suspended accounts have no public profile",
+  "lib/actions/blog.ts#deleteBlogPost":
+    "predates the rule; removing content is allowed while suspended (deleteProject is not, review)",
+};
+
 interface FnInfo {
   body: string;
   exported: boolean;
@@ -127,8 +143,35 @@ describe("authorization rules", () => {
     expect(unguarded).toEqual([]);
   });
 
-  it("keeps the public-write allowlist free of stale entries", () => {
-    for (const id of Object.keys(PUBLIC_WRITE_ACTIONS)) {
+  it("every member write blocks suspended accounts", () => {
+    // Recurring miss in the 2026-12 agent eval: new member actions forgot it.
+    const missing: string[] = [];
+    for (const file of actionFiles) {
+      const fns = topLevelFunctions(file);
+      for (const [name, fn] of fns) {
+        const id = `${file}#${name}`;
+        if (
+          fn.exported &&
+          !(id in PUBLIC_WRITE_ACTIONS) &&
+          !(id in SUSPENSION_EXEMPT) &&
+          reaches(fns, name, DB_WRITE) &&
+          !reaches(fns, name, ADMIN_GUARD) &&
+          !reaches(fns, name, SUSPENSION_CHECK)
+        ) {
+          missing.push(id);
+        }
+      }
+    }
+    // Fix: after resolving the user, return early when
+    // `await mutationBlockReason(user.id)` gives a message.
+    expect(missing).toEqual([]);
+  });
+
+  it("keeps the allowlists free of stale entries", () => {
+    for (const id of [
+      ...Object.keys(PUBLIC_WRITE_ACTIONS),
+      ...Object.keys(SUSPENSION_EXEMPT),
+    ]) {
       const [file, name] = id.split("#") as [string, string];
       expect(topLevelFunctions(file).has(name), id).toBe(true);
     }

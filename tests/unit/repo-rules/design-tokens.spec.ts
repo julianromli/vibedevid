@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vite-plus/test";
+import { baselineFor } from "./ratchet";
 import { listFiles, readRepoFile, TS_FILE } from "./source-files";
 
 /**
- * Mechanical parts of DESIGN.md. Rules that need judgment (which variant,
- * which status hue) stay in DESIGN.md; everything a regex can see lives here.
+ * Design-system rules a regex can see. Which variant or status hue to pick is
+ * documented where it is used (components/ui/button.tsx).
  *
- * Baselines are ratchets: they list the violations that existed when the rule
- * was added. A new file may not add any; fixing one means lowering its count.
+ * Known violations live in ./baselines/*.json (see ./ratchet.ts).
  */
 
+/** Solid action fills; `bg-destructive/10` style tints are fine. */
+const SOLID_ACTION_FILL =
+  /\bbg-(?:destructive|danger-subtle|brand)\b(?![/-])/gu;
 const VARIANT_KEY = /^\s{8}"?(?<key>[\w-]+)"?:/gmu;
 const MODAL_BACKDROP = /\bbg-black\/50\b/u;
 const FIELD_CLASSES = /fieldClassName\s*=\s*"(?<classes>[^"]+)"/u;
@@ -28,79 +31,56 @@ function countPerFile(re: RegExp): Record<string, number> {
 
 /**
  * Raw Tailwind palette classes. Allowed only for content-bound color and the
- * status markers listed in DESIGN.md (Colors). Interface chrome uses tokens.
+ * status markers (green success, amber pending, blue moderator, red admin).
+ * Interface chrome uses tokens.
  */
 const RAW_PALETTE =
   /\b(?:bg|text|border|ring|from|to|via|fill|stroke|outline|divide|placeholder|shadow|decoration|caret|accent)-(?:zinc|gray|slate|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/gu;
-const RAW_PALETTE_BASELINE: Record<string, number> = {
-  "app/(admin)/dashboard/boards/admin-management/components/admin-management-board.tsx": 4,
-  "app/(admin)/dashboard/boards/analytics/index.tsx": 3,
-  "app/(admin)/dashboard/boards/blog/components/posts-table.tsx": 4,
-  "app/(admin)/dashboard/boards/comments/components/reports-table.tsx": 4,
-  "app/(admin)/dashboard/boards/projects/components/projects-table.tsx": 3,
-  "app/(admin)/dashboard/boards/testimonials/components/testimonials-table.tsx": 4,
-  "app/(admin)/dashboard/boards/users/components/user-actions.tsx": 1,
-  "app/(admin)/dashboard/boards/users/components/user-stats.tsx": 1,
-  "app/(admin)/dashboard/boards/users/components/users-table.tsx": 6,
-  "app/event/[slug]/event-detail-data.tsx": 1,
-  "app/privacy-policy/privacy-policy-client.tsx": 2,
-  "app/terms-of-service/terms-of-service-client.tsx": 2,
-  "components/blog/novel-ai-selector.tsx": 1,
-  "components/blog/novel-link-selector.tsx": 1,
-  "components/event/cover-image-uploader.tsx": 2,
-  "components/event/event-card.tsx": 2,
-  "components/project/project-edit-client.tsx": 1,
-  "components/ui/prominent-like-button.tsx": 2,
-  "components/ui/user-avatar.tsx": 1,
-  "components/ui/video-vibe-coding-manager.tsx": 2,
-  "components/ui/youtube-video-showcase.tsx": 6,
-};
 
 /** A dimmed focus ring. Use the full `ring` with a `ring-offset-background` gap. */
 const DIMMED_RING = /\bring-ring\/\d+/gu;
-const DIMMED_RING_BASELINE: Record<string, number> = {
-  "components/ui/badge.tsx": 1,
-  "components/ui/multiselect.tsx": 1,
-  "components/ui/select.tsx": 1,
-  "components/ui/tabs.tsx": 1,
-};
 
 /** Text made quieter with opacity below /80. Use muted- or subtle-foreground. */
 const FADED_TEXT =
   /\btext-(?:foreground|muted-foreground|subtle-foreground|primary|card-foreground|popover-foreground)\/(?:[1-7]\d|\d)\b/gu;
-const FADED_TEXT_BASELINE: Record<string, number> = {
-  "app/dashboard/posts/post-dashboard-client.tsx": 1,
-  "components/blog/cover-image-uploader.tsx": 4,
-  "components/features-8.tsx": 5,
-  "components/profile/empty-state.tsx": 1,
-};
 
 /** Arbitrary pixel spacing. Use the Tailwind spacing scale. */
 const PX_SPACING =
   /(?<![\w-])-?(?:p|px|py|pt|pb|pl|pr|ps|pe|m|mx|my|mt|mb|ml|mr|ms|me|gap|gap-x|gap-y|space-x|space-y)-\[\d+(?:\.\d+)?px\]/gu;
-const PX_SPACING_BASELINE: Record<string, number> = {
-  "components/ui/animated-gradient-text.tsx": 1,
-  "components/ui/scroll-area.tsx": 2,
-  "components/ui/tabs.tsx": 1,
-};
 
-describe("design token rules (DESIGN.md)", () => {
+describe("design token rules", () => {
   it.each([
-    ["raw palette classes", RAW_PALETTE, RAW_PALETTE_BASELINE],
-    ["dimmed focus rings", DIMMED_RING, DIMMED_RING_BASELINE],
-    ["text opacity below /80", FADED_TEXT, FADED_TEXT_BASELINE],
-    ["arbitrary px spacing", PX_SPACING, PX_SPACING_BASELINE],
-  ] as const)("adds no new %s", (_label, re, baseline) => {
+    ["raw palette classes", RAW_PALETTE, "raw-palette"],
+    ["dimmed focus rings", DIMMED_RING, "dimmed-ring"],
+    ["text opacity below /80", FADED_TEXT, "faded-text"],
+    ["arbitrary px spacing", PX_SPACING, "px-spacing"],
+  ] as const)("adds no new %s", (_label, re, name) => {
     // Over the baseline: use a semantic token instead. Under it: you fixed
-    // one, so lower the count (or drop the file) in the baseline above.
-    expect(countPerFile(re)).toEqual(baseline);
+    // one, so regenerate the baseline (UPDATE_RATCHETS=1 bun run test).
+    const actual = countPerFile(re);
+    expect(actual).toEqual(baselineFor(name, actual));
+  });
+
+  it("never restyles a button into a destructive or brand fill", () => {
+    // Pick the variant instead: <Button variant="destructive">,
+    // <AlertDialogAction variant="destructive">. Solid fills outside
+    // components/ui are how confirm buttons drifted from the variant set.
+    const hits = uiFiles
+      .filter((f) => !f.startsWith("components/ui/"))
+      .flatMap((f) =>
+        [...readRepoFile(f).matchAll(SOLID_ACTION_FILL)].map(
+          (m) => `${f}: ${m[0]}`
+        )
+      );
+    expect(hits).toEqual([]);
   });
 
   it("keeps the button variants a closed set", () => {
     const src = readRepoFile("components/ui/button.tsx");
     const block = src.slice(src.indexOf("variant: {"), src.indexOf("size: {"));
     const keys = [...block.matchAll(VARIANT_KEY)].map((m) => m.groups?.key);
-    // Adding a variant is a design decision: update DESIGN.md's variant tree.
+    // Adding a variant is a design decision: update the variant guide in
+    // components/ui/button.tsx.
     expect(keys).toEqual([
       "default",
       "secondary",
