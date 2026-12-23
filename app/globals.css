@@ -332,6 +332,32 @@
     @apply bg-background text-foreground;
     letter-spacing: var(--tracking-normal);
   }
+
+  /* Touch: no gray tap flash (controls show their own :active state) and no
+     font inflation in landscape. Pull-to-refresh stays: these are documents. */
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* No double-tap-zoom wait, so taps fire click at once. */
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  label,
+  summary,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  /* A long press on a control must not select its label. Content text stays selectable. */
+  button,
+  [role="button"],
+  [role="tab"] {
+    @apply select-none;
+  }
 }
 
 /* Mobile-Optimized Sliding Animation for Client Logos */

@@ -26,7 +26,7 @@ _Indonesia's premier community for developers, vibe coders, and AI enthusiasts. 
 - 🌙 **Dark-first Theme** - Dark jadi tema default, light tetap bisa lewat toggle. Aturan desain ada di `tests/unit/repo-rules/design-tokens.spec.ts`.
 - 🖥️ **Hero Claude Code Terminal** - Mockup hero diganti sesi Claude Code CLI (`components/brainless/blocks/claude-session.tsx`) yang dirender sebagai komponen React, bukan screenshot.
 - 🌊 **Hero Water Background** - Background hero dark mode memakai efek WebGL "digital water" (`components/ui/digital-water.tsx`, renderer di `lib/digital-waves.ts`). Light mode tetap memakai grid biasa.
-- 📱 **Responsive Design** - Perfect di semua device
+- 📱 **Responsive Design** - Perfect di semua device. Baseline mobile ada di `app/globals.css` (tanpa tap highlight, `touch-action: manipulation`, label kontrol nggak ke-select saat long press) dan `app/routes/__root.tsx` (`interactive-widget=resizes-content`, `theme-color` ikut tema lewat `lib/theme-script.ts`). Field teks tetap 16px kecuali pointer-nya mouse (`pointer-fine:`), bukan berdasarkan lebar layar, supaya iOS/iPad nggak zoom. Wrapper halaman pakai `min-h-svh`, bukan `min-h-screen`.
 - 🏷️ **Project Categories** - Personal Web, SaaS, Landing Page, dan lainnya
 - ❤️ **Like System** - Like project yang lo suka
 - 🔍 **Discovery** - Filter dan cari project berdasarkan kategori

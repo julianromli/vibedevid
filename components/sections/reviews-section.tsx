@@ -59,7 +59,11 @@ export function ReviewsSection({
   );
 
   return (
-    <section className="bg-muted/20 py-20" data-animate id="reviews">
+    <section
+      className="bg-muted/20 scroll-mt-24 py-20"
+      data-animate
+      id="reviews"
+    >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <ScrollReveal className="mb-16 text-center">
           <h2 className="mb-4 text-4xl font-bold tracking-tight lg:text-5xl">

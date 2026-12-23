@@ -36,7 +36,7 @@ function ProjectSubmitRoute() {
   const { t } = useTranslation("projectSubmit");
 
   return (
-    <div className="bg-grid-pattern relative min-h-screen">
+    <div className="bg-grid-pattern relative min-h-svh">
       <div className="from-background/80 via-background/60 to-background/80 absolute inset-0 bg-gradient-to-b" />
 
       <div className="relative container mx-auto px-4 py-8">

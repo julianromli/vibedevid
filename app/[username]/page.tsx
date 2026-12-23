@@ -134,7 +134,7 @@ export default function ProfilePage({ data }: { data: ProfilePageData }) {
 
   if (!user) {
     return (
-      <div className="bg-grid-pattern relative min-h-screen">
+      <div className="bg-grid-pattern relative min-h-svh">
         <div className="from-background/80 via-background/60 to-background/80 absolute inset-0 bg-gradient-to-b" />
         <SiteNavbar showNavigation={true} />
         <div className="relative mx-auto max-w-6xl px-4 py-8 pt-24 sm:px-6 lg:px-8">
@@ -150,7 +150,7 @@ export default function ProfilePage({ data }: { data: ProfilePageData }) {
   }
 
   return (
-    <div className="bg-grid-pattern relative min-h-screen">
+    <div className="bg-grid-pattern relative min-h-svh">
       <div className="from-background/80 via-background/60 to-background/80 absolute inset-0 bg-gradient-to-b" />
 
       <SiteNavbar

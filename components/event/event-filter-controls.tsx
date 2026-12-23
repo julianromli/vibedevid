@@ -91,7 +91,7 @@ export function EventFilterControls({
       <div className="border-border flex rounded-md border">
         <button
           aria-label="Grid view"
-          className={`flex items-center justify-center rounded-l-md p-2 transition-colors ${
+          className={`flex items-center justify-center rounded-l-md p-2 transition-colors pointer-coarse:size-11 ${
             viewMode === "grid"
               ? "bg-muted text-foreground"
               : "text-muted-foreground hover:bg-muted/50"
@@ -103,7 +103,7 @@ export function EventFilterControls({
         </button>
         <button
           aria-label="List view"
-          className={`border-border flex items-center justify-center rounded-r-md border-l p-2 transition-colors ${
+          className={`border-border flex items-center justify-center rounded-r-md border-l p-2 transition-colors pointer-coarse:size-11 ${
             viewMode === "list"
               ? "bg-muted text-foreground"
               : "text-muted-foreground hover:bg-muted/50"

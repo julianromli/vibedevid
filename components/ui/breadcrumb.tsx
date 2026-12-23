@@ -56,7 +56,11 @@ function BreadcrumbLink({
 
   return (
     <Comp
-      className={cn("hover:text-foreground transition-colors", className)}
+      // 20px text link: on touch the ::before box grows the hit area to 44px tall.
+      className={cn(
+        "hover:text-foreground relative transition-colors pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-3",
+        className
+      )}
       ref={ref}
       {...props}
     />

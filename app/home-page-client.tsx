@@ -78,7 +78,7 @@ export default function HomePageClient({
   initialTestimonials,
 }: HomePageClientProps) {
   return (
-    <main className="bg-background min-h-screen" id="main-content">
+    <main className="bg-background min-h-svh" id="main-content">
       <HomeStructuredData />
 
       <Navbar

@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { ClientThemeProvider } from "@/components/client-theme-provider";
-import { themeScript } from "@/lib/theme-script";
+import { THEME_COLORS, themeScript } from "@/lib/theme-script";
 
 const PLAIN_SCRIPT_TAG_RE = /<script type="text\/plain"/u;
 
@@ -36,6 +36,21 @@ describe("themeScript", () => {
     expect(run("system", true)).toBe("font-sans antialiased dark|dark");
     expect(run("bogus")).toBe("font-sans antialiased dark|dark");
     expect(localStorage.getItem("theme")).toBe("dark");
+  });
+
+  it("points <meta name=theme-color> at the resolved theme's background", () => {
+    const meta = document.createElement("meta");
+    meta.name = "theme-color";
+    meta.content = THEME_COLORS.dark;
+    document.head.append(meta);
+    try {
+      run("light");
+      expect(meta.content).toBe(THEME_COLORS.light);
+      run("dark");
+      expect(meta.content).toBe(THEME_COLORS.dark);
+    } finally {
+      meta.remove();
+    }
   });
 
   it("is a plain string without bundler helpers", () => {

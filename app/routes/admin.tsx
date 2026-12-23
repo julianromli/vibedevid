@@ -13,7 +13,7 @@ export const Route = createFileRoute("/admin")({
 
 function AdminRoute() {
   return (
-    <div className="bg-grid-pattern relative min-h-screen">
+    <div className="bg-grid-pattern relative min-h-svh">
       <div className="from-background/80 via-background/60 to-background/80 absolute inset-0 bg-gradient-to-b" />
 
       <div className="relative mx-auto max-w-6xl px-3 pt-20 pb-8 sm:px-6 sm:pt-24 lg:px-8">

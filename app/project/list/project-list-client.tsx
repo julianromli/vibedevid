@@ -223,7 +223,7 @@ export function ProjectListClient({
             <div className="relative">
               <select
                 aria-label="Sort projects"
-                className="border-border bg-background w-full rounded-lg border px-3 py-2 text-sm"
+                className="border-border bg-background w-full rounded-lg border px-3 py-2 text-base pointer-fine:text-sm"
                 onChange={(e) => setSelectedTrending(e.target.value as SortBy)}
                 value={selectedTrending}
               >
@@ -258,7 +258,7 @@ export function ProjectListClient({
           <div className="relative justify-self-end">
             <select
               aria-label="Sort projects"
-              className="border-border bg-background rounded-lg border px-3 py-2 text-sm"
+              className="border-border bg-background rounded-lg border px-3 py-2 text-base pointer-fine:text-sm"
               onChange={(e) => setSelectedTrending(e.target.value as SortBy)}
               value={selectedTrending}
             >

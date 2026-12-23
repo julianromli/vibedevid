@@ -180,7 +180,7 @@ export default function ProjectDetailsPage({
     Pick<ProjectData, "description" | "imageUrls" | "tags">
   > = project;
   return (
-    <div className="bg-grid-pattern relative min-h-screen">
+    <div className="bg-grid-pattern relative min-h-svh">
       {/* Background Gradient Overlay */}
       <div className="from-background/80 via-background/60 to-background/80 absolute inset-0 bg-gradient-to-b" />
 
@@ -200,9 +200,11 @@ export default function ProjectDetailsPage({
             { name: project.title, href: `/project/${project.slug}` },
           ]}
         />
+        {/* min-w-0 on both columns: a grid item defaults to min-width:auto, so
+            one long unbreakable string (the live URL) widened the page on phones. */}
         <div className="grid gap-8 lg:grid-cols-3">
           {/* Main Content */}
-          <div className="space-y-8 lg:col-span-2">
+          <div className="min-w-0 space-y-8 lg:col-span-2">
             {/* Project Image Carousel */}
             <ScrollReveal duration={0.36}>
               <ProjectImageCarousel
@@ -286,7 +288,7 @@ export default function ProjectDetailsPage({
               <Card>
                 <CardContent>
                   <div className="prose prose-neutral dark:prose-invert max-w-none">
-                    <div className="text-muted-foreground max-w-prose text-base leading-relaxed text-pretty *:first:mt-0 *:last:mb-0">
+                    <div className="text-muted-foreground max-w-prose text-base leading-relaxed text-pretty wrap-break-word *:first:mt-0 *:last:mb-0">
                       {renderDescription(loaded.description ?? "")}
                     </div>
                   </div>
@@ -384,7 +386,7 @@ export default function ProjectDetailsPage({
           </div>
 
           {/* Sidebar */}
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-6">
             {/* Author Card - Static */}
             <ScrollReveal delay={0.1} duration={0.32}>
               <Card>

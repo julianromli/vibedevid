@@ -110,12 +110,17 @@ describe("design token rules", () => {
     }
   });
 
-  it("keeps text fields at text-base below md so iOS does not zoom", () => {
+  it("keeps text fields at text-base on touch so iOS does not zoom", () => {
+    // Under 16px, iOS zooms into a focused field and never zooms back. Shrink
+    // only for a mouse (pointer-fine:), never by width (md:): an iPad is wide
+    // and still zooms.
     const src = readRepoFile("components/ui/form-classes.ts");
     const field = src.match(FIELD_CLASSES)?.groups?.classes ?? "";
-    expect(field.split(" ")).toEqual(
-      expect.arrayContaining(["text-base", "md:text-sm"])
+    const classes = field.split(" ");
+    expect(classes).toEqual(
+      expect.arrayContaining(["text-base", "pointer-fine:text-sm"])
     );
+    expect(classes).not.toContain("md:text-sm");
   });
 
   it("loads only the Geist families", () => {

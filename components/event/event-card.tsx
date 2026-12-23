@@ -62,7 +62,7 @@ export function EventCard({ event, variant = "grid" }: EventCardProps) {
       <Card
         className={cn(
           "group border-border/50 bg-card/50 relative overflow-hidden backdrop-blur-sm",
-          "hover:border-border hover:bg-card transition-all duration-300 hover:shadow-lg",
+          "hover:border-border hover:bg-card active:bg-card transition-all duration-300 hover:shadow-lg",
           "dark:hover:shadow-primary/5"
         )}
         data-testid="event-card"
@@ -101,7 +101,15 @@ export function EventCard({ event, variant = "grid" }: EventCardProps) {
                 className="text-foreground line-clamp-1 text-base leading-snug font-semibold tracking-tight sm:text-lg"
                 data-testid="event-title"
               >
-                {event.name}
+                {/* Stretched link: the whole card opens the event. Below sm the
+                    "Detail Event" button is hidden, so this is the only way in. */}
+                <Link
+                  className="outline-none before:absolute before:inset-0 focus-visible:underline"
+                  params={{ slug: event.slug }}
+                  to="/event/$slug"
+                >
+                  {event.name}
+                </Link>
               </h3>
               <Badge
                 className={cn(
@@ -158,8 +166,8 @@ export function EventCard({ event, variant = "grid" }: EventCardProps) {
               {/* CTA */}
               <Link
                 className={cn(
-                  "hidden items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium sm:flex",
-                  "bg-primary/10 text-primary hover:bg-primary/20 transition-colors",
+                  "relative z-10 hidden items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium sm:flex",
+                  "bg-primary/10 text-primary hover:bg-primary/20 active:bg-primary/25 transition-colors",
                   "dark:bg-primary/20 dark:hover:bg-primary/30"
                 )}
                 params={{ slug: event.slug }}
@@ -282,7 +290,7 @@ export function EventCard({ event, variant = "grid" }: EventCardProps) {
           className={cn(
             "mt-2 flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium",
             "bg-primary text-primary-foreground transition-all",
-            "hover:bg-primary/90 hover:shadow-md",
+            "hover:bg-primary/90 active:bg-primary/80 hover:shadow-md",
             "dark:hover:shadow-primary/20"
           )}
           params={{ slug: event.slug }}

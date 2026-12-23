@@ -17,13 +17,13 @@ export function Footer() {
           </div>
           <div className="flex space-x-6 text-sm">
             <Link
-              className="text-muted-foreground hover:text-foreground"
+              className="text-muted-foreground hover:text-foreground relative pointer-coarse:before:absolute pointer-coarse:before:-inset-x-2 pointer-coarse:before:-inset-y-3"
               to="/privacy-policy"
             >
               {t("privacy")}
             </Link>
             <Link
-              className="text-muted-foreground hover:text-foreground"
+              className="text-muted-foreground hover:text-foreground relative pointer-coarse:before:absolute pointer-coarse:before:-inset-x-2 pointer-coarse:before:-inset-y-3"
               to="/terms-of-service"
             >
               {t("terms")}

@@ -289,7 +289,7 @@ export default function BlogEditorClient({
   };
 
   return (
-    <div className="bg-background min-h-screen">
+    <div className="bg-background min-h-svh">
       <Navbar isLoggedIn={true} user={user} />
 
       <main className="py-12">

@@ -128,7 +128,7 @@ export default function BlogPostData({
   );
 
   return (
-    <article className="bg-background min-h-screen">
+    <article className="bg-background min-h-svh">
       <BlogViewTracker postId={post.id} />
       <Navbar
         isLoggedIn={isLoggedIn}

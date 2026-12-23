@@ -92,9 +92,9 @@ export default function EventListClient({
   });
 
   return (
-    <div className="bg-background min-h-screen">
+    <div className="bg-background min-h-svh">
       {/* Background pattern sama seperti project list */}
-      <div className="bg-grid-pattern relative min-h-screen">
+      <div className="bg-grid-pattern relative min-h-svh">
         {/* Background Gradient Overlay */}
         <div className="from-background/80 via-background/60 to-background/80 absolute inset-0 bg-gradient-to-b" />
 

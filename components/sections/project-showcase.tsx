@@ -152,7 +152,7 @@ function ProjectCard({
     >
       <div className="group my-4 cursor-pointer py-0">
         <Link
-          className="block"
+          className="block transition-[scale] duration-150 ease-out active:scale-[0.99] active:delay-100 motion-reduce:active:scale-100"
           params={{ slug: project.slug }}
           to="/project/$slug"
         >
@@ -251,7 +251,7 @@ export function ProjectShowcase() {
   );
 
   return (
-    <section className="bg-muted/20 py-14 sm:py-16" id="projects">
+    <section className="bg-muted/20 scroll-mt-24 py-14 sm:py-16" id="projects">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <ScrollReveal className="mb-10 text-center sm:mb-12">
           <h2 className="text-foreground mb-4 text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">

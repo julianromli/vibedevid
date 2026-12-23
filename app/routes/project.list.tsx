@@ -125,8 +125,8 @@ function ProjectListRoute() {
   const { t } = useTranslation("common");
 
   return (
-    <div className="bg-background min-h-screen">
-      <div className="bg-grid-pattern relative min-h-screen">
+    <div className="bg-background min-h-svh">
+      <div className="bg-grid-pattern relative min-h-svh">
         <div className="from-background/80 via-background/60 to-background/80 absolute inset-0 bg-gradient-to-b" />
 
         <Navbar

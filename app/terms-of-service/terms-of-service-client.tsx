@@ -146,7 +146,7 @@ export function TermsOfServiceClient() {
   const { t } = useTranslation("common");
 
   return (
-    <div className="bg-background min-h-screen">
+    <div className="bg-background min-h-svh">
       <Navbar
         isLoggedIn={isLoggedIn}
         showNavigation={true}

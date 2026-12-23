@@ -65,7 +65,9 @@ function MobileMenuPortal({
         <motion.div
           animate={{ opacity: 1 }}
           className={cn(
-            "bg-background/95 supports-[backdrop-filter]:bg-background/80 fixed inset-0 z-40 backdrop-blur-xl",
+            // Scrolls on its own (landscape phones are shorter than the menu);
+            // overscroll-contain keeps that scroll from chaining to the page.
+            "bg-background/95 supports-[backdrop-filter]:bg-background/80 fixed inset-0 z-40 overflow-y-auto overscroll-contain backdrop-blur-xl",
             className
           )}
           exit={{ opacity: 0 }}
@@ -74,7 +76,7 @@ function MobileMenuPortal({
         >
           <motion.div
             animate={{ y: 0, opacity: 1 }}
-            className="h-full"
+            className="min-h-full"
             exit={{ y: -16, opacity: 0 }}
             initial={{ y: -20, opacity: 0 }}
             transition={menuTransition}
@@ -481,7 +483,7 @@ export function Navbar({
       {/* Mobile Menu */}
       {showNavigation ? (
         <MobileMenuPortal open={open}>
-          <div className="flex h-full flex-col justify-between p-6 pt-24 pb-10">
+          <div className="flex min-h-dvh flex-col justify-between gap-6 p-6 pt-24 pb-10">
             <div className="flex flex-col gap-2">
               {navItems.map((item) => (
                 <MobileNavItem

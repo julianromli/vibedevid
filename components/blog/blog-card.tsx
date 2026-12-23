@@ -42,7 +42,11 @@ export function BlogCard({ post, isOwner = false }: BlogCardProps) {
         </Link>
       ) : null}
 
-      <Link params={{ slug: post.slug }} to="/blog/$slug">
+      <Link
+        className="block transition-[scale] duration-150 ease-out active:scale-[0.99] active:delay-100 motion-reduce:active:scale-100"
+        params={{ slug: post.slug }}
+        to="/blog/$slug"
+      >
         <div className="relative aspect-[16/9] overflow-hidden">
           {post.cover_image ? (
             <img

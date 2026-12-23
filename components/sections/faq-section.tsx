@@ -94,7 +94,7 @@ export function FAQSection() {
   };
 
   return (
-    <section className="py-20" id="faq">
+    <section className="scroll-mt-24 py-20" id="faq">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         <div className="mb-16 text-center">
           <h2 className="mb-4 text-4xl font-bold tracking-tight lg:text-5xl">

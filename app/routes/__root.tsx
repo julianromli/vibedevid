@@ -16,7 +16,7 @@ import { getCurrentUserFn } from "@/lib/actions/user.functions";
 import { DEFAULT_LOCALE, ssrLocaleScript } from "@/lib/locale";
 import { getLocaleFn } from "@/lib/locale.functions";
 import { getSiteUrl } from "@/lib/seo/site-url";
-import { themeScript } from "@/lib/theme-script";
+import { THEME_COLORS, themeScript } from "@/lib/theme-script";
 import appCss from "../globals.css?url";
 
 export const Route = createRootRoute({
@@ -43,7 +43,15 @@ export const Route = createRootRoute({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      // resizes-content: Android Chrome shrinks the layout (and dvh) when the
+      // keyboard opens, so bottom-pinned CTAs stay above it. iOS ignores it.
+      // No viewport-fit=cover: pages pad only px-4, so landscape content would
+      // slide under the notch.
+      {
+        name: "viewport",
+        content:
+          "width=device-width, initial-scale=1, interactive-widget=resizes-content",
+      },
       { title: "VibeDev ID" },
       { name: "description", content: "Komunitas vibe coding Indonesia." },
       { property: "og:site_name", content: "VibeDev ID" },
@@ -74,6 +82,13 @@ function RootLayout() {
       suppressHydrationWarning
     >
       <head>
+        {/* Browser chrome color. Rendered before themeScript, which switches it
+            to the light value before first paint; ThemeColorSync follows toggles. */}
+        <meta
+          content={THEME_COLORS.dark}
+          name="theme-color"
+          suppressHydrationWarning
+        />
         <script
           // biome-ignore lint/security/noDangerouslySetInnerHtml: theme class must be set before first paint.
           dangerouslySetInnerHTML={{ __html: themeScript }}
