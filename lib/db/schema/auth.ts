@@ -1,4 +1,3 @@
-import { relations } from "drizzle-orm";
 import {
   boolean,
   index,
@@ -96,22 +95,3 @@ export const authVerification = pgTable(
   },
   (table) => [index("verification_identifier_idx").on(table.identifier)]
 );
-
-export const authUserRelations = relations(authUser, ({ many }) => ({
-  sessions: many(authSession),
-  accounts: many(authAccount),
-}));
-
-export const authSessionRelations = relations(authSession, ({ one }) => ({
-  user: one(authUser, {
-    fields: [authSession.userId],
-    references: [authUser.id],
-  }),
-}));
-
-export const authAccountRelations = relations(authAccount, ({ one }) => ({
-  user: one(authUser, {
-    fields: [authAccount.userId],
-    references: [authUser.id],
-  }),
-}));

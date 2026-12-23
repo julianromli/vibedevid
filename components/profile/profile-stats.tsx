@@ -1,4 +1,5 @@
 import { Eye, FileText, Heart, LayoutGrid } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { StaggerContainer, StaggerItem } from "@/components/ui/motion-wrapper";
 
 interface ProfileStatsProps {
@@ -11,6 +12,8 @@ interface ProfileStatsProps {
 }
 
 export function ProfileStats({ stats }: ProfileStatsProps) {
+  const { i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage ?? i18n.language;
   const statItems = [
     {
       label: "Projects",
@@ -45,7 +48,7 @@ export function ProfileStats({ stats }: ProfileStatsProps) {
                   {item.label}
                 </p>
                 <h3 className="text-foreground mt-1 text-2xl font-bold">
-                  {item.value.toLocaleString()}
+                  {item.value.toLocaleString(locale)}
                 </h3>
               </div>
               <div className="flex h-10 w-10 items-center justify-center transition-transform duration-300 group-hover:scale-110">

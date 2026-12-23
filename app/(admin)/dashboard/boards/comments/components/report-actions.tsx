@@ -1,10 +1,5 @@
-import {
-  IconDotsVertical,
-  IconEye,
-  IconTrash,
-  IconX,
-} from "@tabler/icons-react";
 import { useRouter } from "@tanstack/react-router";
+import { EllipsisVertical, Eye, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -39,7 +34,7 @@ export function ReportActions({ report, onView }: ReportActionsProps) {
             ? "Comment deleted and report resolved"
             : "Report dismissed"
         );
-        router.invalidate();
+        await router.invalidate();
       } else {
         toast.error(result.error || "Failed to process report");
       }
@@ -53,13 +48,18 @@ export function ReportActions({ report, onView }: ReportActionsProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button disabled={isLoading} size="sm" variant="ghost">
-          <IconDotsVertical className="h-4 w-4" />
+        <Button
+          aria-label="Report actions"
+          disabled={isLoading}
+          size="sm"
+          variant="ghost"
+        >
+          <EllipsisVertical aria-hidden="true" className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={onView}>
-          <IconEye className="mr-2 h-4 w-4" />
+          <Eye className="mr-2 h-4 w-4" />
           View Details
         </DropdownMenuItem>
 
@@ -68,12 +68,12 @@ export function ReportActions({ report, onView }: ReportActionsProps) {
             <DropdownMenuSeparator />
 
             <DropdownMenuItem onClick={() => handleAction("delete")}>
-              <IconTrash className="text-destructive mr-2 h-4 w-4" />
+              <Trash2 className="text-destructive mr-2 h-4 w-4" />
               <span className="text-destructive">Delete Comment</span>
             </DropdownMenuItem>
 
             <DropdownMenuItem onClick={() => handleAction("dismiss")}>
-              <IconX className="mr-2 h-4 w-4" />
+              <X className="mr-2 h-4 w-4" />
               Dismiss Report
             </DropdownMenuItem>
           </>

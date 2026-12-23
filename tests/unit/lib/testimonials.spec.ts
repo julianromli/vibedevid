@@ -4,6 +4,11 @@ import {
   rejectTestimonial,
   submitTestimonial,
 } from "@/lib/actions/testimonials";
+import { consumeRateLimit } from "@/lib/server/rate-limit";
+import {
+  TESTIMONIAL_RATE_LIMIT,
+  TESTIMONIAL_RATE_WINDOW_MS,
+} from "@/lib/testimonial-form-utils";
 import {
   deleteUploadthingFiles,
   uploadAnonymousImage,
@@ -41,7 +46,7 @@ const validInput = {
 
 const h = vi.hoisted(() => {
   const state = {
-    rateCount: 0,
+    rateAllowed: true,
     insertOutcome: "ok" as "ok" | "throw",
     inserted: [] as Record<string, unknown>[],
     updated: [] as Record<string, unknown>[],
@@ -50,11 +55,6 @@ const h = vi.hoisted(() => {
   return {
     state,
     createMockDb: (s = state) => ({
-      select: () => ({
-        from: () => ({
-          where: () => Promise.resolve([{ value: s.rateCount }]),
-        }),
-      }),
       insert: () => ({
         values: (values: Record<string, unknown>) => {
           if (s.insertOutcome === "throw") {
@@ -83,11 +83,12 @@ vi.mock("@/lib/db", () => ({
 }));
 
 vi.mock("@/lib/server/auth", () => ({
-  requireUser: vi.fn(async () => ({ id: TESTIMONIAL_ID })),
+  requireStaffUser: vi.fn(async () => ({ id: TESTIMONIAL_ID })),
 }));
 
-vi.mock("@/lib/auth/permissions", () => ({
-  requireAdminOrModerator: vi.fn(async () => undefined),
+vi.mock("@/lib/server/rate-limit", () => ({
+  clientIpFromHeaders: () => "unknown",
+  consumeRateLimit: vi.fn(async () => h.state.rateAllowed),
 }));
 
 vi.mock("@/lib/uploadthing", () => ({
@@ -106,7 +107,7 @@ vi.mock("@/lib/server/testimonials-public", () => ({
 }));
 
 beforeEach(() => {
-  h.state.rateCount = 0;
+  h.state.rateAllowed = true;
   h.state.insertOutcome = "ok";
   h.state.inserted = [];
   h.state.updated = [];
@@ -173,7 +174,7 @@ describe("submitTestimonial", () => {
   });
 
   it("blocks a fourth submit in the rate window", async () => {
-    h.state.rateCount = 3;
+    h.state.rateAllowed = false;
     const result = await submitTestimonial(validInput);
 
     expect(result.success).toBe(false);
@@ -181,6 +182,11 @@ describe("submitTestimonial", () => {
       throw new Error("Expected submitTestimonial to fail");
     }
     expect(result.error).toContain("Terlalu banyak");
+    expect(consumeRateLimit).toHaveBeenCalledWith(
+      "testimonial:abc123",
+      TESTIMONIAL_RATE_LIMIT,
+      TESTIMONIAL_RATE_WINDOW_MS
+    );
     expect(h.state.inserted).toHaveLength(0);
   });
 });

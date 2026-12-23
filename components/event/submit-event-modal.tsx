@@ -28,7 +28,6 @@ import type { EventFormData } from "@/types/events";
 interface SubmitEventModalProps {
   onOpenChange: (open: boolean) => void;
   open: boolean;
-  userId: string;
 }
 
 function FieldError({ message }: { message?: string }) {
@@ -38,14 +37,12 @@ function FieldError({ message }: { message?: string }) {
 export function SubmitEventModal({
   open,
   onOpenChange,
-  userId,
 }: SubmitEventModalProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { formData, errors, setField, validateForm, resetForm } = useEventForm({
-    userId,
-  });
+  const { formData, errors, setField, validateForm, resetForm } =
+    useEventForm();
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -93,11 +90,8 @@ export function SubmitEventModal({
         <form className="space-y-6" onSubmit={onSubmit}>
           {/* Event Name */}
           <div className="space-y-2">
-            <Label className="form-label-enhanced" htmlFor="name">
-              Nama Event *
-            </Label>
+            <Label htmlFor="name">Nama Event *</Label>
             <Input
-              className="form-input-enhanced"
               disabled={isLoading}
               id="name"
               onChange={(e) => setField("name", e.target.value)}
@@ -110,11 +104,8 @@ export function SubmitEventModal({
           {/* Date and Time */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="form-label-enhanced" htmlFor="date">
-                Tanggal *
-              </Label>
+              <Label htmlFor="date">Tanggal *</Label>
               <Input
-                className="form-input-enhanced"
                 disabled={isLoading}
                 id="date"
                 onChange={(e) => setField("date", e.target.value)}
@@ -125,11 +116,8 @@ export function SubmitEventModal({
             </div>
 
             <div className="space-y-2">
-              <Label className="form-label-enhanced" htmlFor="time">
-                Waktu *
-              </Label>
+              <Label htmlFor="time">Waktu *</Label>
               <Input
-                className="form-input-enhanced"
                 disabled={isLoading}
                 id="time"
                 onChange={(e) => setField("time", e.target.value)}
@@ -142,9 +130,7 @@ export function SubmitEventModal({
 
           {/* Location Type */}
           <div className="space-y-2">
-            <Label className="form-label-enhanced" htmlFor="locationType">
-              Tipe Lokasi *
-            </Label>
+            <Label htmlFor="locationType">Tipe Lokasi *</Label>
             <Select
               disabled={isLoading}
               onValueChange={(value) => setField("locationType", value)}
@@ -164,11 +150,8 @@ export function SubmitEventModal({
 
           {/* Location Detail */}
           <div className="space-y-2">
-            <Label className="form-label-enhanced" htmlFor="locationDetail">
-              Detail Lokasi *
-            </Label>
+            <Label htmlFor="locationDetail">Detail Lokasi *</Label>
             <Input
-              className="form-input-enhanced"
               disabled={isLoading}
               id="locationDetail"
               onChange={(e) => setField("locationDetail", e.target.value)}
@@ -180,9 +163,7 @@ export function SubmitEventModal({
 
           {/* Category */}
           <div className="space-y-2">
-            <Label className="form-label-enhanced" htmlFor="category">
-              Kategori *
-            </Label>
+            <Label htmlFor="category">Kategori *</Label>
             <Select
               disabled={isLoading}
               onValueChange={(value) => setField("category", value)}
@@ -203,11 +184,8 @@ export function SubmitEventModal({
 
           {/* Organizer */}
           <div className="space-y-2">
-            <Label className="form-label-enhanced" htmlFor="organizer">
-              Penyelenggara *
-            </Label>
+            <Label htmlFor="organizer">Penyelenggara *</Label>
             <Input
-              className="form-input-enhanced"
               disabled={isLoading}
               id="organizer"
               onChange={(e) => setField("organizer", e.target.value)}
@@ -219,11 +197,8 @@ export function SubmitEventModal({
 
           {/* Description */}
           <div className="space-y-2">
-            <Label className="form-label-enhanced" htmlFor="description">
-              Deskripsi *
-            </Label>
+            <Label htmlFor="description">Deskripsi *</Label>
             <Textarea
-              className="form-input-enhanced"
               disabled={isLoading}
               id="description"
               onChange={(e) => setField("description", e.target.value)}
@@ -236,11 +211,8 @@ export function SubmitEventModal({
 
           {/* Registration URL */}
           <div className="space-y-2">
-            <Label className="form-label-enhanced" htmlFor="registrationUrl">
-              URL Registrasi *
-            </Label>
+            <Label htmlFor="registrationUrl">URL Registrasi *</Label>
             <Input
-              className="form-input-enhanced"
               disabled={isLoading}
               id="registrationUrl"
               onChange={(e) => setField("registrationUrl", e.target.value)}

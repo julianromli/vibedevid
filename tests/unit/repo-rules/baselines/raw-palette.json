@@ -17,7 +17,6 @@
   "components/event/event-card.tsx": 2,
   "components/project/project-edit-client.tsx": 1,
   "components/ui/prominent-like-button.tsx": 2,
-  "components/ui/user-avatar.tsx": 1,
   "components/ui/video-vibe-coding-manager.tsx": 2,
   "components/ui/youtube-video-showcase.tsx": 6
 }

@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { format } from "date-fns";
 import { Calendar, Clock } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { StaggerContainer, StaggerItem } from "@/components/ui/motion-wrapper";
 
@@ -24,6 +24,12 @@ interface BlogTabProps {
 }
 
 export function BlogTab({ posts }: BlogTabProps) {
+  const { i18n } = useTranslation();
+  const dateFormat = new Intl.DateTimeFormat(
+    i18n.resolvedLanguage ?? i18n.language,
+    { dateStyle: "medium" }
+  );
+
   return (
     <StaggerContainer className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {posts.map((post) => {
@@ -82,7 +88,7 @@ export function BlogTab({ posts }: BlogTabProps) {
                     {post.published_at ? (
                       <span className="flex items-center gap-1">
                         <Calendar className="h-3.5 w-3.5" />
-                        {format(new Date(post.published_at), "MMM d, yyyy")}
+                        {dateFormat.format(new Date(post.published_at))}
                       </span>
                     ) : null}
                   </div>

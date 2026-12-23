@@ -12,9 +12,9 @@ import { findMatches, listFiles, readRepoFile, TS_FILE } from "./source-files";
 
 /** A call that rejects anonymous callers, or an explicit session check. */
 const GUARD =
-  /\b(?:requireUser|requireCurrentUser|requireAdmin|requireAdminOrModerator|requireAdminOrModeratorUser)\s*\(|if\s*\(\s*!\s*session(?:\?\.user|\.user)?\s*\)/u;
+  /\b(?:requireUser|requireCurrentUser|requireAdmin|requireAdminOrModerator|requireAdminOrModeratorUser|requireAdminUser|requireStaffUser)\s*\(|if\s*\(\s*!\s*session(?:\?\.user|\.user)?\s*\)/u;
 const ADMIN_GUARD =
-  /\b(?:requireAdmin|requireAdminOrModerator|requireAdminOrModeratorUser)\s*\(/u;
+  /\b(?:requireAdmin|requireAdminOrModerator|requireAdminOrModeratorUser|requireAdminUser|requireStaffUser)\s*\(/u;
 const DB_WRITE = /\.(?:insert|update|delete)\s*\(|\binsertWithUniqueSlug\s*\(/u;
 /** `const x = ... mutationBlockReason(...); if (x) { return | throw`. */
 const SUSPENSION_ENFORCED =
@@ -41,7 +41,8 @@ const PUBLIC_WRITE_ACTIONS: Record<string, { reason: string; guard: RegExp }> =
     },
     "lib/actions/blog.ts#incrementBlogPostViews": {
       reason: "view counter; one row per session per day",
-      guard: /\.onConflictDoNothing\s*\(/u,
+      // recordView (lib/server/views.ts) inserts with onConflictDoNothing.
+      guard: /\brecordView\s*\(/u,
     },
   };
 
@@ -96,7 +97,7 @@ describe("authorization rules", () => {
         unguarded.push(id);
       }
     }
-    // Fix: call requireUser() / requireAdminOrModeratorUser() / requireAdmin()
+    // Fix: call requireUser() / requireStaffUser() / requireAdmin()
     // (lib/server/auth.ts), or `if (!session?.user) return ...`, before the
     // write. Only a deliberately anonymous write belongs in
     // PUBLIC_WRITE_ACTIONS, with its abuse guard named.

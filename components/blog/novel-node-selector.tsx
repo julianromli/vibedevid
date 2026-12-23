@@ -11,7 +11,7 @@ import {
   Text,
 } from "lucide-react";
 import { EditorBubbleItem, useEditor } from "novel";
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -20,6 +20,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { useEditorSelector } from "./use-editor-selector";
 
 interface NodeType {
   command: (editor: ReturnType<typeof useEditor>["editor"]) => void;
@@ -107,13 +108,16 @@ export function NovelNodeSelector({ className }: NovelNodeSelectorProps) {
   // Container ref to render dropdown within bubble menu
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Find the currently active node type
-  const activeNode = useMemo(() => {
-    if (!editor) {
-      return NODE_TYPES[0];
-    }
-    return NODE_TYPES.find((node) => node.isActive(editor)) ?? NODE_TYPES[0];
-  }, [editor]);
+  // Re-read on every transaction so the label follows conversions and
+  // selection changes.
+  const activeName = useEditorSelector(
+    editor,
+    (current) =>
+      (NODE_TYPES.find((node) => node.isActive(current)) ?? NODE_TYPES[0]).name,
+    NODE_TYPES[0].name
+  );
+  const activeNode =
+    NODE_TYPES.find((node) => node.name === activeName) ?? NODE_TYPES[0];
 
   if (!editor) {
     return null;
@@ -157,7 +161,7 @@ export function NovelNodeSelector({ className }: NovelNodeSelectorProps) {
             <DropdownMenuItem
               className={cn(
                 "flex cursor-pointer items-center gap-2",
-                node.isActive(editor) && "bg-accent"
+                node.name === activeName && "bg-accent"
               )}
               key={node.name}
               onSelect={() => {

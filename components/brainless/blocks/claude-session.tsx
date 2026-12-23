@@ -67,7 +67,7 @@ export function ClaudeSession() {
           question="Do you want to proceed?"
         />
 
-        {/* Decorative: its timer changes every second, so a live region would talk nonstop. */}
+        {/* Decorative: an animated still frame of the working line. */}
         <div aria-hidden="true">
           <ClaudeThinking />
         </div>

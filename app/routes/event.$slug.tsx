@@ -2,10 +2,8 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import EventDetailData from "@/app/event/[slug]/event-detail-data";
-import { getServerLocale } from "@/lib/locale";
-import { publicPageHead } from "@/lib/seo/page-meta";
+import { metaT, publicPageHead } from "@/lib/seo/page-meta";
 import { eventSchema } from "@/lib/seo/schema-templates";
-import { getCurrentUser } from "@/lib/server/auth";
 import {
   fetchEventBySlug,
   fetchRelatedEvents,
@@ -19,30 +17,19 @@ const loadEventData = createServerFn({ method: "GET" })
       throw notFound();
     }
 
-    const [relatedEvents, currentUser, locale] = await Promise.all([
-      fetchRelatedEvents(event.category, event.id),
-      getCurrentUser(),
-      getServerLocale(),
-    ]);
-
-    return {
-      event,
-      relatedEvents,
-      currentUser,
-      slug,
-      locale,
-    };
+    const relatedEvents = await fetchRelatedEvents(event.category, event.id);
+    return { event, relatedEvents };
   });
 
 export const Route = createFileRoute("/event/$slug")({
   loader: async ({ params }) => loadEventData({ data: { slug: params.slug } }),
-  head: ({ loaderData }) => {
+  head: ({ loaderData, match }) => {
     const event = loaderData?.event;
-    const locale = loaderData?.locale ?? "id";
+    const { locale } = match.context;
 
     if (!event) {
       return {
-        meta: [{ title: "Event Not Found | AI Events Indonesia" }],
+        meta: [{ title: metaT(locale)("eventNotFound") }],
       };
     }
 
@@ -53,25 +40,21 @@ export const Route = createFileRoute("/event/$slug")({
       description,
       path: `/event/${event.slug}`,
       image: event.coverImage,
-      locale: locale === "en" ? "en_US" : "id_ID",
+      locale,
     });
   },
   component: EventDetailRoute,
 });
 
 function EventDetailRoute() {
-  const { event, relatedEvents, currentUser } = Route.useLoaderData();
+  const { event, relatedEvents } = Route.useLoaderData();
 
   const eventData = eventSchema(event);
 
   return (
     <>
       <script type="application/ld+json">{JSON.stringify(eventData)}</script>
-      <EventDetailData
-        currentUser={currentUser}
-        event={event}
-        relatedEvents={relatedEvents}
-      />
+      <EventDetailData event={event} relatedEvents={relatedEvents} />
     </>
   );
 }

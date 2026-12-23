@@ -21,8 +21,8 @@ import { ProjectTab } from "@/components/profile/project-tab";
 import { PageBreadcrumbs } from "@/components/seo/page-breadcrumbs";
 import { Footer } from "@/components/ui/footer";
 import { ScaleIn, ScrollReveal } from "@/components/ui/motion-wrapper";
+import { Navbar } from "@/components/ui/navbar";
 import ProfileEditDialog from "@/components/ui/profile-edit-dialog";
-import { SiteNavbar } from "@/components/ui/site-navbar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { updateUserProfileFn } from "@/lib/actions/user.functions";
 
@@ -42,12 +42,15 @@ function buildEditDefaults(user: ProfileUser) {
   };
 }
 
-export default function ProfilePage({ data }: { data: ProfilePageData }) {
+export default function ProfilePage({
+  data,
+}: {
+  data: ProfilePageData & { user: ProfileUser };
+}) {
   const router = useRouter();
   const { t } = useTranslation("common");
-  const { currentUser, isLoggedIn, isOwner } = data;
+  const { isOwner, user } = data;
 
-  const [user, setUser] = useState<ProfileUser | null>(data.user);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -69,9 +72,6 @@ export default function ProfilePage({ data }: { data: ProfilePageData }) {
     threads_url: string;
     avatar_url: string;
   }) => {
-    if (!user) {
-      return;
-    }
     setSaving(true);
     try {
       const result = await updateUserProfileFn({
@@ -94,33 +94,17 @@ export default function ProfilePage({ data }: { data: ProfilePageData }) {
 
       if (result.success) {
         setShowEditDialog(false);
-        const savedProfileData = result.data || profileData;
-
-        const updatedUser: ProfileUser = {
-          ...user,
-          username: savedProfileData.username,
-          display_name: savedProfileData.displayName,
-          bio: savedProfileData.bio,
-          location: savedProfileData.location,
-          website: savedProfileData.website,
-          github_url: savedProfileData.github_url,
-          x_url: savedProfileData.x_url,
-          instagram_url: savedProfileData.instagram_url,
-          threads_url: savedProfileData.threads_url,
-          twitter_url: null,
-          avatar_url: savedProfileData.avatar_url,
-        };
-
-        setUser(updatedUser);
         toast.success("Profile updated successfully");
-        await router.invalidate();
 
+        // The old URL 404s after a rename, so move first; invalidating then
+        // refreshes the page data and the signed-in user in the navbar.
         if (result.usernameChanged && result.newUsername) {
-          router.navigate({
+          await router.navigate({
             to: "/$username",
             params: { username: result.newUsername },
           });
         }
+        await router.invalidate();
       } else {
         toast.error(result.error || "Failed to update profile");
       }
@@ -132,34 +116,17 @@ export default function ProfilePage({ data }: { data: ProfilePageData }) {
     }
   };
 
-  if (!user) {
-    return (
-      <div className="bg-grid-pattern relative min-h-screen">
-        <div className="from-background/80 via-background/60 to-background/80 absolute inset-0 bg-gradient-to-b" />
-        <SiteNavbar showNavigation={true} />
-        <div className="relative mx-auto max-w-6xl px-4 py-8 pt-24 sm:px-6 lg:px-8">
-          <div className="text-center">
-            <h1 className="mb-4 text-2xl font-bold">User Not Found</h1>
-            <p className="text-muted-foreground mb-6">
-              The profile you're looking for doesn't exist.
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="bg-grid-pattern relative min-h-screen">
+    <div className="bg-grid-pattern relative min-h-svh">
       <div className="from-background/80 via-background/60 to-background/80 absolute inset-0 bg-gradient-to-b" />
 
-      <SiteNavbar
-        isLoggedIn={isLoggedIn}
-        showNavigation={true}
-        user={currentUser ?? undefined}
-      />
+      <Navbar showNavigation={true} />
 
-      <div className="relative mx-auto max-w-6xl px-4 py-8 pt-24 sm:px-6 lg:px-8">
+      <main
+        className="relative mx-auto max-w-6xl px-4 py-8 pt-24 outline-none sm:px-6 lg:px-8"
+        id="main-content"
+        tabIndex={-1}
+      >
         <PageBreadcrumbs
           items={[
             { name: t("breadcrumbs.home"), href: "/" },
@@ -178,7 +145,7 @@ export default function ProfilePage({ data }: { data: ProfilePageData }) {
         </div>
 
         <Tabs className="w-full" defaultValue="projects">
-          <div className="scrollbar-hide mb-6 flex items-center justify-between overflow-x-auto pb-2">
+          <div className="mb-6 flex [scrollbar-width:none] items-center justify-between overflow-x-auto pb-2">
             <TabsList className="bg-muted/50 h-auto p-1">
               <TabsTrigger
                 className="data-[state=active]:bg-background gap-2 px-4 py-2"
@@ -217,7 +184,7 @@ export default function ProfilePage({ data }: { data: ProfilePageData }) {
             {userProjects.length > 0 ? (
               <div className="space-y-6">
                 <ProjectTab projects={userProjects} />
-                {user && userStats.projects > userProjects.length ? (
+                {userStats.projects > userProjects.length ? (
                   <div className="text-center">
                     <Link
                       className="text-primary text-sm font-medium underline-offset-4 hover:underline"
@@ -310,7 +277,7 @@ export default function ProfilePage({ data }: { data: ProfilePageData }) {
             </ScaleIn>
           </TabsContent>
         </Tabs>
-      </div>
+      </main>
 
       <ProfileEditDialog
         defaultValues={buildEditDefaults(user)}

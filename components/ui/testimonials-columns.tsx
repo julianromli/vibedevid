@@ -1,7 +1,5 @@
 import { Image } from "@unpic/react";
 import React from "react";
-import { useMediaQuery } from "@/hooks/use-media-query";
-import { cn } from "@/lib/utils";
 import type { Testimonial } from "@/types/homepage";
 
 export const TestimonialsColumns = (props: {
@@ -9,23 +7,12 @@ export const TestimonialsColumns = (props: {
   testimonials: Testimonial[];
   duration?: number;
 }) => {
-  const prefersReducedMotion = useMediaQuery(
-    "(prefers-reduced-motion: reduce)"
-  );
-
+  // globals.css stops .animate-scroll-up under prefers-reduced-motion.
   return (
     <div className={props.className}>
       <div
-        className={cn(
-          "flex flex-col gap-6 bg-transparent pb-6",
-          !prefersReducedMotion &&
-            "animate-scroll-up focus-within:[animation-play-state:paused] hover:[animation-play-state:paused]"
-        )}
-        style={
-          prefersReducedMotion
-            ? undefined
-            : { animationDuration: `${props.duration || 10}s` }
-        }
+        className="animate-scroll-up flex flex-col gap-6 bg-transparent pb-6 focus-within:[animation-play-state:paused] hover:[animation-play-state:paused]"
+        style={{ animationDuration: `${props.duration || 10}s` }}
       >
         {["first", "second"].map((loopKey) => (
           <React.Fragment key={loopKey}>

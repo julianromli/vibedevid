@@ -7,13 +7,13 @@ import {
   isReservedProfileSlug,
   parseProfileUsernameParam,
 } from "@/lib/reserved-profile-slugs";
-import { publicPageHead } from "@/lib/seo/page-meta";
+import { metaT, publicPageHead } from "@/lib/seo/page-meta";
 import { profilePageSchema } from "@/lib/seo/schema-templates";
 import { NOINDEX_META } from "@/lib/seo/site-url";
 
 /**
- * Server-only profile data fetching. Wrapped in `createServerFn` so the
- * server-only Supabase client never executes (or gets bundled) on the client
+ * Server-only profile data fetching. Wrapped in `createServerFn` so
+ * server-only Drizzle queries never execute (or get bundled) on the client
  * when the loader re-runs during client-side navigation.
  */
 const loadProfile = createServerFn({ method: "GET" })
@@ -32,19 +32,19 @@ export const Route = createFileRoute("/$username")({
     if (!data.user) {
       throw notFound();
     }
-    return data;
+    return { ...data, user: data.user };
   },
-  head: ({ loaderData }) => {
+  head: ({ loaderData, match }) => {
+    const { locale } = match.context;
     const user = loaderData?.user;
     if (!user) {
       return { meta: [NOINDEX_META] };
     }
 
     const name = user.display_name || user.username;
-    const description = (user.bio || `Profil ${name} di VibeDev ID`).slice(
-      0,
-      160
-    );
+    const description = (
+      user.bio || metaT(locale)("profileDescription", { name })
+    ).slice(0, 160);
 
     return publicPageHead({
       title: `${name} (@${user.username}) | VibeDev ID`,
@@ -52,6 +52,7 @@ export const Route = createFileRoute("/$username")({
       path: `/${user.username}`,
       image: user.avatar_url,
       type: "profile",
+      locale,
     });
   },
   component: UsernameRoute,
@@ -60,16 +61,12 @@ export const Route = createFileRoute("/$username")({
 function UsernameRoute() {
   const data = Route.useLoaderData();
 
-  const profileSchema = data.user ? profilePageSchema(data.user) : null;
-
   return (
     <>
-      {profileSchema ? (
-        <script type="application/ld+json">
-          {JSON.stringify(profileSchema)}
-        </script>
-      ) : null}
-      <ProfilePage data={data} key={data.user?.username} />
+      <script type="application/ld+json">
+        {JSON.stringify(profilePageSchema(data.user))}
+      </script>
+      <ProfilePage data={data} />
     </>
   );
 }

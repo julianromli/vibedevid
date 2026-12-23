@@ -22,6 +22,7 @@ export function makeQueryChain(
   q.orderBy = () => q;
   q.groupBy = () => q;
   q.limit = () => q;
+  q.offset = () => q;
   q.values = () => q;
   q.set = () => q;
   // biome-ignore lint/suspicious/noThenProperty: the fake query builder must be a thenable so `await db.select()...` resolves like Drizzle

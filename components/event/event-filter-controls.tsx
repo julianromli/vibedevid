@@ -4,8 +4,15 @@
  */
 
 import { ChevronDown, LayoutGrid, List } from "lucide-react";
-import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { EventCategory, EventLocationType } from "@/types/events";
 
 type ViewMode = "grid" | "list";
@@ -44,54 +51,53 @@ export function EventFilterControls({
     "offline",
     "hybrid",
   ];
+  const { t } = useTranslation("eventList");
   const sortOptions: Array<{ value: "nearest" | "latest"; label: string }> = [
-    { value: "nearest", label: "Terdekat" },
-    { value: "latest", label: "Terbaru" },
+    { value: "nearest", label: t("sortNearest") },
+    { value: "latest", label: t("sortLatest") },
   ];
+  // Category and location values (Workshop, Online, …) read the same in both
+  // locales, so only "All" is translated.
+  const toOption = <T extends string>(value: T | "All") => ({
+    value,
+    label:
+      value === "All"
+        ? t("all")
+        : value.charAt(0).toUpperCase() + value.slice(1),
+  });
 
   return (
     <div className="flex flex-wrap items-center gap-4">
-      {/* Category Filter */}
       <FilterDropdown
-        label="Kategori"
+        label={t("category")}
         onSelect={setSelectedCategory}
-        options={categoryOptions.map((cat) => ({
-          value: cat,
-          label:
-            cat === "All"
-              ? "Semua"
-              : cat.charAt(0).toUpperCase() + cat.slice(1),
-        }))}
+        options={categoryOptions.map(toOption)}
         selectedValue={selectedCategory}
       />
 
-      {/* Location Filter */}
       <FilterDropdown
-        label="Lokasi"
+        label={t("location")}
         onSelect={setSelectedLocation}
-        options={locationOptions.map((loc) => ({
-          value: loc,
-          label:
-            loc === "All"
-              ? "Semua"
-              : loc.charAt(0).toUpperCase() + loc.slice(1),
-        }))}
+        options={locationOptions.map(toOption)}
         selectedValue={selectedLocation}
       />
 
-      {/* Sort Control */}
       <FilterDropdown
-        label="Urutkan"
+        label={t("sort")}
         onSelect={setSelectedSort}
         options={sortOptions}
         selectedValue={selectedSort}
       />
 
       {/* View Mode Toggle */}
-      <div className="border-border flex rounded-md border">
+      <fieldset
+        aria-label={t("viewMode")}
+        className="border-border flex rounded-md border"
+      >
         <button
-          aria-label="Grid view"
-          className={`flex items-center justify-center rounded-l-md p-2 transition-colors ${
+          aria-label={t("gridView")}
+          aria-pressed={viewMode === "grid"}
+          className={`flex items-center justify-center rounded-l-md p-2 transition-colors pointer-coarse:size-11 ${
             viewMode === "grid"
               ? "bg-muted text-foreground"
               : "text-muted-foreground hover:bg-muted/50"
@@ -102,8 +108,9 @@ export function EventFilterControls({
           <LayoutGrid className="h-4 w-4" />
         </button>
         <button
-          aria-label="List view"
-          className={`border-border flex items-center justify-center rounded-r-md border-l p-2 transition-colors ${
+          aria-label={t("listView")}
+          aria-pressed={viewMode === "list"}
+          className={`border-border flex items-center justify-center rounded-r-md border-l p-2 transition-colors pointer-coarse:size-11 ${
             viewMode === "list"
               ? "bg-muted text-foreground"
               : "text-muted-foreground hover:bg-muted/50"
@@ -113,7 +120,7 @@ export function EventFilterControls({
         >
           <List className="h-4 w-4" />
         </button>
-      </div>
+      </fieldset>
     </div>
   );
 }
@@ -131,46 +138,32 @@ function FilterDropdown<T extends string>({
   selectedValue,
   onSelect,
 }: FilterDropdownProps<T>) {
-  const [isOpen, setIsOpen] = useState(false);
   const selectedLabel =
-    options.find((opt) => opt.value === selectedValue)?.label || label;
+    options.find((opt) => opt.value === selectedValue)?.label ?? label;
 
   return (
-    <div className="relative">
-      <Button
-        className="flex items-center gap-2"
-        onClick={() => setIsOpen(!isOpen)}
-        variant="outline"
-      >
-        {label}: {selectedLabel}
-        <ChevronDown
-          className={`h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""}`}
-        />
-      </Button>
-
-      {isOpen ? (
-        <div className="border-border bg-background absolute top-full left-0 z-10 mt-2 w-48 rounded-lg border shadow-lg">
-          <div className="p-2">
-            {options.map((option) => (
-              <button
-                className={`hover:bg-muted w-full rounded-md px-3 py-2 text-left text-sm transition-colors ${
-                  selectedValue === option.value
-                    ? "bg-muted text-foreground"
-                    : "text-muted-foreground"
-                }`}
-                key={option.value}
-                onClick={() => {
-                  onSelect(option.value);
-                  setIsOpen(false);
-                }}
-                type="button"
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
-    </div>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          className="flex items-center gap-2 data-[state=open]:[&>svg]:rotate-180"
+          variant="outline"
+        >
+          {label}: {selectedLabel}
+          <ChevronDown className="h-4 w-4 transition-transform motion-reduce:transition-none" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-48">
+        <DropdownMenuRadioGroup
+          onValueChange={(value) => onSelect(value as T)}
+          value={selectedValue}
+        >
+          {options.map((option) => (
+            <DropdownMenuRadioItem key={option.value} value={option.value}>
+              {option.label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

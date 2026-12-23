@@ -1,4 +1,5 @@
 import DOMPurify from "isomorphic-dompurify";
+import { escapeHtml } from "@/lib/auth/html";
 
 export function contentToHtml(content: Record<string, unknown>): string {
   // biome-ignore lint/suspicious/noExplicitAny: TipTap node types are dynamic and recursive by design
@@ -37,6 +38,8 @@ export function contentToHtml(content: Record<string, unknown>): string {
       "href",
       "target",
       "rel",
+      "width",
+      "height",
     ],
   });
 }
@@ -45,7 +48,7 @@ export function contentToHtml(content: Record<string, unknown>): string {
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: legacy recursive JSON-to-HTML serializer
 export function contentToHtmlRecursive(node: any): string {
   if (typeof node === "string") {
-    return node;
+    return escapeHtml(node);
   }
   if (!node?.type) {
     return "";
@@ -115,14 +118,14 @@ export function contentToHtmlRecursive(node: any): string {
       // Render as a figure-like block with consistent responsive styling
       return `
         <div class="not-prose my-10 flex flex-col items-center">
-          <img 
-            src="${src}" 
-            alt="${alt}" 
-            title="${title}"${dimensions}
+          <img
+            src="${escapeHtml(String(src))}"
+            alt="${escapeHtml(String(alt))}"
+            title="${escapeHtml(String(title))}"${dimensions}
             class="rounded-2xl border border-border/40 shadow-xl max-w-full h-auto"
             loading="lazy"
           />
-          ${alt ? `<p class="text-muted-foreground mt-4 text-center text-sm font-medium italic">${alt}</p>` : ""}
+          ${alt ? `<p class="text-muted-foreground mt-4 text-center text-sm font-medium italic">${escapeHtml(String(alt))}</p>` : ""}
         </div>
       `;
     }
@@ -134,7 +137,7 @@ export function contentToHtmlRecursive(node: any): string {
       return "<br />";
 
     case "text": {
-      let html = node.text ?? "";
+      let html = escapeHtml(String(node.text ?? ""));
       if (node.marks) {
         for (const mark of node.marks) {
           switch (mark.type) {
@@ -148,7 +151,7 @@ export function contentToHtmlRecursive(node: any): string {
               html = `<code>${html}</code>`;
               break;
             case "link":
-              html = `<a href="${mark.attrs?.href ?? ""}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">${html}</a>`;
+              html = `<a href="${escapeHtml(String(mark.attrs?.href ?? ""))}" target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">${html}</a>`;
               break;
             case "strike":
               html = `<s>${html}</s>`;

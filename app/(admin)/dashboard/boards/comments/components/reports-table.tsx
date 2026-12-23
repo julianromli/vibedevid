@@ -1,9 +1,8 @@
-import { IconFileText, IconMessageCircle } from "@tabler/icons-react";
-import { useNavigate } from "@tanstack/react-router";
+import { FileText, MessageCircle } from "lucide-react";
 import { useState } from "react";
+import { TablePagination } from "@/app/(admin)/dashboard/components/table-pagination";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -13,7 +12,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { ReportedComment } from "@/lib/actions/admin/comments";
-import { DEFAULT_PAGE_SIZE } from "@/lib/actions/admin/schemas";
 import { CommentPreview } from "./comment-preview";
 import { ReportActions } from "./report-actions";
 
@@ -28,15 +26,6 @@ export function ReportsTable({
   totalCount,
   currentPage,
 }: ReportsTableProps) {
-  const navigate = useNavigate();
-  const firstRow = (currentPage - 1) * DEFAULT_PAGE_SIZE + 1;
-  const lastRow = Math.min(firstRow + reports.length - 1, totalCount);
-  const goToPage = (page: number) => {
-    navigate({
-      to: "/dashboard",
-      search: (prev) => ({ ...prev, page: String(page) }),
-    });
-  };
   const [viewingReport, setViewingReport] = useState<ReportedComment | null>(
     null
   );
@@ -44,7 +33,7 @@ export function ReportsTable({
   if (reports.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center rounded-lg border py-12 text-center">
-        <IconMessageCircle className="text-muted-foreground mb-4 h-12 w-12" />
+        <MessageCircle className="text-muted-foreground mb-4 h-12 w-12" />
         <p className="text-muted-foreground">No reported comments found</p>
         <p className="text-muted-foreground mt-1 text-sm">
           Reports from users will appear here
@@ -125,7 +114,7 @@ export function ReportsTable({
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-1">
-                    <IconFileText className="text-muted-foreground h-3.5 w-3.5" />
+                    <FileText className="text-muted-foreground h-3.5 w-3.5" />
                     <span className="text-muted-foreground max-w-[100px] truncate text-xs">
                       {report.entity_title}
                     </span>
@@ -152,31 +141,12 @@ export function ReportsTable({
         </Table>
       </div>
 
-      <div className="flex items-center justify-between py-4">
-        <div className="text-muted-foreground text-sm">
-          {totalCount === 0
-            ? "No reports"
-            : `Showing ${firstRow}–${lastRow} of ${totalCount} reports`}
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            disabled={currentPage <= 1}
-            onClick={() => goToPage(currentPage - 1)}
-            size="sm"
-            variant="outline"
-          >
-            Previous
-          </Button>
-          <Button
-            disabled={currentPage * DEFAULT_PAGE_SIZE >= totalCount}
-            onClick={() => goToPage(currentPage + 1)}
-            size="sm"
-            variant="outline"
-          >
-            Next
-          </Button>
-        </div>
-      </div>
+      <TablePagination
+        currentPage={currentPage}
+        noun="reports"
+        rowCount={reports.length}
+        totalCount={totalCount}
+      />
 
       {viewingReport ? (
         <CommentPreview

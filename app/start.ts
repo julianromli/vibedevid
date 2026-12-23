@@ -3,6 +3,7 @@ import {
   createMiddleware,
   createStart,
 } from "@tanstack/react-start";
+import { canonicalHostRedirectResponse } from "@/lib/seo/site-url";
 
 // start.ts is part of the client entry. The `.server()` callbacks are stripped
 // from the client build, but top-level imports are not. Static imports of the
@@ -17,14 +18,7 @@ const csrfMiddleware = createCsrfMiddleware({
 });
 
 const canonicalHostMiddleware = createMiddleware().server(
-  async ({ request, next }) => {
-    const { applyCanonicalHostRedirect } = await loadRequestMiddleware();
-    const redirect = applyCanonicalHostRedirect(request);
-    if (redirect) {
-      return redirect;
-    }
-    return next();
-  }
+  ({ request, next }) => canonicalHostRedirectResponse(request) ?? next()
 );
 
 const localeAndAuthMiddleware = createMiddleware().server(
@@ -40,15 +34,10 @@ const localeAndAuthMiddleware = createMiddleware().server(
       return next();
     }
 
-    const localeResult = await applyLocaleMiddleware(request, pathname);
-    if (localeResult instanceof Response) {
-      return localeResult;
-    }
-
     const authResult = await applyAuthMiddleware(
       request,
-      localeResult.pathname,
-      localeResult.localeCookies
+      pathname,
+      applyLocaleMiddleware(request, pathname)
     );
     if (authResult instanceof Response) {
       return authResult;

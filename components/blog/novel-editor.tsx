@@ -29,13 +29,14 @@ import {
   useState,
 } from "react";
 import { toast } from "sonner";
+import { uploadErrorMessage } from "@/lib/upload-error";
 import { useUploadThing } from "@/lib/uploadthing-client";
 import { cn } from "@/lib/utils";
 import { NovelAISelector } from "./novel-ai-selector";
 import {
   Command,
+  createDefaultExtensions,
   createSuggestionItems,
-  defaultExtensions,
   handleCommandNavigation,
   renderItems,
 } from "./novel-extensions";
@@ -45,7 +46,7 @@ import { NovelTextButtons } from "./novel-text-buttons";
 
 interface NovelEditorProps {
   content: Record<string, unknown>;
-  onChange: (content: Record<string, unknown>) => void;
+  onChange?: (content: Record<string, unknown>) => void;
   placeholder?: string;
   ref?: Ref<NovelEditorHandle>;
 }
@@ -209,6 +210,8 @@ export function NovelEditor({
   ref,
 }: NovelEditorProps) {
   const [editorContent, setEditorContent] = useState<JSONContent | null>(null);
+  // Row under the bubble toolbar where the AI response panel renders.
+  const [aiPanelSlot, setAiPanelSlot] = useState<HTMLDivElement | null>(null);
   // Store editor instance reference for setContent and image uploads
   const editorInstanceRef = useRef<EditorInstance | null>(null);
   // Hidden file input ref for image upload via slash command
@@ -234,7 +237,7 @@ export function NovelEditor({
       }
     },
     onUploadError: (error) => {
-      toast.error(`Upload failed: ${error.message}`);
+      toast.error(uploadErrorMessage(error));
     },
   });
 
@@ -283,7 +286,7 @@ export function NovelEditor({
       setEditorContent(json);
       // Store editor instance for setContent and image insertion
       editorInstanceRef.current = editor;
-      onChange(json as Record<string, unknown>);
+      onChange?.(json as Record<string, unknown>);
     },
     [onChange]
   );
@@ -305,20 +308,10 @@ export function NovelEditor({
     [editorContent, safeContent]
   );
 
-  // Configure extensions with placeholder - use type assertion to avoid version conflicts
-  const extensions = useMemo(() => {
-    const exts = [...defaultExtensions, slashCommand];
-    // Configure placeholder if needed
-    const placeholderIdx = exts.findIndex((ext) => ext.name === "placeholder");
-    if (placeholderIdx >= 0) {
-      const result = exts.map((ext, idx) =>
-        idx === placeholderIdx ? ext.configure({ placeholder }) : ext
-      );
-      // Type assertion to handle version conflicts between novel and @tiptap packages
-      return result as typeof exts;
-    }
-    return exts;
-  }, [placeholder, slashCommand]);
+  const extensions = useMemo(
+    () => [...createDefaultExtensions(placeholder), slashCommand],
+    [placeholder, slashCommand]
+  );
 
   return (
     <div className="bg-card flex max-h-[70vh] min-h-[320px] flex-col overflow-hidden rounded-lg border md:min-h-[420px]">
@@ -368,10 +361,7 @@ export function NovelEditor({
               ),
             },
           }}
-          // Type assertion to handle version conflicts between novel and @tiptap packages
-          extensions={
-            extensions as Parameters<typeof EditorContent>[0]["extensions"]
-          }
+          extensions={extensions}
           immediatelyRender={false}
           initialContent={safeContent}
           // Capture the instance up front: paste/drop uploads and setContent
@@ -422,8 +412,9 @@ export function NovelEditor({
               <div className="bg-muted mx-0.5 h-6 w-px" />
               <NovelTextButtons />
               <div className="bg-muted mx-0.5 h-6 w-px" />
-              <NovelAISelector />
+              <NovelAISelector panelContainer={aiPanelSlot} />
             </div>
+            <div ref={setAiPanelSlot} />
           </EditorBubble>
         </EditorContent>
       </EditorRoot>

@@ -1,12 +1,12 @@
-import {
-  IconDotsVertical,
-  IconEdit,
-  IconExternalLink,
-  IconStar,
-  IconStarOff,
-  IconTrash,
-} from "@tabler/icons-react";
 import { Link, useRouter } from "@tanstack/react-router";
+import {
+  EllipsisVertical,
+  ExternalLink,
+  SquarePen,
+  Star,
+  StarOff,
+  Trash2,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -51,7 +51,7 @@ export function PostActions({ post, onEdit }: PostActionsProps) {
       });
       if (result.success) {
         toast.success(post.featured ? "Post unfeatured" : "Post featured");
-        router.invalidate();
+        await router.invalidate();
       } else {
         toast.error(result.error || "Failed to update post");
       }
@@ -68,7 +68,7 @@ export function PostActions({ post, onEdit }: PostActionsProps) {
       const result = await adminDeletePostFn({ data: { postId: post.id } });
       if (result.success) {
         toast.success("Post deleted successfully");
-        router.invalidate();
+        await router.invalidate();
       } else {
         toast.error(result.error || "Failed to delete post");
       }
@@ -84,8 +84,13 @@ export function PostActions({ post, onEdit }: PostActionsProps) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button disabled={isLoading} size="sm" variant="ghost">
-            <IconDotsVertical className="h-4 w-4" />
+          <Button
+            aria-label={`Actions for ${post.title}`}
+            disabled={isLoading}
+            size="sm"
+            variant="ghost"
+          >
+            <EllipsisVertical aria-hidden="true" className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
@@ -96,25 +101,25 @@ export function PostActions({ post, onEdit }: PostActionsProps) {
               target="_blank"
               to="/blog/$slug"
             >
-              <IconExternalLink className="mr-2 h-4 w-4" />
+              <ExternalLink className="mr-2 h-4 w-4" />
               View Post
             </Link>
           </DropdownMenuItem>
 
           <DropdownMenuItem onClick={onEdit}>
-            <IconEdit className="mr-2 h-4 w-4" />
+            <SquarePen className="mr-2 h-4 w-4" />
             Edit
           </DropdownMenuItem>
 
           <DropdownMenuItem onClick={handleToggleFeatured}>
             {post.featured ? (
               <>
-                <IconStarOff className="mr-2 h-4 w-4" />
+                <StarOff className="mr-2 h-4 w-4" />
                 Unfeature
               </>
             ) : (
               <>
-                <IconStar className="mr-2 h-4 w-4" />
+                <Star className="mr-2 h-4 w-4" />
                 Feature
               </>
             )}
@@ -126,7 +131,7 @@ export function PostActions({ post, onEdit }: PostActionsProps) {
             className="text-destructive focus:text-destructive"
             onClick={() => setShowDeleteDialog(true)}
           >
-            <IconTrash className="mr-2 h-4 w-4" />
+            <Trash2 className="mr-2 h-4 w-4" />
             Delete
           </DropdownMenuItem>
         </DropdownMenuContent>

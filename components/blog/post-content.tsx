@@ -1,7 +1,8 @@
-import { format } from "date-fns";
 import { Calendar, Clock } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useLocale } from "@/hooks/use-locale";
 import { contentToHtml } from "@/lib/blog-utils";
+import { formatDisplayDate } from "@/lib/date-format";
 import { cn } from "@/lib/utils";
 
 interface PostContentProps {
@@ -22,6 +23,7 @@ interface PostContentProps {
 }
 
 export function PostContent({ post, className }: PostContentProps) {
+  const locale = useLocale();
   return (
     <div className={cn("mx-auto max-w-4xl px-4 md:px-8", className)}>
       <header className="mb-12">
@@ -59,7 +61,7 @@ export function PostContent({ post, className }: PostContentProps) {
           {post.published_at ? (
             <span className="flex items-center gap-1">
               <Calendar className="h-4 w-4" />
-              {format(new Date(post.published_at), "MMMM d, yyyy")}
+              {formatDisplayDate(post.published_at, locale)}
             </span>
           ) : null}
 

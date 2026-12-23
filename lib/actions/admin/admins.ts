@@ -1,18 +1,10 @@
-import { asc, count, eq, ilike, inArray, or, sql } from "drizzle-orm";
-import { requireAdmin } from "@/lib/auth/permissions";
+import { asc, count, eq, ilike, inArray, or } from "drizzle-orm";
+import { USER_ROLE } from "@/lib/auth/roles";
 import { getDb } from "@/lib/db";
 import { containsPattern } from "@/lib/db/like-pattern";
 import { authUser, users } from "@/lib/db/schema";
-import { requireUser } from "@/lib/server/auth";
-import { ROLES, RoleSchema, UserIdSchema } from "./schemas";
-
-interface UserProfileRow {
-  avatar_url: string | null;
-  display_name: string;
-  id: string;
-  role: number | null;
-  username: string;
-}
+import { requireAdminUser } from "@/lib/server/auth";
+import { RoleSchema, UserIdSchema } from "./schemas";
 
 export interface PrivilegedUser {
   avatar_url: string | null;
@@ -34,7 +26,7 @@ export interface PrivilegedUsersResult {
   users?: PrivilegedUser[];
 }
 
-export interface UserSearchResult {
+interface UserSearchResult {
   error?: string;
   success: boolean;
   users?: Array<{
@@ -47,59 +39,9 @@ export interface UserSearchResult {
   }>;
 }
 
-async function getAdminSession() {
-  const user = await requireUser();
-  await requireAdmin(user.id);
-  return { userId: user.id };
-}
-
-async function getEmailMap(userIds: string[]) {
-  const emailMap: Record<string, string> = {};
-
-  if (userIds.length === 0) {
-    return emailMap;
-  }
-
-  const db = getDb();
-  const authRows = await db
-    .select({ id: authUser.id, email: authUser.email })
-    .from(authUser)
-    .where(inArray(authUser.id, userIds));
-
-  for (const row of authRows) {
-    emailMap[row.id] = row.email || "";
-  }
-
-  return emailMap;
-}
-
-function formatPrivilegedUser(
-  user: {
-    id: string;
-    username: string;
-    display_name: string;
-    avatar_url: string | null;
-    role: number | null;
-    joined_at: string;
-  },
-  emailMap: Record<string, string>,
-  currentUserId: string
-): PrivilegedUser {
-  return {
-    id: user.id,
-    username: user.username,
-    display_name: user.display_name,
-    email: emailMap[user.id] || "",
-    avatar_url: user.avatar_url,
-    role: user.role ?? ROLES.USER,
-    joined_at: user.joined_at,
-    is_current_user: user.id === currentUserId,
-  };
-}
-
 export async function getPrivilegedUsers(): Promise<PrivilegedUsersResult> {
   try {
-    const { userId } = await getAdminSession();
+    const { id: userId } = await requireAdminUser();
     const db = getDb();
 
     const rows = await db
@@ -110,30 +52,29 @@ export async function getPrivilegedUsers(): Promise<PrivilegedUsersResult> {
         avatarUrl: users.avatarUrl,
         role: users.role,
         joinedAt: users.joinedAt,
+        email: authUser.email,
       })
       .from(users)
-      .where(inArray(users.role, [ROLES.ADMIN, ROLES.MODERATOR]))
+      .leftJoin(authUser, eq(authUser.id, users.id))
+      .where(inArray(users.role, [USER_ROLE.ADMIN, USER_ROLE.MODERATOR]))
       .orderBy(asc(users.role), asc(users.joinedAt));
 
-    const formattedRows = rows.map((row) => ({
+    const formatted: PrivilegedUser[] = rows.map((row) => ({
       id: row.id,
       username: row.username,
       display_name: row.displayName,
+      email: row.email || "",
       avatar_url: row.avatarUrl,
-      role: row.role,
+      role: row.role ?? USER_ROLE.USER,
       joined_at: row.joinedAt?.toISOString() ?? "",
+      is_current_user: row.id === userId,
     }));
-
-    const emailMap = await getEmailMap(formattedRows.map((u) => u.id));
-    const formatted = formattedRows.map((user) =>
-      formatPrivilegedUser(user, emailMap, userId)
-    );
 
     return {
       success: true,
       users: formatted,
-      adminCount: formatted.filter((u) => u.role === ROLES.ADMIN).length,
-      moderatorCount: formatted.filter((u) => u.role === ROLES.MODERATOR)
+      adminCount: formatted.filter((u) => u.role === USER_ROLE.ADMIN).length,
+      moderatorCount: formatted.filter((u) => u.role === USER_ROLE.MODERATOR)
         .length,
       currentUserId: userId,
     };
@@ -147,14 +88,19 @@ export async function getPrivilegedUsers(): Promise<PrivilegedUsersResult> {
   }
 }
 
-async function searchUsersByProfile(
-  query: string,
-  limit: number
-): Promise<{ users: UserProfileRow[]; error?: string }> {
-  const pattern = containsPattern(query);
-  const db = getDb();
-
+export async function searchUsersForAdminGrant(
+  query: string
+): Promise<UserSearchResult> {
   try {
+    await requireAdminUser();
+
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
+      return { success: true, users: [] };
+    }
+
+    const pattern = containsPattern(trimmed);
+    const db = getDb();
     const rows = await db
       .select({
         id: users.id,
@@ -162,108 +108,29 @@ async function searchUsersByProfile(
         displayName: users.displayName,
         avatarUrl: users.avatarUrl,
         role: users.role,
+        email: authUser.email,
       })
       .from(users)
+      .leftJoin(authUser, eq(authUser.id, users.id))
       .where(
-        or(ilike(users.username, pattern), ilike(users.displayName, pattern))
+        or(
+          ilike(users.username, pattern),
+          ilike(users.displayName, pattern),
+          ilike(authUser.email, pattern)
+        )
       )
       .orderBy(asc(users.displayName))
-      .limit(limit);
+      .limit(20);
 
     return {
+      success: true,
       users: rows.map((row) => ({
         id: row.id,
         username: row.username,
         display_name: row.displayName,
+        email: row.email || "",
         avatar_url: row.avatarUrl,
-        role: row.role,
-      })),
-    };
-  } catch (error) {
-    const pgError = error as { message?: string };
-    return { users: [], error: pgError.message || "Search failed" };
-  }
-}
-
-async function searchUsersByEmail(
-  query: string,
-  limit: number
-): Promise<UserProfileRow[]> {
-  const db = getDb();
-
-  const authRows = await db
-    .select({ id: authUser.id })
-    .from(authUser)
-    .where(sql`${authUser.email} ilike ${containsPattern(query)}`)
-    .limit(limit);
-
-  const matchingIds = authRows.map((row) => row.id);
-  if (matchingIds.length === 0) {
-    return [];
-  }
-
-  const profileRows = await db
-    .select({
-      id: users.id,
-      username: users.username,
-      displayName: users.displayName,
-      avatarUrl: users.avatarUrl,
-      role: users.role,
-    })
-    .from(users)
-    .where(inArray(users.id, matchingIds));
-
-  return profileRows.map((row) => ({
-    id: row.id,
-    username: row.username,
-    display_name: row.displayName,
-    avatar_url: row.avatarUrl,
-    role: row.role,
-  }));
-}
-
-export async function searchUsersForAdminGrant(
-  query: string
-): Promise<UserSearchResult> {
-  try {
-    await getAdminSession();
-
-    const trimmed = query.trim();
-    if (trimmed.length < 2) {
-      return { success: true, users: [] };
-    }
-
-    const limit = 20;
-
-    const [profileResult, emailUsers] = await Promise.all([
-      searchUsersByProfile(trimmed, limit),
-      searchUsersByEmail(trimmed, limit),
-    ]);
-
-    if (profileResult.error) {
-      return { success: false, error: profileResult.error };
-    }
-
-    const merged = new Map<string, UserProfileRow>();
-    for (const user of [...profileResult.users, ...emailUsers]) {
-      merged.set(user.id, user);
-    }
-
-    const foundUsers = Array.from(merged.values())
-      .sort((a, b) => a.display_name.localeCompare(b.display_name))
-      .slice(0, limit);
-
-    const emailMap = await getEmailMap(foundUsers.map((u) => u.id));
-
-    return {
-      success: true,
-      users: foundUsers.map((user) => ({
-        id: user.id,
-        username: user.username,
-        display_name: user.display_name,
-        email: emailMap[user.id] || "",
-        avatar_url: user.avatar_url,
-        role: user.role ?? ROLES.USER,
+        role: row.role ?? USER_ROLE.USER,
       })),
     };
   } catch (error) {
@@ -280,7 +147,7 @@ async function countAdmins() {
   const [result] = await db
     .select({ value: count() })
     .from(users)
-    .where(eq(users.role, ROLES.ADMIN));
+    .where(eq(users.role, USER_ROLE.ADMIN));
   return result?.value || 0;
 }
 
@@ -291,7 +158,7 @@ export async function setPrivilegedUserRole(
   try {
     const parsedUserId = UserIdSchema.parse(userId);
     const parsedRole = RoleSchema.parse(role);
-    const { userId: currentUserId } = await getAdminSession();
+    const { id: currentUserId } = await requireAdminUser();
     const db = getDb();
 
     const [targetUser] = await db
@@ -309,9 +176,9 @@ export async function setPrivilegedUserRole(
       return { success: false, error: "User not found" };
     }
 
-    const currentRole = targetUser.role ?? ROLES.USER;
+    const currentRole = targetUser.role ?? USER_ROLE.USER;
     const isDemotingAdmin =
-      currentRole === ROLES.ADMIN && parsedRole !== ROLES.ADMIN;
+      currentRole === USER_ROLE.ADMIN && parsedRole !== USER_ROLE.ADMIN;
 
     if (isDemotingAdmin) {
       if (parsedUserId === currentUserId) {
@@ -346,13 +213,13 @@ export async function setPrivilegedUserRole(
 }
 
 export function grantAdminAccess(userId: string) {
-  return setPrivilegedUserRole(userId, ROLES.ADMIN);
+  return setPrivilegedUserRole(userId, USER_ROLE.ADMIN);
 }
 
 export function grantModeratorAccess(userId: string) {
-  return setPrivilegedUserRole(userId, ROLES.MODERATOR);
+  return setPrivilegedUserRole(userId, USER_ROLE.MODERATOR);
 }
 
 export function revokePrivilegedAccess(userId: string) {
-  return setPrivilegedUserRole(userId, ROLES.USER);
+  return setPrivilegedUserRole(userId, USER_ROLE.USER);
 }

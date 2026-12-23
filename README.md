@@ -26,12 +26,12 @@ _Indonesia's premier community for developers, vibe coders, and AI enthusiasts. 
 - 🌙 **Dark-first Theme** - Dark jadi tema default, light tetap bisa lewat toggle. Aturan desain ada di `tests/unit/repo-rules/design-tokens.spec.ts`.
 - 🖥️ **Hero Claude Code Terminal** - Mockup hero diganti sesi Claude Code CLI (`components/brainless/blocks/claude-session.tsx`) yang dirender sebagai komponen React, bukan screenshot.
 - 🌊 **Hero Water Background** - Background hero dark mode memakai efek WebGL "digital water" (`components/ui/digital-water.tsx`, renderer di `lib/digital-waves.ts`). Light mode tetap memakai grid biasa.
-- 📱 **Responsive Design** - Perfect di semua device
+- 📱 **Responsive Design** - Perfect di semua device. Baseline mobile ada di `app/globals.css` (tanpa tap highlight, `touch-action: manipulation`, label kontrol nggak ke-select saat long press) dan `app/routes/__root.tsx` (`interactive-widget=resizes-content`, `theme-color` ikut tema lewat `lib/theme-script.ts`). Field teks tetap 16px kecuali pointer-nya mouse (`pointer-fine:`), bukan berdasarkan lebar layar, supaya iOS/iPad nggak zoom. Wrapper halaman pakai `min-h-svh`, bukan `min-h-screen`.
 - 🏷️ **Project Categories** - Personal Web, SaaS, Landing Page, dan lainnya
 - ❤️ **Like System** - Like project yang lo suka
 - 🔍 **Discovery** - Filter dan cari project berdasarkan kategori
 - 🖼️ **Progressive Image Loading** - Blur placeholders dengan lazy loading
-- 🌍 **Internationalization** - Full support English dan Indonesia (react-i18next). Locale comes from the `vibedev_locale` cookie, not `navigator.language` (the pre-rename `NEXT_LOCALE` cookie is still read as a fallback; the request middleware rewrites it to `vibedev_locale` and expires it on the next page response). The resolved locale is also written into SSR HTML (`window.__VIBEDEV_LOCALE__`) so the client bundle matches the first paint without waiting for a client `beforeLoad`. The navbar language switcher writes the cookie and reloads. Without a cookie (or `/en` prefix) every page defaults to `id`; `Accept-Language` is ignored so the cookie always matches the language the first page rendered.
+- 🌍 **Internationalization** - Full support English dan Indonesia (react-i18next). Locale comes from the `vibedev_locale` cookie, not `navigator.language` (the pre-rename `NEXT_LOCALE` cookie is still read as a fallback; the request middleware rewrites it to `vibedev_locale` and expires it on the next page response). The resolved locale is also written into SSR HTML (`window.__VIBEDEV_LOCALE__`) so the client bundle matches the first paint without waiting for a client `beforeLoad`. The navbar language switcher writes the cookie and reloads. Client navigations never call the server for the locale; it is resolved once during SSR. The request middleware only sets the locale cookie when its value changes. Without a cookie (or `/en` prefix) every page defaults to `id`; `Accept-Language` is ignored so the cookie always matches the language the first page rendered.
 - 📱 **In-app browsers** - Public pages load without the blank TanStack "Something went wrong!" screen. Route errors show a recovery page (reload / back to home). The leftover Next.js service worker is unregistered on purpose; `/sw.js` is an uninstall shim so already-installed clients drop it.
 - 🛡️ **Spam Protection** - Email domain whitelist dan bot protection
 - 📊 **Analytics Dashboard** - Charts dan data visualization (recharts)
@@ -48,16 +48,16 @@ _Indonesia's premier community for developers, vibe coders, and AI enthusiasts. 
 - **Authentication**: Better Auth (`/api/auth/*`) with email OTP only. New accounts claim a username at `/user/onboarding`
 - **Styling**: Tailwind CSS v4
 - **UI Components**: Radix UI + shadcn/ui (50+ components)
-- **Animations**: Motion (Framer Motion) — shared scroll-reveal primitives in `components/ui/motion-wrapper.tsx` (`ScrollReveal`, `StaggerContainer`/`StaggerItem`, `ScaleIn`) applied across the landing page and the `/project/list`, `/blog`, `/event/list`, and `/[username]` profile pages (header/stats entrance reveal, staggered project/blog card grids, scaled tab-content reveals); Radix dropdown menus (e.g. avatar menu) and the FAQ accordion animate open/close via Framer Motion, all with `prefers-reduced-motion` support. shadcn primitives (dialog, sheet, dropdown, select, tooltip) use `tw-animate-css` (`@import` in `app/globals.css`) for their `animate-in`/`animate-out` enter/exit classes
+- **Animations**: CSS only, no animation library. `components/ui/motion-wrapper.tsx` (`ScrollReveal`, `StaggerContainer`/`StaggerItem`, `ScaleIn`) renders plain elements with `tw-animate-css` entrance classes, so server HTML is never hidden while waiting for JS. Below-the-fold reveals use scroll-driven animations (`animation-timeline: view()`) where the browser supports them and stay visible elsewhere. The FAQ is a native exclusive `<details name="faq">` accordion. shadcn primitives (dialog, sheet, dropdown, select, tooltip) animate via `data-[state]` + `tw-animate-css` classes. Everything respects `prefers-reduced-motion` through `motion-reduce:`/`motion-safe:` variants
 - **Rich Text**: Novel + TipTap
-- **Icons**: Lucide React + Tabler Icons + LobeHub Icons
+- **Icons**: Lucide React + LobeHub Icons; brand logos lucide no longer ships (GitHub, X, Instagram, Threads, YouTube) live in `components/icons/brand-icons.tsx`
 - **Internationalization**: react-i18next
 - **Validation**: Zod
 - **AI Integration**: AI SDK + OpenRouter Provider
 - **File Uploads**: UploadThing
 - **Command Palette**: cmdk
 - **Charts**: Recharts
-- **Dates**: date-fns
+- **Dates**: `Intl.DateTimeFormat` in the app locale (`lib/date-format.ts`)
 - **Testing**: Vitest (unit)
 - **Code Quality**: [Ultracite](https://docs.ultracite.ai) on Biome (lint + format), config in `biome.jsonc`
 - **Hosting**: Cloudflare Workers (Nitro `cloudflare_module` preset)
@@ -74,6 +74,17 @@ _Indonesia's premier community for developers, vibe coders, and AI enthusiasts. 
 | `next-themes`                                          | Theme library. It is not the Next.js framework.                                             |
 | `public/sw.js` + root unregister script                | Uninstall shim for the old Next.js service worker. Already-installed clients still need it. |
 | Next-named folders under `app/` (except `app/routes/`) | Live view modules. Routes import them.                                                      |
+
+### Routing and data loading
+
+- **Current user and locale** come from the root route's `beforeLoad` (`app/routes/__root.tsx`) as `context.currentUser` / `context.locale`. On the client, navigations reuse the user already in the root match and do not call the server. After anything that changes auth or the signed-in user's profile, call `await router.invalidate()`: that is the signal to fetch the user again. Child `beforeLoad`/loaders read `context.currentUser` instead of calling `getCurrentUser()` again, and sign-in gates are `beforeLoad` redirects (for example `/project/submit`, the blog editor, `/dashboard/posts`, the admin dashboard). Server actions still run their own guards.
+- **`<Navbar>`** reads the user itself (`useCurrentUser()`); pages do not pass user props.
+- **Preloading**: links preload on hover/touch (`defaultPreload: "intent"` in `app/router.tsx`).
+- **Search params are the state** for filters, sorting, tabs, and pagination, validated with zod in each route's `validateSearch`: `/project/list?sort=`, `/blog?page=` (24 posts per page), `/dashboard/posts?status=all|published|draft|archived&page=`, `/event/list?category=&location=&sort=&view=`, `/dashboard?tab=…&page=…&days=…`.
+- **Admin dashboard** boards (including Overview and Analytics) load in the route loader, and analytics aggregate in SQL. Homepage videos are managed at `/dashboard?tab=videos` (admins and moderators); the old `/admin` page and `/api/vibe-videos*` endpoints are gone.
+- **Blog posts** are rendered to sanitized HTML once on the server (`lib/blog-utils.ts`, text and attributes escaped); the post page does not ship DOMPurify.
+- **Project favicons** are never fetched by the server: a project stores the favicon URL the author typed, or a Google s2 favicon URL for its website.
+- **Views** for projects and blog posts are recorded by one helper, `lib/server/views.ts` (one row per session per day, bots skipped).
 
 ## Getting Started
 
@@ -312,7 +323,7 @@ Notes:
 Production data is self-hosted Postgres 17 on a VPS in Jakarta
 (`db.vibedeveloper.id`, behind Cloudflare Tunnel + Access). All server
 reads and writes go through Drizzle `getDb()` plus Better Auth checks
-(`requireUser`, `requireAdminOrModeratorUser`).
+(`requireUser`, `requireAdminUser`, `requireStaffUser` in `lib/server/auth.ts`).
 
 - **App / Workers** connect through the `HYPERDRIVE` binding (`wrangler.jsonc`,
   caching off so reads see writes), with `drizzle-orm/postgres-js`. `getDb()` and `getAuth()`
@@ -331,9 +342,7 @@ reads and writes go through Drizzle `getDb()` plus Better Auth checks
   posts, events, and related tables). It refuses `vibedeveloper.id` and
   `vibedevid.com` site URLs, and it refuses a database that already has a
   non-seed user. Use `--reset` to delete seed-owned rows and insert them again.
-  `bun run db:purge-seed` deletes demo rows and leaves real content. The
-  production Worker also runs that delete once per isolate when the request
-  host is `vibedeveloper.id`.
+  `bun run db:purge-seed` deletes demo rows and leaves real content.
 - **Harden migration** `scripts/migrations/03_harden_schema.sql` runs after
   `01_schema.sql`. It is idempotent. It adds unique likes and post slugs, parent
   XOR checks, extra indexes, expired session/verification cleanup, and drops
@@ -344,10 +353,15 @@ reads and writes go through Drizzle `getDb()` plus Better Auth checks
   one-view-per-session-per-day unique index for posts.
 - **Rate limits** (`lib/server/rate-limit.ts`) are one atomic
   `INSERT … ON CONFLICT DO UPDATE … RETURNING`, so concurrent requests cannot both
-  slip past the limit.
+  slip past the limit. Each window starts at the first request (not a clock-aligned
+  bucket). OTP, testimonial, and other limits all share this one limiter.
+- **Profiles** — the `trg_create_profile_for_auth_user` trigger (migration 10)
+  creates the `users` row for every auth user; the app no longer repairs missing
+  profiles at request time, so that migration is required.
 - **Homepage cache** (`lib/server/short-ttl-cache.ts`) stores active categories
   and home vibe videos for 5 minutes (Cloudflare Cache API on Workers, memory
-  locally). Admin vibe-video mutations clear the video cache key.
+  locally). Vibe-video mutations (dashboard "Homepage videos" tab, server
+  functions in `lib/actions/admin/vibe-videos.ts`) clear the video cache key.
 - **Auth cleanup** — `getServerSession` deletes expired `session` and
   `verification` rows at most once per isolate every 10 minutes.
 - **History** — the app moved from Supabase to Neon to self-hosted Postgres. The
@@ -383,7 +397,7 @@ Kami welcome kontribusi dari semua developer! 🎉
 
 This project is licensed under the MIT License.
 
-Third-party: `components/brainless/` is copied from [brainless](https://github.com/theswerd/brainless) by Ben Swerdlow (MIT, see `components/brainless/LICENSE`) and is excluded from Biome. `lib/digital-waves.ts` is a TypeScript port of [claude-code-water](https://github.com/traddmccorkle/claude-code-water) by Tradd McCorkle (MIT, notice kept in the file header). `public/fonts/GeistMono-Regular.woff2` is Geist Mono under the SIL Open Font License 1.1 (`public/fonts/GeistMono-OFL.txt`).
+Third-party: `components/brainless/` is copied from [brainless](https://github.com/theswerd/brainless) by Ben Swerdlow (MIT, see `components/brainless/LICENSE`) and is excluded from Biome. `lib/digital-waves.ts` is a TypeScript port of [claude-code-water](https://github.com/traddmccorkle/claude-code-water) by Tradd McCorkle (MIT, notice kept in the file header). The hero water canvas draws with Geist Mono from `@fontsource-variable/geist-mono` (SIL Open Font License 1.1).
 
 ---
 

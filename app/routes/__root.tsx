@@ -4,6 +4,7 @@ import {
   Outlet,
   Scripts,
 } from "@tanstack/react-router";
+import { createIsomorphicFn } from "@tanstack/react-start";
 import { I18nextProvider, useTranslation } from "react-i18next";
 import { AgentationProvider } from "@/components/agentation-provider";
 import { ClientThemeProvider } from "@/components/client-theme-provider";
@@ -11,24 +12,40 @@ import { DefaultRouteError } from "@/components/errors/default-route-error";
 import NotFoundError from "@/components/errors/not-found-error";
 import { NavigationProgress } from "@/components/ui/navigation-progress";
 import { Toaster } from "@/components/ui/sonner";
+import { reusableCurrentUser } from "@/hooks/use-current-user";
 import i18n, { i18nInit, syncI18nLocale } from "@/i18n";
 import { getCurrentUserFn } from "@/lib/actions/user.functions";
-import { DEFAULT_LOCALE, ssrLocaleScript } from "@/lib/locale";
-import { getLocaleFn } from "@/lib/locale.functions";
+import {
+  DEFAULT_LOCALE,
+  getBrowserInitialLocale,
+  getServerLocale,
+  ssrLocaleScript,
+} from "@/lib/locale";
+import { metaT, ogLocale } from "@/lib/seo/page-meta";
 import { getSiteUrl } from "@/lib/seo/site-url";
 import { themeScript } from "@/lib/theme-script";
 import appCss from "../globals.css?url";
 
+// The locale only changes through LanguageSwitcher, which reloads the page, so
+// the client keeps the value SSR wrote into the HTML.
+const resolveLocale = createIsomorphicFn()
+  .server(() =>
+    getServerLocale().catch((error) => {
+      console.error("Failed to resolve locale:", error);
+      return DEFAULT_LOCALE;
+    })
+  )
+  .client(() => getBrowserInitialLocale());
+
 export const Route = createRootRoute({
-  beforeLoad: async () => {
+  beforeLoad: async ({ matches }) => {
     // Single source of truth for the authenticated user across all routes.
-    // Runs on every client navigation: fetch both in parallel.
+    // Fetched on the server; client navigations and preloads reuse it until
+    // `router.invalidate()` (see reusableCurrentUser).
+    const knownUser = reusableCurrentUser(matches);
     const [currentUser, locale] = await Promise.all([
-      getCurrentUserFn(),
-      getLocaleFn().catch((error) => {
-        console.error("Failed to resolve locale:", error);
-        return DEFAULT_LOCALE;
-      }),
+      knownUser === undefined ? getCurrentUserFn() : knownUser,
+      resolveLocale(),
     ]);
     await i18nInit;
     if (i18n.language !== locale) {
@@ -40,14 +57,25 @@ export const Route = createRootRoute({
     console.error("Route error:", error);
   },
   errorComponent: DefaultRouteError,
-  head: () => ({
+  head: ({ match }) => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      // resizes-content: Android Chrome shrinks the layout (and dvh) when the
+      // keyboard opens, so bottom-pinned CTAs stay above it. iOS ignores it.
+      // No viewport-fit=cover: pages pad only px-4, so landscape content would
+      // slide under the notch.
+      {
+        name: "viewport",
+        content:
+          "width=device-width, initial-scale=1, interactive-widget=resizes-content",
+      },
       { title: "VibeDev ID" },
-      { name: "description", content: "Komunitas vibe coding Indonesia." },
+      {
+        name: "description",
+        content: metaT(match.context.locale)("siteDescription"),
+      },
       { property: "og:site_name", content: "VibeDev ID" },
-      { property: "og:locale", content: "id_ID" },
+      { property: "og:locale", content: ogLocale(match.context.locale) },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@vibedevid" },
       { name: "twitter:creator", content: "@vibedevid" },
@@ -74,6 +102,9 @@ function RootLayout() {
       suppressHydrationWarning
     >
       <head>
+        {/* Also creates the theme-color meta (browser chrome color), which
+            ThemeColorSync updates on toggles. React must not render it: see
+            lib/theme-script.ts. */}
         <script
           // biome-ignore lint/security/noDangerouslySetInnerHtml: theme class must be set before first paint.
           dangerouslySetInnerHTML={{ __html: themeScript }}

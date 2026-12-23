@@ -107,7 +107,13 @@ export async function fetchPostDetailBySlug(
     return null;
   }
 
-  const tagRows = await fetchTagsByPostIds([row.post.id]);
+  const [tagRows, [viewResult]] = await Promise.all([
+    fetchTagsByPostIds([row.post.id]),
+    db
+      .select({ count: count() })
+      .from(views)
+      .where(eq(views.postId, row.post.id)),
+  ]);
 
   const mappedPost = toPostDto(row.post);
   const author = row.author ? toUserProfile(row.author) : null;
@@ -138,37 +144,55 @@ export async function fetchPostDetailBySlug(
     tags: tagRows.map((tag) => ({ post_tags: { name: tag.tagName } })),
   };
 
-  const [viewResult] = await db
-    .select({ count: count() })
-    .from(views)
-    .where(eq(views.postId, row.post.id));
-
   return {
     post,
     viewCount: viewResult?.count ?? 0,
   };
 }
 
-export async function fetchPublishedPosts(): Promise<BlogPostListItem[]> {
+/** Posts per page on the /blog index (fills 2- and 3-column grids). */
+export const BLOG_PAGE_SIZE = 24;
+
+export interface PublishedPostsPage {
+  hasNextPage: boolean;
+  posts: BlogPostListItem[];
+}
+
+/** One page of published posts for the /blog index, newest first. */
+export async function fetchPublishedPosts(
+  page = 1
+): Promise<PublishedPostsPage> {
   const db = getDb();
 
+  // Only the columns the list card shows; never the TipTap `content` JSON.
+  // One extra row tells whether a next page exists without a COUNT query.
   const rows = await db
     .select({
-      post: posts,
+      id: posts.id,
+      title: posts.title,
+      slug: posts.slug,
+      excerpt: posts.excerpt,
+      coverImage: posts.coverImage,
+      publishedAt: posts.publishedAt,
+      readTimeMinutes: posts.readTimeMinutes,
+      authorId: posts.authorId,
       authorDisplayName: users.displayName,
       authorAvatarUrl: users.avatarUrl,
     })
     .from(posts)
     .leftJoin(users, eq(posts.authorId, users.id))
     .where(and(eq(posts.status, "published"), isNotNull(posts.publishedAt)))
-    .orderBy(desc(posts.publishedAt));
+    .orderBy(desc(posts.publishedAt))
+    .limit(BLOG_PAGE_SIZE + 1)
+    .offset((page - 1) * BLOG_PAGE_SIZE);
 
-  if (rows.length === 0) {
-    return [];
+  const hasNextPage = rows.length > BLOG_PAGE_SIZE;
+  const pageRows = rows.slice(0, BLOG_PAGE_SIZE);
+  if (pageRows.length === 0) {
+    return { posts: [], hasNextPage: false };
   }
 
-  const postIds = rows.map((row) => row.post.id);
-  const tagRows = await fetchTagsByPostIds(postIds);
+  const tagRows = await fetchTagsByPostIds(pageRows.map((row) => row.id));
 
   const tagsByPostId = new Map<string, BlogPostTag[]>();
   for (const tagRow of tagRows) {
@@ -177,24 +201,24 @@ export async function fetchPublishedPosts(): Promise<BlogPostListItem[]> {
     tagsByPostId.set(tagRow.postId, existing);
   }
 
-  return rows.map((row) => {
-    const mapped = toPostDto(row.post);
-    return {
-      id: mapped.id,
-      title: mapped.title,
-      slug: mapped.slug,
-      excerpt: mapped.excerpt,
-      cover_image: mapped.coverImage,
-      published_at: mapped.publishedAt,
-      read_time_minutes: mapped.readTimeMinutes,
-      author_id: mapped.authorId,
+  return {
+    hasNextPage,
+    posts: pageRows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      slug: row.slug,
+      excerpt: row.excerpt,
+      cover_image: row.coverImage,
+      published_at: row.publishedAt?.toISOString() ?? null,
+      read_time_minutes: row.readTimeMinutes,
+      author_id: row.authorId ?? undefined,
       author: row.authorDisplayName
         ? {
             display_name: row.authorDisplayName,
             avatar_url: row.authorAvatarUrl,
           }
         : null,
-      tags: tagsByPostId.get(row.post.id) ?? [],
-    };
-  });
+      tags: tagsByPostId.get(row.id) ?? [],
+    })),
+  };
 }

@@ -5,9 +5,31 @@ const WHITESPACE_PATTERN = /\s+/gu;
 const EDGE_HYPHENS_PATTERN = /^-+|-+$/gu;
 const TRAILING_HYPHENS_PATTERN = /-+$/gu;
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+const COMBINING_MARKS_PATTERN = /\p{M}/gu;
+const SPECIAL_LATIN_PATTERN = /[ßæœøđðłþı]/gu;
+// Latin letters that do not decompose into a base letter plus a mark.
+const SPECIAL_LATIN: Record<string, string> = {
+  ß: "ss",
+  æ: "ae",
+  œ: "oe",
+  ø: "o",
+  đ: "d",
+  ð: "d",
+  ł: "l",
+  þ: "th",
+  ı: "i",
+};
+
+/** "Ünïcode Straße" → "unicode strasse". Other scripts are left as they are. */
+function transliterateLatin(input: string): string {
+  return input
+    .normalize("NFKD")
+    .replace(COMBINING_MARKS_PATTERN, "")
+    .replace(SPECIAL_LATIN_PATTERN, (char) => SPECIAL_LATIN[char] ?? "");
+}
 
 export function slugifyTitle(input: string, maxLen = 80): string {
-  let base = input.trim().toLowerCase();
+  let base = transliterateLatin(input.trim().toLowerCase());
   base = base.replace(NON_SLUG_CHARS_PATTERN, "");
   base = base.replace(WHITESPACE_PATTERN, "-");
   base = base.replace(EDGE_HYPHENS_PATTERN, "");

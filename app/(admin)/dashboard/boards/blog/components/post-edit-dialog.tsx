@@ -1,5 +1,5 @@
-import { IconX } from "@tabler/icons-react";
 import { useRouter } from "@tanstack/react-router";
+import { X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -62,7 +62,7 @@ export function PostEditDialog({
       if (result.success) {
         toast.success("Post updated successfully");
         onOpenChange(false);
-        router.invalidate();
+        await router.invalidate();
       } else {
         toast.error(result.error || "Failed to update post");
       }
@@ -201,7 +201,7 @@ export function PostEditDialog({
                     onClick={() => removeTag(tag)}
                     type="button"
                   >
-                    <IconX className="h-3 w-3" />
+                    <X className="h-3 w-3" />
                   </button>
                 </Badge>
               ))}

@@ -11,15 +11,14 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { useMediaQuery } from "@/hooks/use-media-query";
-import { getProjectLikeStatusFn, toggleLikeFn } from "@/lib/actions/likes";
+import { toggleLikeFn } from "@/lib/actions/likes";
 import { cn } from "@/lib/utils";
 
-export interface ProminentLikeButtonProps {
+interface ProminentLikeButtonProps {
+  /** The viewer's like status from the route loader. */
   initialIsLiked?: boolean;
   initialLikes?: number;
   isLoggedIn?: boolean;
-  onLikeChange?: (likes: number, isLiked: boolean) => void;
   projectId: string;
 }
 
@@ -28,43 +27,15 @@ export function ProminentLikeButton({
   initialLikes = 0,
   initialIsLiked = false,
   isLoggedIn = false,
-  onLikeChange,
 }: ProminentLikeButtonProps) {
   const [isLiked, setIsLiked] = React.useState(initialIsLiked);
   const [likes, setLikes] = React.useState(initialLikes);
   const [isAnimating, setIsAnimating] = React.useState(false);
   const [showAuthDialog, setShowAuthDialog] = React.useState(false);
-  const prefersReducedMotion = useMediaQuery(
-    "(prefers-reduced-motion: reduce)"
-  );
-  const hasClickedRef = React.useRef(false);
   const toggleInFlightRef = React.useRef<boolean>(false);
   const animationTimeoutRef = React.useRef<ReturnType<
     typeof setTimeout
   > | null>(null);
-
-  React.useEffect(() => {
-    if (!projectId) {
-      return;
-    }
-
-    let isCurrentRequest = true;
-
-    void getProjectLikeStatusFn({ data: { projectIdentifier: projectId } })
-      .then(({ totalLikes, isLiked: dbIsLiked, error }) => {
-        if (!error && isCurrentRequest && !hasClickedRef.current) {
-          setLikes(totalLikes);
-          setIsLiked(isLoggedIn ? dbIsLiked : false);
-        }
-      })
-      .catch(() => {
-        // Keep SSR-provided initial state when refresh fails.
-      });
-
-    return () => {
-      isCurrentRequest = false;
-    };
-  }, [projectId, isLoggedIn]);
 
   React.useEffect(
     () => () => {
@@ -84,17 +55,14 @@ export function ProminentLikeButton({
       return;
     }
     toggleInFlightRef.current = true;
-    hasClickedRef.current = true;
 
     const previousLikes = likes;
     const previousIsLiked = isLiked;
     const newIsLiked = !isLiked;
-    const newLikes = newIsLiked ? likes + 1 : Math.max(0, likes - 1);
 
     setIsAnimating(true);
     setIsLiked(newIsLiked);
-    setLikes(newLikes);
-    onLikeChange?.(newLikes, newIsLiked);
+    setLikes(newIsLiked ? likes + 1 : Math.max(0, likes - 1));
 
     try {
       const result = await toggleLikeFn({
@@ -104,7 +72,6 @@ export function ProminentLikeButton({
       if (result.error) {
         setIsLiked(previousIsLiked);
         setLikes(previousLikes);
-        onLikeChange?.(previousLikes, previousIsLiked);
         return;
       }
 
@@ -113,12 +80,10 @@ export function ProminentLikeButton({
       }
       if (typeof result.isLiked === "boolean") {
         setIsLiked(result.isLiked);
-        onLikeChange?.(result.totalLikes ?? newLikes, result.isLiked);
       }
     } catch {
       setIsLiked(previousIsLiked);
       setLikes(previousLikes);
-      onLikeChange?.(previousLikes, previousIsLiked);
     } finally {
       toggleInFlightRef.current = false;
       if (animationTimeoutRef.current) {
@@ -150,9 +115,9 @@ export function ProminentLikeButton({
             isLiked
               ? "fill-red-500 text-red-500"
               : "text-primary-foreground opacity-80",
+            // `heart-beat` keyframes live in app/globals.css.
             isAnimating &&
-              !prefersReducedMotion &&
-              "animate-heart-beat scale-105"
+              "motion-safe:scale-105 motion-safe:animate-[heart-beat_0.6s_ease-in-out]"
           )}
           size={16}
           strokeWidth={2}

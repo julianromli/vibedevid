@@ -90,7 +90,7 @@ async function sendAuthEmail(
   }
 }
 
-export function createAuth() {
+function createAuth() {
   const config = getAuthConfig();
   const db = getDb();
 

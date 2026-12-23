@@ -1,5 +1,5 @@
-import type { CookieSerializeOptions } from "cookie-es";
-import { serialize } from "cookie-es";
+import type { CookieSerializeOptions, Cookies } from "cookie-es";
+import { parse, serialize } from "cookie-es";
 import { eq } from "drizzle-orm";
 import type { Locale } from "@/i18n";
 import { routing } from "@/i18n";
@@ -9,16 +9,14 @@ import {
   resolveOnboardingRedirect,
 } from "@/lib/auth/onboarding-gate";
 import { getSafeRedirectPath } from "@/lib/auth/redirect-path";
-import { getAuth } from "@/lib/auth/server";
 import { getDb } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import {
   LEGACY_LOCALE_COOKIE_NAME,
   LOCALE_COOKIE_MAX_AGE,
   LOCALE_COOKIE_NAME,
-  readLocaleCookieValue,
 } from "@/lib/locale";
-import { canonicalHostRedirectResponse } from "@/lib/seo/site-url";
+import { getServerSession } from "@/lib/server/auth";
 
 const STATIC_ASSET_EXTENSION_PATTERN =
   /\.(?:svg|png|jpg|jpeg|gif|webp|ico|js|css|woff2?|map|txt|xml|json)$/iu;
@@ -27,32 +25,6 @@ interface CookieRecord {
   name: string;
   options?: CookieSerializeOptions;
   value: string;
-}
-
-function parseRequestCookies(request: Request): CookieRecord[] {
-  const header = request.headers.get("cookie");
-  if (!header) {
-    return [];
-  }
-
-  return header.split(";").flatMap((part) => {
-    const trimmed = part.trim();
-    if (!trimmed) {
-      return [];
-    }
-    const separator = trimmed.indexOf("=");
-    if (separator === -1) {
-      return [];
-    }
-    const name = trimmed.slice(0, separator);
-    const value = trimmed.slice(separator + 1);
-    return [{ name, value: decodeURIComponent(value) }];
-  });
-}
-
-function getCookieValue(request: Request, name: string): string | undefined {
-  return parseRequestCookies(request).find((cookie) => cookie.name === name)
-    ?.value;
 }
 
 function appendSetCookie(headers: Headers, cookie: CookieRecord) {
@@ -80,35 +52,39 @@ function onboardingPathFor(target: string): string {
     : `${ONBOARDING_PATH}?redirectTo=${encodeURIComponent(target)}`;
 }
 
-function localeCookie(locale: string): CookieRecord {
-  return {
-    name: LOCALE_COOKIE_NAME,
-    value: locale,
-    options: { maxAge: LOCALE_COOKIE_MAX_AGE },
-  };
-}
-
-/** Current-name locale cookie, plus expiry of the legacy cookie if present. */
-function localeCookiesFor(request: Request, locale: Locale): CookieRecord[] {
-  const cookies = [localeCookie(locale)];
-  if (getCookieValue(request, LEGACY_LOCALE_COOKIE_NAME) !== undefined) {
-    cookies.push({
+/**
+ * Locale cookie writes for this response: the current-name cookie when its
+ * value differs from the resolved locale, plus expiry of the legacy cookie
+ * if present.
+ */
+function localeCookiesFor(cookies: Cookies, locale: Locale): CookieRecord[] {
+  const records: CookieRecord[] = [];
+  if (cookies[LOCALE_COOKIE_NAME] !== locale) {
+    records.push({
+      name: LOCALE_COOKIE_NAME,
+      value: locale,
+      options: { maxAge: LOCALE_COOKIE_MAX_AGE },
+    });
+  }
+  if (cookies[LEGACY_LOCALE_COOKIE_NAME] !== undefined) {
+    records.push({
       name: LEGACY_LOCALE_COOKIE_NAME,
       value: "",
       options: { maxAge: 0 },
     });
   }
-  return cookies;
+  return records;
 }
 
-function getLocaleFromRequest(request: Request, pathname: string): Locale {
+function getLocaleFromRequest(cookies: Cookies, pathname: string): Locale {
   for (const locale of routing.locales) {
     if (pathname.startsWith(`/${locale}/`) || pathname === `/${locale}`) {
       return locale;
     }
   }
 
-  const cookieLocale = readLocaleCookieValue(request.headers.get("cookie"));
+  const cookieLocale =
+    cookies[LOCALE_COOKIE_NAME] ?? cookies[LEGACY_LOCALE_COOKIE_NAME];
   if (cookieLocale && routing.locales.includes(cookieLocale as Locale)) {
     return cookieLocale as Locale;
   }
@@ -117,15 +93,6 @@ function getLocaleFromRequest(request: Request, pathname: string): Locale {
   // first visit renders the default locale. Writing the cookie from the
   // browser language here made the *second* page switch language on its own.
   return routing.defaultLocale;
-}
-
-/**
- * Redirect alias hosts (`www`, legacy `vibedevid.com`) to the canonical apex.
- * GET/HEAD use 301; other methods use 308 so POST bodies stay intact.
- * Runs for every path, including `/robots.txt` and `/sitemap.xml`.
- */
-export function applyCanonicalHostRedirect(request: Request): Response | null {
-  return canonicalHostRedirectResponse(request);
 }
 
 export function shouldSkipRequestMiddleware(pathname: string): boolean {
@@ -144,9 +111,9 @@ export function shouldSkipRequestMiddleware(pathname: string): boolean {
 }
 
 /**
- * Locale middleware sets the locale cookie (LOCALE_COOKIE_NAME) and expires
- * the legacy NEXT_LOCALE cookie.
- * `/en` and other public path aliases redirect in `applyCanonicalHostRedirect`
+ * Locale middleware sets the locale cookie (LOCALE_COOKIE_NAME) when it
+ * changes and expires the legacy NEXT_LOCALE cookie.
+ * `/en` and other public path aliases redirect in `canonicalHostRedirectResponse`
  * so host and path changes stay on one response.
  * Auth middleware (signed-in redirect away from /user/auth, onboarding gate)
  * is also here because it needs to set cookies on redirect responses.
@@ -159,14 +126,9 @@ export function shouldSkipRequestMiddleware(pathname: string): boolean {
 export function applyLocaleMiddleware(
   request: Request,
   pathname: string
-): Promise<Response | { localeCookies: CookieRecord[]; pathname: string }> {
-  return Promise.resolve({
-    localeCookies: localeCookiesFor(
-      request,
-      getLocaleFromRequest(request, pathname)
-    ),
-    pathname,
-  });
+): CookieRecord[] {
+  const cookies = parse(request.headers.get("cookie") ?? "");
+  return localeCookiesFor(cookies, getLocaleFromRequest(cookies, pathname));
 }
 
 async function isUsernameClaimed(userId: string): Promise<boolean> {
@@ -193,9 +155,7 @@ export async function applyAuthMiddleware(
   }
 
   try {
-    const session = await getAuth().api.getSession({
-      headers: request.headers,
-    });
+    const session = await getServerSession();
     const requestUrl = new URL(request.url);
     const hasSession = Boolean(session?.user);
     const usernameClaimed = session?.user

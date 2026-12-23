@@ -22,8 +22,11 @@ export const ThemeToggle = ({ className }: props) => {
 
     const newTheme = resolvedTheme === "dark" ? "light" : "dark";
 
-    // Check if browser supports view transitions
-    if (!document.startViewTransition) {
+    // The circular reveal needs view transitions and is skipped for reduced motion.
+    if (
+      !document.startViewTransition ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
       setTheme(newTheme);
       return;
     }

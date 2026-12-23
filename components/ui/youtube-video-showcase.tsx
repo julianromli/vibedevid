@@ -2,13 +2,13 @@ import { Image } from "@unpic/react";
 import { Calendar, Code, Play, Users, Video } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AspectRatio } from "@/components/ui/aspect-ratio";
 import {
   ScaleIn,
   ScrollReveal,
   StaggerContainer,
   StaggerItem,
 } from "@/components/ui/motion-wrapper";
+import { cn } from "@/lib/utils";
 import type { VibeVideo, VideoIconKey } from "@/types/homepage";
 
 const applyThumbnailFallback = (target: HTMLImageElement) => {
@@ -36,11 +36,14 @@ function getVideoIcon(iconKey: VideoIconKey) {
   }
 }
 
+function watchUrl(videoId: string): string {
+  return `https://www.youtube.com/watch?v=${videoId}`;
+}
+
 interface DesktopVideoOptionProps {
-  activeIndex: number;
   formatDate: (dateString: string) => string;
   index: number;
-  onPlayVideo: (videoId: string) => void;
+  isActive: boolean;
   onVideoClick: (index: number) => void;
   video: VibeVideo;
   videoLabel: string;
@@ -48,15 +51,9 @@ interface DesktopVideoOptionProps {
   watchLabel: string;
 }
 
-interface DesktopVideoInfoOverlayProps {
-  formatDate: (dateString: string) => string;
-  isActive: boolean;
-  onPlayVideo: (videoId: string) => void;
-  video: VibeVideo;
-  videoLabel: string;
-  viewsLabel: string;
-  watchLabel: string;
-}
+/** Text that slides in when its option becomes the active one. */
+const ACTIVE_TEXT =
+  "translate-x-6 opacity-0 transition-[opacity,translate] duration-700 ease-in-out group-data-[active=true]:translate-x-0 group-data-[active=true]:opacity-100";
 
 function DesktopVideoInfoOverlay({
   video,
@@ -65,47 +62,28 @@ function DesktopVideoInfoOverlay({
   watchLabel,
   videoLabel,
   viewsLabel,
-  onPlayVideo,
-}: DesktopVideoInfoOverlayProps) {
+}: Omit<DesktopVideoOptionProps, "index" | "onVideoClick">) {
   return (
-    <div className="video-label pointer-events-none absolute right-0 bottom-0 left-0 z-20 flex h-full w-full flex-col justify-end p-4">
+    <div className="pointer-events-none absolute right-0 bottom-0 left-0 z-20 flex h-full w-full flex-col justify-end p-4">
       <div className="mt-auto">
         <div className="mb-3 flex items-center gap-3">
-          <div className="video-icon flex h-[40px] max-w-[40px] min-w-[40px] flex-shrink-0 items-center justify-center rounded-full border border-white/30 bg-black/90 shadow-lg backdrop-blur-sm">
+          <div className="flex size-7.5 flex-shrink-0 items-center justify-center rounded-full border border-white/30 bg-black/90 shadow-lg backdrop-blur-sm lg:size-10 [&_svg]:size-3.75 lg:[&_svg]:size-6">
             {getVideoIcon(video.iconKey)}
           </div>
 
-          <div className="video-info relative flex-1 text-white">
+          <div className="relative flex-1 text-white">
             <div
-              className="video-title line-clamp-2 text-sm font-bold transition-all duration-700 ease-in-out md:text-base"
-              style={{
-                opacity: isActive ? 1 : 0,
-                transform: isActive ? "translateX(0)" : "translateX(25px)",
-                textShadow:
-                  "0 2px 8px rgba(0,0,0,0.8), 0 1px 4px rgba(0,0,0,0.9)",
-              }}
+              className={`line-clamp-2 text-sm font-bold [text-shadow:0_2px_8px_rgba(0,0,0,0.8),0_1px_4px_rgba(0,0,0,0.9)] md:text-base ${ACTIVE_TEXT}`}
             >
               {video.title}
             </div>
             <div
-              className="video-desc line-clamp-2 text-xs text-gray-200 transition-all duration-700 ease-in-out md:text-sm"
-              style={{
-                opacity: isActive ? 1 : 0,
-                transform: isActive ? "translateX(0)" : "translateX(25px)",
-                textShadow:
-                  "0 1px 6px rgba(0,0,0,0.9), 0 1px 3px rgba(0,0,0,1)",
-              }}
+              className={`line-clamp-2 text-xs text-gray-200 [text-shadow:0_1px_6px_rgba(0,0,0,0.9),0_1px_3px_rgba(0,0,0,1)] md:text-sm ${ACTIVE_TEXT}`}
             >
               {video.description}
             </div>
             <div
-              className="video-meta mt-1 flex items-center gap-2 text-xs text-gray-300 transition-all duration-700 ease-in-out"
-              style={{
-                opacity: isActive ? 1 : 0,
-                transform: isActive ? "translateX(0)" : "translateX(25px)",
-                textShadow:
-                  "0 1px 4px rgba(0,0,0,0.9), 0 1px 2px rgba(0,0,0,1)",
-              }}
+              className={`mt-1 flex items-center gap-2 text-xs text-gray-300 [text-shadow:0_1px_4px_rgba(0,0,0,0.9),0_1px_2px_rgba(0,0,0,1)] ${ACTIVE_TEXT}`}
             >
               <span>{formatDate(video.publishedAt)}</span>
               {video.viewCount ? (
@@ -121,23 +99,16 @@ function DesktopVideoInfoOverlay({
         </div>
 
         {isActive ? (
-          <div
-            className="transition-all duration-700 ease-in-out"
-            style={{
-              opacity: 1,
-              transform: "translateY(0)",
-            }}
+          <a
+            className="pointer-events-auto relative z-30 inline-flex min-h-[36px] touch-manipulation items-center gap-1 rounded-full bg-red-600 px-3 py-2 text-xs font-medium text-white transition-colors duration-200 hover:bg-red-700 sm:min-h-[40px] sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
+            href={watchUrl(video.videoId)}
+            rel="noopener noreferrer"
+            target="_blank"
           >
-            <button
-              className="pointer-events-auto relative z-30 flex min-h-[36px] touch-manipulation items-center gap-1 rounded-full bg-red-600 px-3 py-2 text-xs font-medium text-white transition-colors duration-200 hover:bg-red-700 sm:min-h-[40px] sm:gap-2 sm:px-4 sm:py-2 sm:text-sm"
-              onClick={() => onPlayVideo(video.videoId)}
-              type="button"
-            >
-              <Play className="h-3 w-3 sm:h-4 sm:w-4" />
-              <span className="xs:inline hidden sm:inline">{watchLabel}</span>{" "}
-              {videoLabel}
-            </button>
-          </div>
+            <Play className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="xs:inline hidden sm:inline">{watchLabel}</span>{" "}
+            {videoLabel}
+          </a>
         ) : null}
       </div>
     </div>
@@ -147,31 +118,23 @@ function DesktopVideoInfoOverlay({
 function DesktopVideoOption({
   video,
   index,
-  activeIndex,
+  isActive,
   onVideoClick,
-  onPlayVideo,
   formatDate,
   watchLabel,
   videoLabel,
   viewsLabel,
 }: DesktopVideoOptionProps) {
-  const isActive = activeIndex === index;
-
   return (
+    // Only flex-grow transitions: the growing option is the effect.
     <article
-      className={`video-option video-option-enter bg-muted relative min-w-[60px] cursor-pointer overflow-hidden rounded-xl transition-all duration-700 ease-in-out will-change-[flex-grow,box-shadow,transform] ${
+      className={cn(
+        "group bg-muted relative h-full min-w-[60px] cursor-pointer overflow-hidden rounded-xl border-2 transition-[flex-grow] duration-700 ease-in-out",
         isActive
-          ? "active border-primary border-2 shadow-2xl"
-          : "border-border border-2 shadow-lg"
-      } `}
-      style={{
-        animationDelay: `${180 * index}ms`,
-        boxShadow: isActive
-          ? "0 20px 60px rgba(0,0,0,0.25)"
-          : "0 10px 30px rgba(0,0,0,0.15)",
-        flex: isActive ? "7 1 0%" : "1 1 0%",
-        zIndex: isActive ? 10 : 1,
-      }}
+          ? "border-primary z-10 flex-[7_1_0%] shadow-2xl"
+          : "border-border z-[1] flex-1 shadow-lg"
+      )}
+      data-active={isActive}
     >
       <button
         aria-label={video.title}
@@ -183,7 +146,7 @@ function DesktopVideoOption({
       <div className="absolute inset-0 h-full w-full">
         <Image
           alt={video.title}
-          className={`h-full w-full rounded-xl object-cover transition-all duration-700 ease-in-out ${isActive ? "scale-100" : "scale-105"}`}
+          className={`h-full w-full rounded-xl object-cover transition-transform duration-700 ease-in-out ${isActive ? "scale-100" : "scale-105"}`}
           layout="fullWidth"
           loading="lazy"
           onError={(e) => {
@@ -194,14 +157,12 @@ function DesktopVideoOption({
       </div>
 
       <div
-        className="video-shadow pointer-events-none absolute right-0 left-0 transition-all duration-700 ease-in-out"
-        style={{
-          bottom: isActive ? "0" : "-60px",
-          height: "160px",
-          background: isActive
-            ? "linear-gradient(to top, rgba(0,0,0,0.95), rgba(0,0,0,0.75), rgba(0,0,0,0.3), transparent)"
-            : "linear-gradient(to top, rgba(0,0,0,0.8), rgba(0,0,0,0.2), transparent)",
-        }}
+        className={cn(
+          "pointer-events-none absolute right-0 bottom-0 left-0 h-40 transition-transform duration-700 ease-in-out",
+          isActive
+            ? "translate-y-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.95),rgba(0,0,0,0.75),rgba(0,0,0,0.3),transparent)]"
+            : "translate-y-15 bg-[linear-gradient(to_top,rgba(0,0,0,0.8),rgba(0,0,0,0.2),transparent)]"
+        )}
       />
 
       {!isActive && (
@@ -215,7 +176,6 @@ function DesktopVideoOption({
       <DesktopVideoInfoOverlay
         formatDate={formatDate}
         isActive={isActive}
-        onPlayVideo={onPlayVideo}
         video={video}
         videoLabel={videoLabel}
         viewsLabel={viewsLabel}
@@ -232,26 +192,12 @@ interface YouTubeVideoShowcaseProps {
 export function YouTubeVideoShowcase({
   vibeVideos,
 }: YouTubeVideoShowcaseProps) {
-  const { t } = useTranslation("youtubeShowcase");
+  const { t, i18n } = useTranslation("youtubeShowcase");
   const [activeIndex, setActiveIndex] = useState(0);
-
-  const handleVideoClick = (index: number) => {
-    if (index !== activeIndex) {
-      setActiveIndex(index);
-    }
-  };
-
-  const handlePlayVideo = (videoId: string) => {
-    window.open(
-      `https://www.youtube.com/watch?v=${videoId}`,
-      "_blank",
-      "noopener,noreferrer"
-    );
-  };
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString("id-ID", {
+    return date.toLocaleDateString(i18n.language, {
       day: "numeric",
       month: "short",
       year: "numeric",
@@ -279,7 +225,7 @@ export function YouTubeVideoShowcase({
         {vibeVideos.map((video) => (
           <StaggerItem key={video.id ?? video.videoId}>
             <article className="bg-card border-border/60 relative overflow-hidden rounded-xl border shadow-sm">
-              <AspectRatio ratio={16 / 9}>
+              <div className="aspect-video">
                 <Image
                   alt={video.title}
                   className="h-full w-full object-cover"
@@ -290,7 +236,7 @@ export function YouTubeVideoShowcase({
                   }}
                   src={video.thumbnail}
                 />
-              </AspectRatio>
+              </div>
 
               <div className="p-4">
                 <h3 className="line-clamp-2 text-base font-semibold">
@@ -311,14 +257,15 @@ export function YouTubeVideoShowcase({
                     </>
                   ) : null}
                 </div>
-                <button
+                <a
                   className="mt-3 inline-flex min-h-[40px] touch-manipulation items-center gap-2 rounded-full bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors duration-200 hover:bg-red-700"
-                  onClick={() => handlePlayVideo(video.videoId)}
-                  type="button"
+                  href={watchUrl(video.videoId)}
+                  rel="noopener noreferrer"
+                  target="_blank"
                 >
                   <Play className="h-4 w-4" />
                   {t("watch")} {t("videoLabel")}
-                </button>
+                </a>
               </div>
             </article>
           </StaggerItem>
@@ -327,18 +274,14 @@ export function YouTubeVideoShowcase({
 
       {/* Desktop/Tablet: horizontal interactive showcase */}
       <ScaleIn className="hidden md:block">
-        <div
-          className="videos-container relative mx-auto flex w-full max-w-6xl min-w-[300px] gap-1 overflow-hidden rounded-xl px-0"
-          style={{ height: "auto", aspectRatio: "5/2" }}
-        >
+        <div className="relative mx-auto flex aspect-[2.8/1] w-full max-w-6xl min-w-[300px] gap-0.5 overflow-hidden rounded-xl px-0 lg:aspect-[5/2] lg:gap-1">
           {vibeVideos.map((video, index) => (
             <DesktopVideoOption
-              activeIndex={activeIndex}
               formatDate={formatDate}
               index={index}
+              isActive={index === activeIndex}
               key={video.id ?? video.videoId}
-              onPlayVideo={handlePlayVideo}
-              onVideoClick={handleVideoClick}
+              onVideoClick={setActiveIndex}
               video={video}
               videoLabel={t("videoLabel")}
               viewsLabel={t("views")}
@@ -373,47 +316,6 @@ export function YouTubeVideoShowcase({
           </svg>
         </a>
       </ScrollReveal>
-
-      {/* Custom animations */}
-      <style
-        // biome-ignore lint/security/noDangerouslySetInnerHtml: static responsive CSS string
-        dangerouslySetInnerHTML={{
-          __html: `
-        @media (min-width: 768px) and (max-width: 1023px) {
-          .videos-container {
-            aspect-ratio: 2.8/1 !important;
-            gap: 2px;
-          }
-
-          .video-option {
-            min-width: 60px;
-          }
-
-          .video-icon {
-            min-width: 30px !important;
-            max-width: 30px !important;
-            height: 30px !important;
-          }
-
-          .video-icon svg {
-            width: 15px;
-            height: 15px;
-          }
-        }
-
-        @media (min-width: 1024px) {
-          .videos-container {
-            aspect-ratio: 5/2;
-          }
-        }
-
-        .video-option {
-          height: 100% !important;
-          min-height: auto !important;
-        }
-      `,
-        }}
-      />
     </div>
   );
 }

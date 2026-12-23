@@ -1,5 +1,5 @@
 import { Check, Loader2 } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -100,14 +100,6 @@ export function UsernameClaim({
       : [];
   const isError = message.tone === "error";
 
-  useEffect(() => {
-    const input = inputRef.current;
-    if (!input) {
-      return;
-    }
-    input.focus();
-  }, []);
-
   return (
     <div className="animate-auth-step-in">
       <AuthLogo />
@@ -143,6 +135,7 @@ export function UsernameClaim({
               // A new handle, not a saved login: keep autofill and password managers out.
               autoComplete="off"
               autoCorrect="off"
+              autoFocus
               className={cn(authInputClassName, "pr-11 pl-9")}
               data-1p-ignore
               data-lpignore="true"
@@ -168,11 +161,7 @@ export function UsernameClaim({
           <FieldMessage
             id={MESSAGE_ID}
             key={`${message.tone}:${message.text}`}
-            tone={
-              message.tone === "hint" && claim.state.kind === "checking"
-                ? "hint"
-                : message.tone
-            }
+            tone={message.tone}
           >
             {message.text}
           </FieldMessage>

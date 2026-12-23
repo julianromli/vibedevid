@@ -11,7 +11,11 @@ const memoryBuckets = new Map<string, BucketState>();
 
 export function resetRateLimitMemoryForTests(): void {
   memoryBuckets.clear();
-  anchoredMemoryBuckets.clear();
+}
+
+interface WindowedLimitResult {
+  allowed: boolean;
+  retryAfterSeconds: number;
 }
 
 function consumeMemory(
@@ -19,91 +23,18 @@ function consumeMemory(
   limit: number,
   windowMs: number,
   now: number
-): boolean {
-  const windowStart = now - (now % windowMs);
-  const current = memoryBuckets.get(bucket);
-  if (!current || current.windowStart !== windowStart) {
-    memoryBuckets.set(bucket, { count: 1, windowStart });
-    return true;
-  }
-  if (current.count >= limit) {
-    return false;
-  }
-  current.count += 1;
-  return true;
-}
-
-async function consumeDatabase(
-  bucket: string,
-  limit: number,
-  windowMs: number,
-  now: number
-): Promise<boolean> {
-  const windowStart = new Date(now - (now % windowMs));
-  // One atomic upsert: concurrent hits on the same bucket serialize on the
-  // primary key, so no two requests can read the same count and both pass.
-  const sameWindow = sql`${rateLimitBuckets.windowStart} = excluded.window_start`;
-  const [row] = await getDb()
-    .insert(rateLimitBuckets)
-    .values({ bucket, count: 1, windowStart })
-    .onConflictDoUpdate({
-      target: rateLimitBuckets.bucket,
-      set: {
-        count: sql`CASE WHEN ${sameWindow} THEN ${rateLimitBuckets.count} + 1 ELSE 1 END`,
-        windowStart: sql`excluded.window_start`,
-      },
-    })
-    .returning({ count: rateLimitBuckets.count });
-
-  if (!row) {
-    return true;
-  }
-  return row.count <= limit;
-}
-
-/**
- * Returns true when the caller is still inside the limit.
- * Uses Postgres when `rate_limit_buckets` exists. If that query fails (migration
- * not applied, or the database is down), falls back to memory in this isolate.
- */
-export async function consumeRateLimit(
-  bucket: string,
-  limit: number,
-  windowMs: number,
-  now = Date.now()
-): Promise<boolean> {
-  try {
-    return await consumeDatabase(bucket, limit, windowMs, now);
-  } catch (error) {
-    console.warn(
-      "Rate limit store unavailable; using in-memory fallback:",
-      error
-    );
-    return consumeMemory(bucket, limit, windowMs, now);
-  }
-}
-
-export interface WindowedLimitResult {
-  allowed: boolean;
-  retryAfterSeconds: number;
-}
-
-const anchoredMemoryBuckets = new Map<string, BucketState>();
-
-function consumeAnchoredMemory(
-  bucket: string,
-  limit: number,
-  windowMs: number,
-  now: number
 ): WindowedLimitResult {
-  const current = anchoredMemoryBuckets.get(bucket);
+  const current = memoryBuckets.get(bucket);
   if (!current || now >= current.windowStart + windowMs) {
-    anchoredMemoryBuckets.set(bucket, { count: 1, windowStart: now });
+    memoryBuckets.set(bucket, { count: 1, windowStart: now });
     return { allowed: true, retryAfterSeconds: 0 };
   }
   current.count += 1;
+  if (current.count <= limit) {
+    return { allowed: true, retryAfterSeconds: 0 };
+  }
   return {
-    allowed: current.count <= limit,
+    allowed: false,
     retryAfterSeconds: Math.max(
       1,
       Math.ceil((current.windowStart + windowMs - now) / 1000)
@@ -111,7 +42,7 @@ function consumeAnchoredMemory(
   };
 }
 
-async function consumeAnchoredDatabase(
+async function consumeDatabase(
   bucket: string,
   limit: number,
   windowMs: number,
@@ -154,8 +85,10 @@ async function consumeAnchoredDatabase(
 
 /**
  * Window starts at the first hit (not at a clock boundary), so a 60s
- * cooldown really lasts 60s. One atomic upsert in Postgres; memory fallback
- * like `consumeRateLimit`. Returns the seconds left when blocked.
+ * cooldown really lasts 60s. Returns the seconds left when blocked.
+ * Uses one atomic upsert on `rate_limit_buckets`. If that query fails
+ * (migration not applied, or the database is down), falls back to memory in
+ * this isolate.
  */
 export async function consumeWindowedRateLimit(
   bucket: string,
@@ -164,15 +97,24 @@ export async function consumeWindowedRateLimit(
   now = Date.now()
 ): Promise<WindowedLimitResult> {
   try {
-    return await consumeAnchoredDatabase(bucket, limit, windowMs, now);
+    return await consumeDatabase(bucket, limit, windowMs, now);
   } catch (error) {
     console.warn(
       "Rate limit store unavailable; using in-memory fallback:",
       error
     );
-    const result = consumeAnchoredMemory(bucket, limit, windowMs, now);
-    return result.allowed ? { allowed: true, retryAfterSeconds: 0 } : result;
+    return consumeMemory(bucket, limit, windowMs, now);
   }
+}
+
+/** `consumeWindowedRateLimit` for callers that only need allowed/blocked. */
+export async function consumeRateLimit(
+  bucket: string,
+  limit: number,
+  windowMs: number,
+  now = Date.now()
+): Promise<boolean> {
+  return (await consumeWindowedRateLimit(bucket, limit, windowMs, now)).allowed;
 }
 
 export function clientIpFromHeaders(headers: Headers): string {

@@ -1,7 +1,17 @@
-import { IconQuote } from "@tabler/icons-react";
 import { useRouter } from "@tanstack/react-router";
+import { Quote } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -53,6 +63,30 @@ function filterTitle(status: AdminTestimonialsFilter): string {
   return "Pending testimonials";
 }
 
+/** Approve and reject change what the homepage shows, so both ask first. */
+const CONFIRMED_ACTIONS = {
+  approve: {
+    title: "Approve this testimonial?",
+    description: (name: string) =>
+      `The testimonial from ${name} will be shown on the homepage.`,
+    label: "Approve",
+    run: approveTestimonialFn,
+    success: "Testimonial approved",
+    destructive: false,
+  },
+  reject: {
+    title: "Reject this testimonial?",
+    description: (name: string) =>
+      `The testimonial from ${name} will not be shown on the homepage.`,
+    label: "Reject",
+    run: rejectTestimonialFn,
+    success: "Testimonial rejected",
+    destructive: true,
+  },
+} as const;
+
+type ConfirmedAction = keyof typeof CONFIRMED_ACTIONS;
+
 const WHITESPACE_RUN = /\s+/u;
 
 function initials(name: string): string {
@@ -69,6 +103,13 @@ export function TestimonialsTable({
 }) {
   const router = useRouter();
   const [processingIds, setProcessingIds] = useState<Set<string>>(new Set());
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    action: ConfirmedAction;
+    item: AdminTestimonial;
+  } | null>(null);
+  const confirm = pendingConfirm
+    ? CONFIRMED_ACTIONS[pendingConfirm.action]
+    : null;
 
   async function runAction(
     id: string,
@@ -80,7 +121,7 @@ export function TestimonialsTable({
       const result = await action({ data: { id } });
       if (result.success) {
         toast.success(successMessage);
-        void router.invalidate();
+        await router.invalidate();
         return;
       }
       toast.error(result.error || "The update failed");
@@ -109,7 +150,7 @@ export function TestimonialsTable({
       <CardContent>
         {testimonials.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-center">
-            <IconQuote className="text-muted-foreground mb-4" size={48} />
+            <Quote className="text-muted-foreground mb-4" size={48} />
             <div className="text-muted-foreground font-medium">
               No testimonials
             </div>
@@ -170,11 +211,7 @@ export function TestimonialsTable({
                                 className="transition-transform active:scale-[0.98]"
                                 disabled={isProcessing}
                                 onClick={() =>
-                                  void runAction(
-                                    item.id,
-                                    approveTestimonialFn,
-                                    "Testimonial approved"
-                                  )
+                                  setPendingConfirm({ action: "approve", item })
                                 }
                                 size="sm"
                               >
@@ -184,11 +221,7 @@ export function TestimonialsTable({
                                 className="transition-transform active:scale-[0.98]"
                                 disabled={isProcessing}
                                 onClick={() =>
-                                  void runAction(
-                                    item.id,
-                                    rejectTestimonialFn,
-                                    "Testimonial rejected"
-                                  )
+                                  setPendingConfirm({ action: "reject", item })
                                 }
                                 size="sm"
                                 variant="destructive"
@@ -219,11 +252,7 @@ export function TestimonialsTable({
                               className="transition-transform active:scale-[0.98]"
                               disabled={isProcessing}
                               onClick={() =>
-                                void runAction(
-                                  item.id,
-                                  approveTestimonialFn,
-                                  "Testimonial approved"
-                                )
+                                setPendingConfirm({ action: "approve", item })
                               }
                               size="sm"
                             >
@@ -240,6 +269,38 @@ export function TestimonialsTable({
           </div>
         )}
       </CardContent>
+      <AlertDialog
+        onOpenChange={(open) => !open && setPendingConfirm(null)}
+        open={pendingConfirm !== null}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{confirm?.title}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingConfirm && confirm
+                ? confirm.description(pendingConfirm.item.fullName)
+                : null}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() =>
+                pendingConfirm &&
+                confirm &&
+                void runAction(
+                  pendingConfirm.item.id,
+                  confirm.run,
+                  confirm.success
+                )
+              }
+              variant={confirm?.destructive ? "destructive" : "default"}
+            >
+              {confirm?.label}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }

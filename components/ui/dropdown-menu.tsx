@@ -1,41 +1,13 @@
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { CheckIcon, ChevronRightIcon, CircleIcon } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type * as React from "react";
-import { createContext, useContext, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
-const DropdownOpenContext = createContext(false);
-
 function DropdownMenu({
-  open,
-  defaultOpen,
-  onOpenChange,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
-  const isControlled = open !== undefined;
-  const [internalOpen, setInternalOpen] = useState(defaultOpen ?? false);
-  const currentOpen = isControlled ? open : internalOpen;
-
-  const handleOpenChange = (next: boolean) => {
-    if (!isControlled) {
-      setInternalOpen(next);
-    }
-    onOpenChange?.(next);
-  };
-
-  return (
-    <DropdownOpenContext.Provider value={currentOpen}>
-      <DropdownMenuPrimitive.Root
-        data-slot="dropdown-menu"
-        defaultOpen={defaultOpen}
-        onOpenChange={handleOpenChange}
-        open={open}
-        {...props}
-      />
-    </DropdownOpenContext.Provider>
-  );
+  return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
 }
 
 function DropdownMenuPortal({
@@ -59,58 +31,25 @@ function DropdownMenuTrigger({
 
 function DropdownMenuContent({
   className,
-  sideOffset = 4,
   container,
-  children,
+  sideOffset = 4,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content> & {
+  /** Portal target. The editor bubble menus keep their dropdowns inside the bubble. */
   container?: HTMLElement | null;
 }) {
-  const open = useContext(DropdownOpenContext);
-  const prefersReducedMotion = useReducedMotion();
-
   return (
-    <AnimatePresence>
-      {open && (
-        <DropdownMenuPrimitive.Portal container={container} forceMount>
-          <DropdownMenuPrimitive.Content
-            asChild
-            data-slot="dropdown-menu-content"
-            forceMount
-            sideOffset={sideOffset}
-            {...props}
-          >
-            <motion.div
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              className={cn(
-                "bg-popover text-popover-foreground z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-[8rem] overflow-x-hidden overflow-y-auto rounded-md border p-1 shadow-md",
-                className
-              )}
-              exit={
-                prefersReducedMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, scale: 0.96, y: -4 }
-              }
-              initial={
-                prefersReducedMotion
-                  ? false
-                  : { opacity: 0, scale: 0.96, y: -4 }
-              }
-              style={{
-                transformOrigin:
-                  "var(--radix-dropdown-menu-content-transform-origin)",
-              }}
-              transition={{
-                duration: prefersReducedMotion ? 0 : 0.18,
-                ease: [0.2, 0, 0, 1],
-              }}
-            >
-              {children}
-            </motion.div>
-          </DropdownMenuPrimitive.Content>
-        </DropdownMenuPrimitive.Portal>
-      )}
-    </AnimatePresence>
+    <DropdownMenuPrimitive.Portal container={container}>
+      <DropdownMenuPrimitive.Content
+        className={cn(
+          "bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-[8rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border p-1 shadow-md",
+          className
+        )}
+        data-slot="dropdown-menu-content"
+        sideOffset={sideOffset}
+        {...props}
+      />
+    </DropdownMenuPrimitive.Portal>
   );
 }
 

@@ -32,58 +32,8 @@ import type { Shot } from "@/lib/project-screenshots";
 import { MAX_SCREENSHOTS } from "@/lib/project-screenshots";
 import { PROJECT_LIMITS } from "@/lib/project-submission";
 import { normalizeProjectWebsiteUrl } from "@/lib/project-url";
+import { TECH_STACK_OPTIONS } from "@/lib/tech-stack";
 import { cn } from "@/lib/utils";
-
-const techOptions: Option[] = [
-  { value: "next.js", label: "Next.js" },
-  { value: "react", label: "React" },
-  { value: "typescript", label: "TypeScript" },
-  { value: "javascript", label: "JavaScript" },
-  { value: "vue", label: "Vue.js" },
-  { value: "angular", label: "Angular" },
-  { value: "svelte", label: "Svelte" },
-  { value: "tailwindcss", label: "Tailwind CSS" },
-  { value: "css", label: "CSS" },
-  { value: "scss", label: "SCSS" },
-  { value: "nodejs", label: "Node.js" },
-  { value: "express", label: "Express.js" },
-  { value: "fastify", label: "Fastify" },
-  { value: "nestjs", label: "NestJS" },
-  { value: "python", label: "Python" },
-  { value: "django", label: "Django" },
-  { value: "flask", label: "Flask" },
-  { value: "fastapi", label: "FastAPI" },
-  { value: "java", label: "Java" },
-  { value: "spring", label: "Spring Boot" },
-  { value: "csharp", label: "C#" },
-  { value: "dotnet", label: ".NET" },
-  { value: "go", label: "Go" },
-  { value: "rust", label: "Rust" },
-  { value: "php", label: "PHP" },
-  { value: "laravel", label: "Laravel" },
-  { value: "mongodb", label: "MongoDB" },
-  { value: "postgresql", label: "PostgreSQL" },
-  { value: "mysql", label: "MySQL" },
-  { value: "sqlite", label: "SQLite" },
-  { value: "redis", label: "Redis" },
-  { value: "supabase", label: "Supabase" },
-  { value: "firebase", label: "Firebase" },
-  { value: "aws", label: "AWS" },
-  { value: "vercel", label: "Vercel" },
-  { value: "netlify", label: "Netlify" },
-  { value: "docker", label: "Docker" },
-  { value: "kubernetes", label: "Kubernetes" },
-  { value: "graphql", label: "GraphQL" },
-  { value: "apollo", label: "Apollo" },
-  { value: "trpc", label: "tRPC" },
-  { value: "prisma", label: "Prisma" },
-  { value: "drizzle", label: "Drizzle" },
-  { value: "shadcn", label: "shadcn/ui" },
-  { value: "chakra", label: "Chakra UI" },
-  { value: "mantine", label: "Mantine" },
-  { value: "antd", label: "Ant Design" },
-  { value: "material-ui", label: "Material-UI" },
-];
 
 export const SCREENSHOTS_DROPZONE_ID = "screenshots-dropzone";
 /** cmdk overrides the tag input's id, so focus finds the input through this wrapper. */
@@ -440,7 +390,7 @@ export function LinksMediaStep({
             )}
             commandProps={{ label: t("form.techStack") }}
             creatable
-            defaultOptions={techOptions}
+            defaultOptions={TECH_STACK_OPTIONS}
             disabled={disabled}
             emptyIndicator={
               <p className="text-muted-foreground text-center text-sm">

@@ -1,9 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import {
-  getCurrentUser as getCurrentUserAction,
-  updateUserProfile as updateUserProfileAction,
-} from "@/lib/actions/user";
+import { updateUserProfile as updateUserProfileAction } from "@/lib/actions/user";
+import { getCurrentUser } from "@/lib/server/auth";
 
 const updateProfileSchema = z.object({
   currentUsername: z.string().min(1),
@@ -34,7 +32,13 @@ export const updateUserProfileFn = createServerFn({ method: "POST" })
  */
 export const getCurrentUserFn = createServerFn({ method: "GET" }).handler(
   async () => {
-    const { user } = await getCurrentUserAction();
-    return user;
+    try {
+      return await getCurrentUser();
+    } catch (error) {
+      // The root route calls this on every page; a failed lookup should
+      // render the page signed out rather than error.
+      console.error("Error fetching current user:", error);
+      return null;
+    }
   }
 );

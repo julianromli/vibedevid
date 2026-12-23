@@ -1,59 +1,44 @@
 import { describe, expect, it } from "vite-plus/test";
+import type { ProjectSubmissionInput } from "@/lib/project-submission";
 import {
   buildProjectFieldErrors,
   buildProjectSubmissionSchema,
   formatProjectFieldErrors,
   PROJECT_FORM_FIELDS,
   PROJECT_LIMITS,
-  parseProjectFormData,
+  projectSubmissionPayloadSchema,
 } from "@/lib/project-submission";
 import { defined } from "@/tests/unit/helpers/defined";
 
 /**
  * Shape-regression tests for the shared Project submission validation module.
- * Pure zod — no database, no React. These lock the wire contract that both
- * the submit and edit flows (client and server) consume.
- *
- * The module's contract: parseProjectFormData() converts FormData strings
- * into the typed model (failing only on malformed list JSON);
- * buildProjectSubmissionSchema() consumes that typed model.
+ * Pure zod — no database, no React. These lock the contract that both the
+ * submit and edit flows (client and server) consume.
  */
 
-function formDataOf(overrides: Partial<Record<string, string>>): FormData {
-  const formData = new FormData();
-  const defaults: Record<string, string> = {
+function inputOf(
+  overrides: Partial<ProjectSubmissionInput> = {}
+): ProjectSubmissionInput {
+  return {
     title: "Pijar Mahir",
     tagline: "",
     description:
       "A learning platform for Indonesian students that helps them prepare for national exams with video lessons and practice questions.",
     category: "education",
-    website_url: "",
-    image_urls: JSON.stringify(["https://utfs.io/f/key-1"]),
-    image_keys: JSON.stringify(["key-1"]),
-    tags: JSON.stringify(["edtech"]),
+    websiteUrl: "",
+    faviconUrl: null,
+    imageUrls: ["https://utfs.io/f/key-1"],
+    imageKeys: ["key-1"],
+    tags: ["edtech"],
+    ...overrides,
   };
-
-  for (const [key, value] of Object.entries({ ...defaults, ...overrides })) {
-    if (value !== undefined) {
-      formData.set(key, value);
-    }
-  }
-
-  return formData;
 }
 
-/** parse + schema over a FormData fixture; returns the schema result. */
-function parseAndValidate(
-  formData: FormData,
+function validate(
+  input: ProjectSubmissionInput,
   categoryNames?: readonly string[]
-): Awaited<
-  ReturnType<ReturnType<typeof buildProjectSubmissionSchema>["safeParse"]>
-> {
-  const parsed = parseProjectFormData(formData);
-  if (!parsed.ok) {
-    throw new Error(`fixture parse failed: ${JSON.stringify(parsed.issues)}`);
-  }
-  return buildProjectSubmissionSchema(categoryNames).safeParse(parsed.input);
+) {
+  return buildProjectSubmissionSchema(categoryNames).safeParse(input);
 }
 
 describe("PROJECT_LIMITS — one truth for field bounds", () => {
@@ -71,64 +56,40 @@ describe("PROJECT_LIMITS — one truth for field bounds", () => {
   });
 });
 
-describe("parseProjectFormData — wire -> typed model", () => {
-  it("parses a valid FormData into the typed model", () => {
-    const parsed = parseProjectFormData(formDataOf({}));
-
-    expect(parsed.ok).toBe(true);
-    if (!parsed.ok) {
-      return;
-    }
-    expect(parsed.input.title).toBe("Pijar Mahir");
-    expect(parsed.input.imageUrls).toEqual(["https://utfs.io/f/key-1"]);
-    expect(parsed.input.imageKeys).toEqual(["key-1"]);
-    expect(parsed.input.tags).toEqual(["edtech"]);
-    expect(parsed.input.websiteUrl).toBe("");
+describe("projectSubmissionPayloadSchema — the server function input", () => {
+  it("accepts the typed submission object", () => {
+    expect(projectSubmissionPayloadSchema.safeParse(inputOf()).success).toBe(
+      true
+    );
   });
 
-  it("fails on malformed list JSON with wire-keyed issues", () => {
-    const parsed = parseProjectFormData(formDataOf({ image_urls: "not-json" }));
-
-    expect(parsed.ok).toBe(false);
-    if (parsed.ok) {
-      return;
-    }
-    expect(parsed.issues).toEqual([
-      {
-        path: PROJECT_FORM_FIELDS.imageUrls,
-        message: "Invalid image URLs format",
-      },
-    ]);
+  it("rejects a non-array list field", () => {
+    const result = projectSubmissionPayloadSchema.safeParse({
+      ...inputOf(),
+      imageUrls: "not-a-list",
+    });
+    expect(result.success).toBe(false);
   });
+});
 
+describe("websiteUrl normalization", () => {
   it("normalizes a bare host into https when valid", () => {
-    const parsed = parseProjectFormData(
-      formDataOf({ website_url: "example.com" })
-    );
-    expect(parsed.ok).toBe(true);
-    if (!parsed.ok) {
-      return;
-    }
-
-    const result = buildProjectSubmissionSchema(["education"]).safeParse(
-      parsed.input
-    );
+    const result = validate(inputOf({ websiteUrl: "example.com" }), [
+      "education",
+    ]);
     expect(result.success).toBe(true);
-    if (!result.success) {
-      throw new Error("Expected the schema to accept the input");
-    }
-    expect(result.data.websiteUrl).toBe("https://example.com");
+    expect(result.data?.websiteUrl).toBe("https://example.com");
   });
 });
 
 describe("buildProjectSubmissionSchema — per-field rules", () => {
   it("accepts a valid submission", () => {
-    const result = parseAndValidate(formDataOf({}), ["education"]);
+    const result = validate(inputOf(), ["education"]);
     expect(result.success).toBe(true);
   });
 
   it("rejects short titles with the server message", () => {
-    const result = parseAndValidate(formDataOf({ title: "ab" }), ["education"]);
+    const result = validate(inputOf({ title: "ab" }), ["education"]);
     expect(result.success).toBe(false);
     const fieldErrors = buildProjectFieldErrors(
       defined(result.error, "result.error")
@@ -137,9 +98,7 @@ describe("buildProjectSubmissionSchema — per-field rules", () => {
   });
 
   it("rejects taglines in the forbidden mid-range (1-9 chars)", () => {
-    const result = parseAndValidate(formDataOf({ tagline: "short" }), [
-      "education",
-    ]);
+    const result = validate(inputOf({ tagline: "short" }), ["education"]);
     expect(result.success).toBe(false);
     const fieldErrors = buildProjectFieldErrors(
       defined(result.error, "result.error")
@@ -150,13 +109,13 @@ describe("buildProjectSubmissionSchema — per-field rules", () => {
   });
 
   it("accepts an empty tagline", () => {
-    const result = parseAndValidate(formDataOf({ tagline: "" }), ["education"]);
+    const result = validate(inputOf({ tagline: "" }), ["education"]);
     expect(result.success).toBe(true);
   });
 
   it("rejects descriptions with too few meaningful words", () => {
-    const result = parseAndValidate(
-      formDataOf({
+    const result = validate(
+      inputOf({
         description: "hello world !!! ... ... ... ... ... ... ...",
       }),
       ["education"]
@@ -171,7 +130,7 @@ describe("buildProjectSubmissionSchema — per-field rules", () => {
   });
 
   it("rejects a website url the normalizer cannot canonicalize", () => {
-    const result = parseAndValidate(formDataOf({ website_url: "not a url" }), [
+    const result = validate(inputOf({ websiteUrl: "not a url" }), [
       "education",
     ]);
     expect(result.success).toBe(false);
@@ -182,9 +141,9 @@ describe("buildProjectSubmissionSchema — per-field rules", () => {
   });
 
   it("rejects screenshots that are not uploaded or a GitHub preview", () => {
-    const result = parseAndValidate(
-      formDataOf({
-        image_urls: JSON.stringify(["https://img.example.com/1.png"]),
+    const result = validate(
+      inputOf({
+        imageUrls: ["https://img.example.com/1.png"],
       }),
       ["education"]
     );
@@ -196,10 +155,7 @@ describe("buildProjectSubmissionSchema — per-field rules", () => {
   });
 
   it("rejects empty image lists", () => {
-    const result = parseAndValidate(
-      formDataOf({ image_urls: JSON.stringify([]) }),
-      ["education"]
-    );
+    const result = validate(inputOf({ imageUrls: [] }), ["education"]);
     expect(result.success).toBe(false);
     const fieldErrors = buildProjectFieldErrors(
       defined(result.error, "result.error")
@@ -209,27 +165,10 @@ describe("buildProjectSubmissionSchema — per-field rules", () => {
     );
   });
 
-  it("rejects non-array image values at parse time", () => {
-    const parsed = parseProjectFormData(formDataOf({ image_urls: "not-json" }));
-    expect(parsed.ok).toBe(false);
-    if (parsed.ok) {
-      return;
-    }
-    expect(parsed.issues[0].message).toBe("Invalid image URLs format");
-  });
-
   it("normalizes and dedupes tags", () => {
-    const parsed = parseProjectFormData(
-      formDataOf({ tags: JSON.stringify(["EdTech", "edtech", "  AI  "]) })
-    );
-    expect(parsed.ok).toBe(true);
-    if (!parsed.ok) {
-      return;
-    }
-
-    const result = buildProjectSubmissionSchema(["education"]).safeParse(
-      parsed.input
-    );
+    const result = validate(inputOf({ tags: ["EdTech", "edtech", "  AI  "] }), [
+      "education",
+    ]);
     expect(result.success).toBe(true);
     if (!result.success) {
       throw new Error("Expected the schema to accept the input");
@@ -239,10 +178,7 @@ describe("buildProjectSubmissionSchema — per-field rules", () => {
 
   it("rejects too many tags", () => {
     const manyTags = Array.from({ length: 11 }, (_, index) => `tag-${index}`);
-    const result = parseAndValidate(
-      formDataOf({ tags: JSON.stringify(manyTags) }),
-      ["education"]
-    );
+    const result = validate(inputOf({ tags: manyTags }), ["education"]);
     expect(result.success).toBe(false);
     const fieldErrors = buildProjectFieldErrors(
       defined(result.error, "result.error")
@@ -251,9 +187,7 @@ describe("buildProjectSubmissionSchema — per-field rules", () => {
   });
 
   it("rejects inactive categories when category names are provided", () => {
-    const result = parseAndValidate(formDataOf({ category: "obsolete" }), [
-      "education",
-    ]);
+    const result = validate(inputOf({ category: "obsolete" }), ["education"]);
     expect(result.success).toBe(false);
     const fieldErrors = buildProjectFieldErrors(
       defined(result.error, "result.error")
@@ -262,14 +196,14 @@ describe("buildProjectSubmissionSchema — per-field rules", () => {
   });
 
   it("accepts any category when no category names are provided (edit path)", () => {
-    const result = parseAndValidate(formDataOf({ category: "anything" }));
+    const result = validate(inputOf({ category: "anything" }));
     expect(result.success).toBe(true);
   });
 });
 
-describe("buildProjectFieldErrors + formatProjectFieldErrors — wire contract", () => {
-  it("maps camelCase schema keys to snake_case wire names", () => {
-    const result = parseAndValidate(formDataOf({ website_url: "not a url" }), [
+describe("buildProjectFieldErrors + formatProjectFieldErrors — error keys", () => {
+  it("maps camelCase schema keys to snake_case form field names", () => {
+    const result = validate(inputOf({ websiteUrl: "not a url" }), [
       "education",
     ]);
     expect(result.success).toBe(false);
@@ -282,10 +216,10 @@ describe("buildProjectFieldErrors + formatProjectFieldErrors — wire contract",
   });
 
   it("formats field errors into a single human-readable string", () => {
-    const result = parseAndValidate(
-      formDataOf({
+    const result = validate(
+      inputOf({
         title: "ab",
-        image_urls: JSON.stringify([]),
+        imageUrls: [],
       }),
       ["education"]
     );
@@ -301,7 +235,7 @@ describe("buildProjectFieldErrors + formatProjectFieldErrors — wire contract",
   });
 });
 
-describe("PROJECT_FORM_FIELDS — seam contract names", () => {
+describe("PROJECT_FORM_FIELDS — form field names", () => {
   it("uses the same field names across flows", () => {
     expect(PROJECT_FORM_FIELDS.title).toBe("title");
     expect(PROJECT_FORM_FIELDS.websiteUrl).toBe("website_url");
@@ -313,14 +247,14 @@ describe("PROJECT_FORM_FIELDS — seam contract names", () => {
 
 describe("favicon_url", () => {
   it("is optional", () => {
-    const result = parseAndValidate(formDataOf({}));
+    const result = validate(inputOf());
     expect(result.success).toBe(true);
     expect(result.data?.faviconUrl).toBeNull();
   });
 
   it("keeps an https URL", () => {
-    const result = parseAndValidate(
-      formDataOf({ favicon_url: " https://vibeboard.app/icon.png " })
+    const result = validate(
+      inputOf({ faviconUrl: " https://vibeboard.app/icon.png " })
     );
     expect(result.success).toBe(true);
     expect(result.data?.faviconUrl).toBe("https://vibeboard.app/icon.png");
@@ -332,7 +266,7 @@ describe("favicon_url", () => {
     "javascript:alert(1)",
     "https://user:pass@vibeboard.app/icon.png",
   ])("rejects %s with a labelled error", (value) => {
-    const result = parseAndValidate(formDataOf({ favicon_url: value }));
+    const result = validate(inputOf({ faviconUrl: value }));
     expect(result.success).toBe(false);
     if (result.success) {
       return;
@@ -348,11 +282,7 @@ describe("favicon_url", () => {
 
 describe("favicon_url on the edit flow", () => {
   it("accepts a typed input that leaves faviconUrl out (the edit form never sends it)", () => {
-    const parsed = parseProjectFormData(formDataOf({}));
-    if (!parsed.ok) {
-      throw new Error("fixture parse failed");
-    }
-    const { faviconUrl: _omitted, ...withoutFavicon } = parsed.input;
+    const { faviconUrl: _omitted, ...withoutFavicon } = inputOf();
     const result = buildProjectSubmissionSchema().safeParse(withoutFavicon);
     expect(result.success).toBe(true);
     expect(result.data?.faviconUrl).toBeNull();

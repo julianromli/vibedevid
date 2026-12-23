@@ -1,13 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import React from "react";
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vite-plus/test";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { HeroSection } from "@/components/sections/hero-section";
 
 const JOIN_COMMUNITY_RE = /join community/iu;
@@ -85,15 +78,9 @@ vi.mock("@/components/ui/button", () => ({
 describe("HeroSection", () => {
   beforeEach(() => {
     resetMessages();
-    vi.useFakeTimers();
   });
 
-  afterEach(() => {
-    vi.runOnlyPendingTimers();
-    vi.useRealTimers();
-  });
-
-  it("renders the animated title words as visible motion spans", () => {
+  it("animates the title words in CSS, never hiding them in the markup", () => {
     const props = {
       joinHref: "https://example.com/join",
       handleViewShowcase: vi.fn(),
@@ -101,10 +88,13 @@ describe("HeroSection", () => {
 
     const { rerender } = render(React.createElement(HeroSection, props));
 
-    // Title words render as Framer Motion spans. The entrance animation is
-    // driven by motion's initial/animate props (and disabled under reduced
-    // motion), so we assert the words render rather than a CSS class.
-    expect(screen.getByText("Build").tagName).toBe("SPAN");
+    // The entrance is a CSS animation, so server HTML is visible before JS
+    // runs and reduced motion turns it off. An inline opacity would hide the
+    // words until hydration.
+    const word = screen.getByText("Build");
+    expect(word.tagName).toBe("SPAN");
+    expect(word).toHaveClass("animate-in", "motion-reduce:animate-none");
+    expect(word.style.opacity).toBe("");
     expect(screen.getByText("Products").tagName).toBe("SPAN");
 
     Object.assign(messages, {

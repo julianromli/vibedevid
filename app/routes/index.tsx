@@ -6,8 +6,8 @@ import HomePageClient from "@/app/home-page-client";
 import { getCategories } from "@/lib/categories";
 import { getDb } from "@/lib/db";
 import { vibeVideos } from "@/lib/db/schema";
-import { getSingleSearchParam, normalizeSortParam } from "@/lib/routes/helpers";
-import { publicPageHead } from "@/lib/seo/page-meta";
+import { parseSortParam } from "@/lib/routes/helpers";
+import { staticPageHead } from "@/lib/seo/page-meta";
 import { loadHomeProjects } from "@/lib/server/home-projects";
 import {
   getCachedJson,
@@ -16,7 +16,7 @@ import {
 } from "@/lib/server/short-ttl-cache";
 import { getApprovedTestimonials } from "@/lib/server/testimonials-public";
 import { getVideoIconKey } from "@/lib/video-icon-key";
-import type { ProjectFilterOption, User, VibeVideo } from "@/types/homepage";
+import type { ProjectFilterOption, SortBy, VibeVideo } from "@/types/homepage";
 
 function resolveInitialFilter(
   categories: Awaited<ReturnType<typeof getCategories>>,
@@ -73,20 +73,20 @@ async function getVibeVideos(): Promise<VibeVideo[]> {
 
 /**
  * Server-only data fetching for the home route. Wrapped in `createServerFn` so
- * the server-only Supabase clients never execute (or get bundled) on the
- * client when the loader re-runs during client-side navigation.
+ * server-only Drizzle queries never execute (or get bundled) on the client
+ * when the loader re-runs during client-side navigation.
  */
 const loadHomeData = createServerFn({ method: "GET" })
   .validator(
     z.object({
       filter: z.string().optional(),
-      sort: z.string().optional(),
+      sort: z.enum(["trending", "top", "newest"]).optional(),
     })
   )
   .handler(async ({ data: search }) => {
     const categoriesPromise = getCategories();
-    const initialSort = normalizeSortParam(getSingleSearchParam(search.sort));
-    const requestedFilter = getSingleSearchParam(search.filter);
+    const initialSort: SortBy = search.sort ?? "newest";
+    const requestedFilter = search.filter;
 
     const projectsPromise = categoriesPromise.then(
       async (resolvedCategories) => {
@@ -137,62 +137,15 @@ const loadHomeData = createServerFn({ method: "GET" })
 export const Route = createFileRoute("/")({
   validateSearch: (
     search: Record<string, unknown>
-  ): { filter?: string; sort?: string } => ({
+  ): { filter?: string; sort?: SortBy } => ({
     filter: typeof search.filter === "string" ? search.filter : undefined,
-    sort: typeof search.sort === "string" ? search.sort : undefined,
+    sort: parseSortParam(search.sort),
   }),
   loaderDeps: ({ search }) => ({ filter: search.filter, sort: search.sort }),
-  loader: async ({ deps, context }) => {
-    const data = await loadHomeData({
-      data: { filter: deps.filter, sort: deps.sort },
-    });
-    // Reuse the user already resolved in the root `beforeLoad` instead of
-    // re-querying it here (saves a `users` SELECT per homepage request).
-    const { currentUser } = context;
-    const initialUser: User | null = currentUser
-      ? {
-          id: currentUser.id,
-          name: currentUser.name,
-          email: currentUser.email,
-          avatar: currentUser.avatar,
-          username: currentUser.username,
-          role: currentUser.role ?? null,
-        }
-      : null;
-
-    return {
-      ...data,
-      initialIsLoggedIn: !!currentUser,
-      initialUser,
-    };
-  },
+  loader: ({ deps }) =>
+    loadHomeData({ data: { filter: deps.filter, sort: deps.sort } }),
   // Consolidate `?filter`/`?sort` variants onto the clean homepage URL so
   // crawlers don't treat each combination as a separate duplicate page.
-  head: () =>
-    publicPageHead({
-      title: "VibeDev ID — Komunitas Vibe Coding No. 1 di Indonesia",
-      description:
-        "Komunitas vibe coding Indonesia. Showcase project, event, blog, dan belajar coding dengan AI.",
-      path: "/",
-    }),
-  component: HomeRoute,
+  head: ({ match }) => staticPageHead("home", "/", match.context.locale),
+  component: HomePageClient,
 });
-
-function HomeRoute() {
-  const data = Route.useLoaderData();
-
-  return (
-    <HomePageClient
-      initialCategories={data.initialCategories}
-      initialError={data.initialError}
-      initialFilter={data.initialFilter}
-      initialIsLoggedIn={data.initialIsLoggedIn}
-      initialNextCursor={data.initialNextCursor}
-      initialProjects={data.initialProjects}
-      initialSort={data.initialSort}
-      initialTestimonials={data.initialTestimonials}
-      initialUser={data.initialUser}
-      initialVibeVideos={data.initialVibeVideos}
-    />
-  );
-}

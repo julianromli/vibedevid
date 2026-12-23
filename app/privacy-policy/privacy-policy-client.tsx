@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { PageBreadcrumbs } from "@/components/seo/page-breadcrumbs";
 import { Footer } from "@/components/ui/footer";
 import { Navbar } from "@/components/ui/navbar";
-import { useCurrentUser } from "@/hooks/use-current-user";
 
 const updatedAt = "20 February 2026";
 const effectiveAt = "20 February 2026";
@@ -136,18 +135,16 @@ const sections: LegalSection[] = [
 ];
 
 export function PrivacyPolicyClient() {
-  const user = useCurrentUser();
-  const isLoggedIn = Boolean(user);
   const { t } = useTranslation("common");
 
   return (
-    <div className="bg-background min-h-screen">
-      <Navbar
-        isLoggedIn={isLoggedIn}
-        showNavigation={true}
-        user={user || undefined}
-      />
-      <main className="pt-28 pb-16">
+    <div className="bg-background min-h-svh">
+      <Navbar showNavigation={true} />
+      <main
+        className="pt-28 pb-16 outline-none"
+        id="main-content"
+        tabIndex={-1}
+      >
         <section className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
           <PageBreadcrumbs
             items={[

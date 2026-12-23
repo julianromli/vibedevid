@@ -1,4 +1,4 @@
-import { relations, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
@@ -353,34 +353,3 @@ export const faqs = pgTable("faqs", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow(),
 });
-
-// Relations
-export const usersRelations = relations(users, ({ many }) => ({
-  projects: many(projects),
-  posts: many(posts),
-  comments: many(comments),
-  likes: many(likes),
-}));
-
-export const projectsRelations = relations(projects, ({ one, many }) => ({
-  author: one(users, { fields: [projects.authorId], references: [users.id] }),
-  comments: many(comments),
-  likes: many(likes),
-  views: many(views),
-}));
-
-export const postsRelations = relations(posts, ({ one, many }) => ({
-  author: one(users, { fields: [posts.authorId], references: [users.id] }),
-  comments: many(comments),
-  likes: many(likes),
-  views: many(views),
-  blogPostTags: many(blogPostTags),
-}));
-
-export const blogPostTagsRelations = relations(blogPostTags, ({ one }) => ({
-  post: one(posts, { fields: [blogPostTags.postId], references: [posts.id] }),
-  tag: one(postTags, {
-    fields: [blogPostTags.tagId],
-    references: [postTags.id],
-  }),
-}));

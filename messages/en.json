@@ -1,26 +1,62 @@
 {
   "metadata": {
-    "title": "VibeDev ID - Vibe Coding Community #1 in Indonesia | AI-Powered Coding",
-    "titleTemplate": "%s | VibeDev ID",
-    "description": "Join VibeDev ID, Indonesia's vibe coding community. Learn AI-powered coding, collaborate on open source projects, and meet fellow vibe coders. Weekly events + community support.",
-    "ogTitle": "VibeDev ID - Vibe Coding Community #1 in Indonesia",
-    "ogDescription": "Indonesia's vibe coding community: learn AI-powered coding, open source projects, weekly events.",
-    "ogImageAlt": "Indonesia's Vibe Coding Community",
-    "twitterDescription": "Learn AI-powered coding with Indonesia's vibe coding community.",
+    "siteDescription": "Indonesia's vibe coding community.",
     "pages": {
+      "home": {
+        "title": "VibeDev ID — Vibe Coding Community #1 in Indonesia",
+        "description": "Indonesia's vibe coding community. Project showcase, events, blog, and learning to code with AI."
+      },
       "projects": {
-        "title": "Projects",
-        "description": "Browse and filter projects built by the Indonesian vibe coding community."
+        "title": "Indonesian Vibe Coding Project Showcase | VibeDev ID",
+        "description": "Browse and filter projects from Indonesia's vibe coding community. See what Indonesian developers build with AI coding tools."
       },
       "blog": {
-        "title": "Blog",
-        "description": "Read articles, tutorials, and community updates from VibeDev ID."
+        "title": "Blog | VibeDev ID",
+        "description": "Articles, tutorials, and stories about vibe coding, AI, and software development from the VibeDev ID community."
       },
       "events": {
-        "title": "Events",
-        "description": "Discover upcoming AI and dev community events from VibeDev ID."
+        "title": "AI & Coding Events in Indonesia | VibeDev ID",
+        "description": "Events, meetups, and workshops about AI and coding in Indonesia from the VibeDev ID community."
+      },
+      "privacy": {
+        "title": "Privacy Policy | VibeDev ID",
+        "description": "The VibeDev ID Privacy Policy explains how personal data is collected, used, and protected, and the rights users have over it."
+      },
+      "terms": {
+        "title": "Terms of Service | VibeDev ID",
+        "description": "The VibeDev ID Terms of Service cover account use, content contributions, moderation, and the legal terms of the community platform."
+      },
+      "auth": {
+        "title": "Sign In | VibeDev ID"
+      },
+      "testimonial": {
+        "title": "Send a testimonial | VibeDev ID"
+      },
+      "onboarding": {
+        "title": "Choose a username | VibeDev ID"
       }
-    }
+    },
+    "projectNotFound": "Project Not Found | VibeDev ID",
+    "postNotFound": "Post Not Found | VibeDev ID",
+    "postNotFoundDescription": "The blog post you are looking for does not exist.",
+    "postDescription": "Read {{title}} on the VibeDev ID blog.",
+    "eventNotFound": "Event Not Found | VibeDev ID",
+    "profileDescription": "{{name}}'s profile on VibeDev ID"
+  },
+  "eventList": {
+    "category": "Category",
+    "location": "Location",
+    "sort": "Sort",
+    "all": "All",
+    "sortNearest": "Nearest",
+    "sortLatest": "Latest",
+    "viewMode": "Layout",
+    "gridView": "Grid view",
+    "listView": "List view",
+    "empty": "No events match these filters",
+    "resetFilters": "Reset filters",
+    "showing_one": "Showing {{count}} AI event in Indonesia",
+    "showing_other": "Showing {{count}} AI events in Indonesia"
   },
   "common": {
     "signIn": "Sign In",
@@ -29,6 +65,9 @@
     "myPosts": "My Posts",
     "write": "Write",
     "writePost": "Write a Post",
+    "pagination": "Pagination",
+    "previousPage": "Previous",
+    "nextPage": "Next",
     "close": "Close",
     "submitProject": "Submit Project",
     "all": "All",
@@ -39,6 +78,8 @@
     "blogIntro": "Articles, tutorials, and stories about vibe coding, AI, and software from the VibeDev ID community.",
     "eventsTitle": "AI and coding events in Indonesia",
     "eventsIntro": "Workshops, meetups, conferences, and hackathons about AI and coding from the VibeDev ID community.",
+    "editProfileDescription": "Update your photo, name, username, bio, location, and links.",
+    "uploadImageDescription": "Choose a JPG, PNG, or WebP image, then drag and zoom to crop it.",
     "breadcrumbs": {
       "home": "Home",
       "projects": "Projects",
@@ -50,13 +91,17 @@
   },
   "settings": {
     "language": "Language",
+    "switchLanguage": "Switch language",
     "theme": "Theme"
   },
   "navbar": {
     "home": "Home",
     "projects": "Project",
     "blogs": "Blog",
-    "events": "Event"
+    "events": "Event",
+    "menu": "Menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
   },
   "hero": {
     "announcement": "2000+ Members Active",
@@ -70,7 +115,11 @@
   "toast": {
     "signOutSuccess": "Successfully signed out! 👋 See you again!",
     "signOutError": "Failed to sign out. Please try again!",
-    "generalError": "An error occurred while signing out"
+    "generalError": "An error occurred while signing out",
+    "uploadFailed": "The upload failed. Try again in a moment.",
+    "uploadTooLarge": "This image is too large. Choose a smaller one.",
+    "uploadTooMany": "Too many images at once. Upload fewer and try again.",
+    "uploadWrongType": "Only JPG, PNG and WebP images can be uploaded."
   },
   "projectShowcase": {
     "title": "Indonesian Developer Project Showcase",

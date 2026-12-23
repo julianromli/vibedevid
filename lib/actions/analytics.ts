@@ -1,5 +1,7 @@
-import { and, count, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
-import { requireAdmin } from "@/lib/auth/permissions";
+import type { SQL } from "drizzle-orm";
+import { and, count, desc, eq, gte, lte, sql } from "drizzle-orm";
+import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
+import { USER_ROLE } from "@/lib/auth/roles";
 import { getDb } from "@/lib/db";
 import {
   blogReports,
@@ -11,7 +13,7 @@ import {
   users,
   views,
 } from "@/lib/db/schema";
-import { requireUser } from "@/lib/server/auth";
+import { requireAdminUser } from "@/lib/server/auth";
 
 export interface PlatformStats {
   new_posts_today: number;
@@ -91,21 +93,41 @@ function initDateMap(days: number, startDate: Date) {
   return dateMap;
 }
 
-function countByDateKey(dateMap: Map<string, number>, dates: (Date | null)[]) {
-  for (const date of dates) {
-    if (date) {
-      const [key] = date.toISOString().split("T");
-      if (dateMap.has(key)) {
-        dateMap.set(key, (dateMap.get(key) || 0) + 1);
-      }
-    }
-  }
+/** UTC calendar day of a timestamp column, as "YYYY-MM-DD". */
+function utcDay(column: PgColumn) {
+  return sql<string>`to_char(${column} at time zone 'UTC', 'YYYY-MM-DD')`;
 }
 
-async function checkAdminAccess() {
-  const user = await requireUser();
-  await requireAdmin(user.id);
-  return user;
+/** Rows per UTC day since `since`, counted in SQL. */
+function countPerDay(table: PgTable, column: PgColumn, since: Date) {
+  const day = utcDay(column);
+  return getDb()
+    .select({ day, total: count() })
+    .from(table)
+    .where(gte(column, since))
+    .groupBy(day);
+}
+
+/** `dateMap` (from initDateMap) with each in-range day's count filled in. */
+function fillDateMap(
+  dateMap: Map<string, number>,
+  rows: { day: string; total: number }[]
+) {
+  for (const row of rows) {
+    if (dateMap.has(row.day)) {
+      dateMap.set(row.day, Number(row.total) || 0);
+    }
+  }
+  return dateMap;
+}
+
+/** Scalar `count(*)` subquery, so one select can return many counts. */
+function countOf(table: PgTable, where?: SQL) {
+  return (
+    where
+      ? sql`(select count(*) from ${table} where ${where})`
+      : sql`(select count(*) from ${table})`
+  ).mapWith(Number);
 }
 
 export async function getPlatformStats(): Promise<{
@@ -114,57 +136,33 @@ export async function getPlatformStats(): Promise<{
   error?: string;
 }> {
   try {
-    await checkAdminAccess();
+    await requireAdminUser();
 
     const db = getDb();
     const [today] = new Date().toISOString().split("T");
     const todayStart = new Date(today);
 
-    const [
-      usersResult,
-      projectsResult,
-      postsResult,
-      commentsResult,
-      likesResult,
-      viewsResult,
-      newUsersToday,
-      newProjectsToday,
-      newPostsToday,
-    ] = await Promise.all([
-      db.select({ value: count() }).from(users),
-      db.select({ value: count() }).from(projects),
-      db.select({ value: count() }).from(posts),
-      db.select({ value: count() }).from(comments),
-      db.select({ value: count() }).from(likes),
-      db.select({ value: count() }).from(views),
-      db
-        .select({ value: count() })
-        .from(users)
-        .where(gte(users.joinedAt, todayStart)),
-      db
-        .select({ value: count() })
-        .from(projects)
-        .where(gte(projects.createdAt, todayStart)),
-      db
-        .select({ value: count() })
-        .from(posts)
-        .where(gte(posts.createdAt, todayStart)),
-    ]);
+    const [stats] = await db
+      .select({
+        total_users: count(),
+        new_users_today:
+          sql`count(*) filter (where ${gte(users.joinedAt, todayStart)})`.mapWith(
+            Number
+          ),
+        total_projects: countOf(projects),
+        new_projects_today: countOf(
+          projects,
+          gte(projects.createdAt, todayStart)
+        ),
+        total_posts: countOf(posts),
+        new_posts_today: countOf(posts, gte(posts.createdAt, todayStart)),
+        total_comments: countOf(comments),
+        total_likes: countOf(likes),
+        total_views: countOf(views),
+      })
+      .from(users);
 
-    return {
-      success: true,
-      stats: {
-        total_users: usersResult[0]?.value || 0,
-        total_projects: projectsResult[0]?.value || 0,
-        total_posts: postsResult[0]?.value || 0,
-        total_comments: commentsResult[0]?.value || 0,
-        total_likes: likesResult[0]?.value || 0,
-        total_views: viewsResult[0]?.value || 0,
-        new_users_today: newUsersToday[0]?.value || 0,
-        new_projects_today: newProjectsToday[0]?.value || 0,
-        new_posts_today: newPostsToday[0]?.value || 0,
-      },
-    };
+    return { success: true, stats };
   } catch (error) {
     console.error("Get platform stats error:", error);
     return {
@@ -177,74 +175,54 @@ export async function getPlatformStats(): Promise<{
   }
 }
 
+function toTrendingItem(row: {
+  id: string | number;
+  title: string;
+  viewCount: number;
+  likeCount: number;
+  createdAt: Date | null;
+  authorName: string | null;
+}): TrendingItem {
+  return {
+    id: row.id,
+    title: row.title,
+    views: Number(row.viewCount) || 0,
+    likes: Number(row.likeCount) || 0,
+    author: row.authorName || "Unknown",
+    created_at: row.createdAt?.toISOString() ?? "",
+  };
+}
+
 export async function getMostViewedProjects(limit = 10): Promise<{
   success: boolean;
   projects?: TrendingItem[];
   error?: string;
 }> {
   try {
-    await checkAdminAccess();
+    await requireAdminUser();
 
     const db = getDb();
 
+    const projectViewCount = sql<number>`count(${views.id})::int`;
     const projectRows = await db
       .select({
         id: projects.id,
         title: projects.title,
+        viewCount: projectViewCount,
+        likeCount: sql<number>`(select count(*)::int from ${likes} where ${likes.projectId} = ${projects.id})`,
         createdAt: projects.createdAt,
         authorName: users.displayName,
       })
       .from(projects)
       .innerJoin(users, eq(projects.authorId, users.id))
-      .orderBy(desc(projects.createdAt))
-      .limit(100);
-
-    const projectIds = projectRows.map((p) => p.id);
-
-    const [viewRows, likeRows] = await Promise.all([
-      projectIds.length > 0
-        ? db
-            .select({ projectId: views.projectId })
-            .from(views)
-            .where(inArray(views.projectId, projectIds))
-        : Promise.resolve([]),
-      projectIds.length > 0
-        ? db
-            .select({ projectId: likes.projectId })
-            .from(likes)
-            .where(inArray(likes.projectId, projectIds))
-        : Promise.resolve([]),
-    ]);
-
-    const viewsCount: Record<number, number> = {};
-    const likesCount: Record<number, number> = {};
-
-    for (const view of viewRows) {
-      if (view.projectId) {
-        viewsCount[view.projectId] = (viewsCount[view.projectId] || 0) + 1;
-      }
-    }
-
-    for (const like of likeRows) {
-      if (like.projectId) {
-        likesCount[like.projectId] = (likesCount[like.projectId] || 0) + 1;
-      }
-    }
-
-    const formattedProjects: TrendingItem[] = projectRows.map((project) => ({
-      id: project.id,
-      title: project.title,
-      views: viewsCount[project.id] || 0,
-      likes: likesCount[project.id] || 0,
-      author: project.authorName || "Unknown",
-      created_at: project.createdAt?.toISOString() ?? "",
-    }));
-
-    formattedProjects.sort((a, b) => b.views - a.views);
+      .leftJoin(views, eq(views.projectId, projects.id))
+      .groupBy(projects.id, users.displayName)
+      .orderBy(desc(projectViewCount), desc(projects.createdAt))
+      .limit(limit);
 
     return {
       success: true,
-      projects: formattedProjects.slice(0, limit),
+      projects: projectRows.map(toTrendingItem),
     };
   } catch (error) {
     console.error("Get most viewed projects error:", error);
@@ -261,7 +239,7 @@ export async function getMostViewedPosts(limit = 10): Promise<{
   error?: string;
 }> {
   try {
-    await checkAdminAccess();
+    await requireAdminUser();
 
     const db = getDb();
 
@@ -271,6 +249,7 @@ export async function getMostViewedPosts(limit = 10): Promise<{
         id: posts.id,
         title: posts.title,
         viewCount: postViewCount,
+        likeCount: sql<number>`(select count(*)::int from ${likes} where ${likes.postId} = ${posts.id})`,
         createdAt: posts.createdAt,
         authorName: users.displayName,
       })
@@ -282,35 +261,9 @@ export async function getMostViewedPosts(limit = 10): Promise<{
       .orderBy(desc(postViewCount), desc(posts.createdAt))
       .limit(limit);
 
-    const postIds = postRows.map((p) => p.id);
-
-    const likeRows =
-      postIds.length > 0
-        ? await db
-            .select({ postId: likes.postId })
-            .from(likes)
-            .where(inArray(likes.postId, postIds))
-        : [];
-
-    const likesCount: Record<string, number> = {};
-    for (const like of likeRows) {
-      if (like.postId) {
-        likesCount[like.postId] = (likesCount[like.postId] || 0) + 1;
-      }
-    }
-
-    const formattedPosts: TrendingItem[] = postRows.map((post) => ({
-      id: post.id,
-      title: post.title,
-      views: Number(post.viewCount) || 0,
-      likes: likesCount[post.id] || 0,
-      author: post.authorName || "Unknown",
-      created_at: post.createdAt?.toISOString() ?? "",
-    }));
-
     return {
       success: true,
-      posts: formattedPosts,
+      posts: postRows.map(toTrendingItem),
     };
   } catch (error) {
     console.error("Get most viewed posts error:", error);
@@ -327,55 +280,38 @@ export async function getContentGrowthTimeSeries(days = 30): Promise<{
   error?: string;
 }> {
   try {
-    await checkAdminAccess();
+    await requireAdminUser();
 
-    const db = getDb();
-    const { startIso, days: rangeDays, startDateKey } = buildDateRange(days);
+    const { startIso, days: rangeDays } = buildDateRange(days);
     const startDate = new Date(startIso);
 
-    const [usersResult, projectsResult, postsResult] = await Promise.all([
-      db
-        .select({ joinedAt: users.joinedAt })
-        .from(users)
-        .where(gte(users.joinedAt, startDate)),
-      db
-        .select({ createdAt: projects.createdAt })
-        .from(projects)
-        .where(gte(projects.createdAt, startDate)),
-      db
-        .select({ createdAt: posts.createdAt })
-        .from(posts)
-        .where(gte(posts.createdAt, startDate)),
+    const [userRows, projectRows, postRows] = await Promise.all([
+      countPerDay(users, users.joinedAt, startDate),
+      countPerDay(projects, projects.createdAt, startDate),
+      countPerDay(posts, posts.createdAt, startDate),
     ]);
 
-    const usersByDate = initDateMap(rangeDays, startDate);
-    const projectsByDate = initDateMap(rangeDays, startDate);
-    const postsByDate = initDateMap(rangeDays, startDate);
-
-    countByDateKey(
-      usersByDate,
-      usersResult.map((row) => row.joinedAt)
+    const usersByDate = fillDateMap(
+      initDateMap(rangeDays, startDate),
+      userRows
+    );
+    const projectsByDate = fillDateMap(
+      initDateMap(rangeDays, startDate),
+      projectRows
+    );
+    const postsByDate = fillDateMap(
+      initDateMap(rangeDays, startDate),
+      postRows
     );
 
-    countByDateKey(
-      projectsByDate,
-      projectsResult.map((row) => row.createdAt)
-    );
-
-    countByDateKey(
-      postsByDate,
-      postsResult.map((row) => row.createdAt)
-    );
-
-    const dates = Array.from(usersByDate.keys()).sort();
-    const data: ContentGrowthPoint[] = dates
-      .filter((date) => date >= startDateKey)
-      .map((date) => ({
+    const data: ContentGrowthPoint[] = Array.from(usersByDate.keys()).map(
+      (date) => ({
         date,
         users: usersByDate.get(date) || 0,
         projects: projectsByDate.get(date) || 0,
         posts: postsByDate.get(date) || 0,
-      }));
+      })
+    );
 
     return { success: true, data };
   } catch (error) {
@@ -396,7 +332,7 @@ export async function getProjectsByCategory(limit = 8): Promise<{
   error?: string;
 }> {
   try {
-    await checkAdminAccess();
+    await requireAdminUser();
 
     const db = getDb();
     const rows = await db
@@ -438,19 +374,22 @@ export async function getUsersByRole(): Promise<{
   error?: string;
 }> {
   try {
-    await checkAdminAccess();
+    await requireAdminUser();
 
     const db = getDb();
-    const data = await db.select({ role: users.role }).from(users);
+    const rows = await db
+      .select({ role: users.role, total: count() })
+      .from(users)
+      .groupBy(users.role);
 
     const counts = { admin: 0, moderator: 0, user: 0 };
-    for (const row of data) {
-      if (row.role === 0) {
-        counts.admin += 1;
-      } else if (row.role === 1) {
-        counts.moderator += 1;
+    for (const row of rows) {
+      if (row.role === USER_ROLE.ADMIN) {
+        counts.admin += row.total;
+      } else if (row.role === USER_ROLE.MODERATOR) {
+        counts.moderator += row.total;
       } else {
-        counts.user += 1;
+        counts.user += row.total;
       }
     }
 
@@ -478,24 +417,15 @@ export async function getPostsByStatus(): Promise<{
   error?: string;
 }> {
   try {
-    await checkAdminAccess();
+    await requireAdminUser();
 
     const db = getDb();
-
-    const [draft, published, archived] = await Promise.all([
-      db
-        .select({ value: count() })
-        .from(posts)
-        .where(eq(posts.status, "draft")),
-      db
-        .select({ value: count() })
-        .from(posts)
-        .where(eq(posts.status, "published")),
-      db
-        .select({ value: count() })
-        .from(posts)
-        .where(eq(posts.status, "archived")),
-    ]);
+    const rows = await db
+      .select({ status: posts.status, total: count() })
+      .from(posts)
+      .groupBy(posts.status);
+    const countFor = (status: string) =>
+      rows.find((row) => row.status === status)?.total ?? 0;
 
     return {
       success: true,
@@ -503,14 +433,10 @@ export async function getPostsByStatus(): Promise<{
         {
           status: "published",
           label: "Published",
-          count: published[0]?.value || 0,
+          count: countFor("published"),
         },
-        { status: "draft", label: "Draft", count: draft[0]?.value || 0 },
-        {
-          status: "archived",
-          label: "Archived",
-          count: archived[0]?.value || 0,
-        },
+        { status: "draft", label: "Draft", count: countFor("draft") },
+        { status: "archived", label: "Archived", count: countFor("archived") },
       ],
     };
   } catch (error) {
@@ -529,52 +455,30 @@ export async function getCommunityHealthCounts(): Promise<{
   error?: string;
 }> {
   try {
-    await checkAdminAccess();
+    await requireAdminUser();
 
     const db = getDb();
+    const [counts] = await db
+      .select({
+        pending_events:
+          sql`count(*) filter (where ${eq(events.approved, false)})`.mapWith(
+            Number
+          ),
+        approved_events:
+          sql`count(*) filter (where ${eq(events.approved, true)})`.mapWith(
+            Number
+          ),
+        pending_reports: countOf(
+          blogReports,
+          eq(blogReports.status, "pending")
+        ),
+        featured_projects: countOf(projects, eq(projects.featured, true)),
+        featured_posts: countOf(posts, eq(posts.featured, true)),
+        suspended_users: countOf(users, eq(users.isSuspended, true)),
+      })
+      .from(events);
 
-    const [
-      pendingEvents,
-      approvedEvents,
-      pendingReports,
-      featuredProjects,
-      featuredPosts,
-      suspendedUsers,
-    ] = await Promise.all([
-      db
-        .select({ value: count() })
-        .from(events)
-        .where(eq(events.approved, false)),
-      db
-        .select({ value: count() })
-        .from(events)
-        .where(eq(events.approved, true)),
-      db
-        .select({ value: count() })
-        .from(blogReports)
-        .where(eq(blogReports.status, "pending")),
-      db
-        .select({ value: count() })
-        .from(projects)
-        .where(eq(projects.featured, true)),
-      db.select({ value: count() }).from(posts).where(eq(posts.featured, true)),
-      db
-        .select({ value: count() })
-        .from(users)
-        .where(eq(users.isSuspended, true)),
-    ]);
-
-    return {
-      success: true,
-      counts: {
-        pending_events: pendingEvents[0]?.value || 0,
-        approved_events: approvedEvents[0]?.value || 0,
-        pending_reports: pendingReports[0]?.value || 0,
-        featured_projects: featuredProjects[0]?.value || 0,
-        featured_posts: featuredPosts[0]?.value || 0,
-        suspended_users: suspendedUsers[0]?.value || 0,
-      },
-    };
+    return { success: true, counts };
   } catch (error) {
     console.error("Get community health counts error:", error);
     return {
@@ -595,33 +499,22 @@ export async function getPeriodSignupStats(days = 30): Promise<{
   error?: string;
 }> {
   try {
-    await checkAdminAccess();
+    await requireAdminUser();
 
     const db = getDb();
     const { startIso } = buildDateRange(days);
     const startDate = new Date(startIso);
 
-    const [usersResult, projectsResult, postsResult] = await Promise.all([
-      db
-        .select({ value: count() })
-        .from(users)
-        .where(gte(users.joinedAt, startDate)),
-      db
-        .select({ value: count() })
-        .from(projects)
-        .where(gte(projects.createdAt, startDate)),
-      db
-        .select({ value: count() })
-        .from(posts)
-        .where(gte(posts.createdAt, startDate)),
-    ]);
+    const [stats] = await db
+      .select({
+        new_users: count(),
+        new_projects: countOf(projects, gte(projects.createdAt, startDate)),
+        new_posts: countOf(posts, gte(posts.createdAt, startDate)),
+      })
+      .from(users)
+      .where(gte(users.joinedAt, startDate));
 
-    return {
-      success: true,
-      new_users: usersResult[0]?.value || 0,
-      new_projects: projectsResult[0]?.value || 0,
-      new_posts: postsResult[0]?.value || 0,
-    };
+    return { success: true, ...stats };
   } catch (error) {
     console.error("Get period signup stats error:", error);
     return {
@@ -643,98 +536,44 @@ export async function getAnalyticsTimeSeries(days = 30): Promise<{
   error?: string;
 }> {
   try {
-    await checkAdminAccess();
+    await requireAdminUser();
 
     const db = getDb();
+    const { startIso, startDateKey, endDateKey } = buildDateRange(days);
+    const startDate = new Date(startIso);
 
-    const endDate = new Date();
-    const startDate = new Date();
-    startDate.setDate(startDate.getDate() - days);
-    const [startDateKey] = startDate.toISOString().split("T");
-    const [endDateKey] = endDate.toISOString().split("T");
-
+    const viewDay = sql<string>`${views.viewDate}::text`;
     const [viewRows, likeRows, commentRows] = await Promise.all([
       db
-        .select({ viewDate: views.viewDate })
+        .select({ day: viewDay, total: count() })
         .from(views)
         .where(
           and(
             gte(views.viewDate, startDateKey),
             lte(views.viewDate, endDateKey)
           )
-        ),
-      db
-        .select({ createdAt: likes.createdAt })
-        .from(likes)
-        .where(gte(likes.createdAt, startDate)),
-      db
-        .select({ createdAt: comments.createdAt })
-        .from(comments)
-        .where(gte(comments.createdAt, startDate)),
+        )
+        .groupBy(views.viewDate),
+      countPerDay(likes, likes.createdAt, startDate),
+      countPerDay(comments, comments.createdAt, startDate),
     ]);
 
-    const dateMap = new Map<
-      string,
-      { views: number; likes: number; comments: number }
-    >();
-
     // Inclusive of today (see initDateMap), so the series length is stable.
-    for (let i = 0; i <= days; i += 1) {
-      const date = new Date(startDate);
-      date.setDate(date.getDate() + i);
-      const [dateStr] = date.toISOString().split("T");
-      dateMap.set(dateStr, { views: 0, likes: 0, comments: 0 });
-    }
-
-    for (const view of viewRows) {
-      if (view.viewDate) {
-        const current = dateMap.get(view.viewDate) || {
-          views: 0,
-          likes: 0,
-          comments: 0,
-        };
-        current.views += 1;
-        dateMap.set(view.viewDate, current);
-      }
-    }
-
-    for (const like of likeRows) {
-      if (like.createdAt) {
-        const [dateStr] = like.createdAt.toISOString().split("T");
-        const current = dateMap.get(dateStr) || {
-          views: 0,
-          likes: 0,
-          comments: 0,
-        };
-        current.likes += 1;
-        dateMap.set(dateStr, current);
-      }
-    }
-
-    for (const comment of commentRows) {
-      if (comment.createdAt) {
-        const [dateStr] = comment.createdAt.toISOString().split("T");
-        const current = dateMap.get(dateStr) || {
-          views: 0,
-          likes: 0,
-          comments: 0,
-        };
-        current.comments += 1;
-        dateMap.set(dateStr, current);
-      }
-    }
-
-    const sortedDates = Array.from(dateMap.entries()).sort((a, b) =>
-      a[0].localeCompare(b[0])
+    const viewsByDate = fillDateMap(initDateMap(days, startDate), viewRows);
+    const likesByDate = fillDateMap(initDateMap(days, startDate), likeRows);
+    const commentsByDate = fillDateMap(
+      initDateMap(days, startDate),
+      commentRows
     );
+    const dates = Array.from(viewsByDate.keys());
 
     return {
       success: true,
       data: {
-        dates: sortedDates.map(([date]) => date),
-        views: sortedDates.map(([, data]) => data.views),
-        likes: sortedDates.map(([, data]) => data.likes),
-        comments: sortedDates.map(([, data]) => data.comments),
+        dates,
+        views: dates.map((date) => viewsByDate.get(date) || 0),
+        likes: dates.map((date) => likesByDate.get(date) || 0),
+        comments: dates.map((date) => commentsByDate.get(date) || 0),
       },
     };
   } catch (error) {

@@ -1,14 +1,9 @@
-import {
-  IconFolder,
-  IconHeart,
-  IconMessageCircle,
-  IconNews,
-} from "@tabler/icons-react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
+import { Folder, Heart, MessageCircle, Newspaper } from "lucide-react";
 import { useState } from "react";
+import { TablePagination } from "@/app/(admin)/dashboard/components/table-pagination";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -17,7 +12,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { DEFAULT_PAGE_SIZE } from "@/lib/actions/admin/schemas";
 import type { AdminUser } from "@/lib/actions/admin/users";
 import { UserActions } from "./user-actions";
 import { UserRoleDialog } from "./user-role-dialog";
@@ -35,15 +29,6 @@ export function UsersTable({
   totalCount,
   currentPage,
 }: UsersTableProps) {
-  const navigate = useNavigate();
-  const firstRow = (currentPage - 1) * DEFAULT_PAGE_SIZE + 1;
-  const lastRow = Math.min(firstRow + users.length - 1, totalCount);
-  const goToPage = (page: number) => {
-    navigate({
-      to: "/dashboard",
-      search: (prev) => ({ ...prev, page: String(page) }),
-    });
-  };
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [suspendingUser, setSuspendingUser] = useState<AdminUser | null>(null);
   const [viewingStats, setViewingStats] = useState<AdminUser | null>(null);
@@ -122,19 +107,19 @@ export function UsersTable({
                       onClick={() => setViewingStats(user)}
                       type="button"
                     >
-                      <IconFolder className="h-3.5 w-3.5" />
+                      <Folder className="h-3.5 w-3.5" />
                       {user.stats.projects_count}
                     </button>
                     <span className="flex items-center gap-1">
-                      <IconNews className="h-3.5 w-3.5" />
+                      <Newspaper className="h-3.5 w-3.5" />
                       {user.stats.posts_count}
                     </span>
                     <span className="flex items-center gap-1">
-                      <IconMessageCircle className="h-3.5 w-3.5" />
+                      <MessageCircle className="h-3.5 w-3.5" />
                       {user.stats.comments_count}
                     </span>
                     <span className="flex items-center gap-1">
-                      <IconHeart className="h-3.5 w-3.5" />
+                      <Heart className="h-3.5 w-3.5" />
                       {user.stats.likes_received}
                     </span>
                   </div>
@@ -167,31 +152,12 @@ export function UsersTable({
         </Table>
       </div>
 
-      <div className="flex items-center justify-between py-4">
-        <div className="text-muted-foreground text-sm">
-          {totalCount === 0
-            ? "No users"
-            : `Showing ${firstRow}–${lastRow} of ${totalCount} users`}
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            disabled={currentPage <= 1}
-            onClick={() => goToPage(currentPage - 1)}
-            size="sm"
-            variant="outline"
-          >
-            Previous
-          </Button>
-          <Button
-            disabled={currentPage * DEFAULT_PAGE_SIZE >= totalCount}
-            onClick={() => goToPage(currentPage + 1)}
-            size="sm"
-            variant="outline"
-          >
-            Next
-          </Button>
-        </div>
-      </div>
+      <TablePagination
+        currentPage={currentPage}
+        noun="users"
+        rowCount={users.length}
+        totalCount={totalCount}
+      />
 
       {editingUser ? (
         <UserRoleDialog

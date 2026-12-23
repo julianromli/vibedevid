@@ -19,10 +19,7 @@ const IMPORT_RE =
 function isServerFnBoundary(file: string): boolean {
   return (
     file.endsWith(".functions.ts") ||
-    file.endsWith(
-      `${join("app", "(admin)", "dashboard", "dashboard-data.ts")}`
-    ) ||
-    file.endsWith(`${join("lib", "auth", "admin-gate.ts")}`)
+    file.endsWith(`${join("app", "(admin)", "dashboard", "dashboard-data.ts")}`)
   );
 }
 

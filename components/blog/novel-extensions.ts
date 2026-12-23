@@ -11,11 +11,6 @@ import {
 } from "novel";
 
 /**
- * Placeholder extension with customizable placeholder text
- */
-export const placeholder = Placeholder;
-
-/**
  * Link extension with Tailwind styling
  */
 export const tiptapLink = TiptapLink.configure({
@@ -109,12 +104,11 @@ export const tiptapImage = TiptapImage.configure({
 });
 
 /**
- * Default extensions for the Novel editor
- * Includes all commonly used extensions with proper Tailwind styling
+ * Extensions for the Novel editor, with the given placeholder text.
  */
-export const defaultExtensions = [
+export const createDefaultExtensions = (placeholderText: string) => [
   starterKit,
-  placeholder,
+  Placeholder.configure({ placeholder: placeholderText }),
   tiptapLink,
   tiptapImage,
   UpdatedImage,

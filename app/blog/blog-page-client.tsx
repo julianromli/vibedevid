@@ -12,7 +12,7 @@ import {
   StaggerItem,
 } from "@/components/ui/motion-wrapper";
 import { Navbar } from "@/components/ui/navbar";
-import type { User } from "@/types/homepage";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 interface BlogAuthor {
   avatar_url: string | null;
@@ -37,18 +37,20 @@ interface BlogPostListItem {
 }
 
 interface BlogPageClientProps {
-  isLoggedIn: boolean;
+  hasNextPage: boolean;
+  page: number;
   posts: BlogPostListItem[];
-  user: User | null;
 }
 
 export default function BlogPageClient({
-  isLoggedIn,
-  user,
+  hasNextPage,
+  page,
   posts,
 }: BlogPageClientProps) {
-  // Flatten tags from nested structure to string array
   const { t } = useTranslation("common");
+  const user = useCurrentUser();
+  const isLoggedIn = Boolean(user);
+  // Flatten tags from nested structure to string array
   const flattenedPosts = posts.map((post) => ({
     ...post,
     tags:
@@ -58,14 +60,14 @@ export default function BlogPageClient({
   }));
 
   return (
-    <div className="bg-background min-h-screen">
-      <Navbar
-        isLoggedIn={isLoggedIn}
-        showNavigation={true}
-        user={user ?? undefined}
-      />
+    <div className="bg-background min-h-svh">
+      <Navbar showNavigation={true} />
 
-      <main className="py-20 lg:py-32">
+      <main
+        className="py-20 outline-none lg:py-32"
+        id="main-content"
+        tabIndex={-1}
+      >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           {/* Header Section */}
           <PageBreadcrumbs
@@ -88,18 +90,18 @@ export default function BlogPageClient({
               {/* Quick Actions for logged-in users */}
               {isLoggedIn ? (
                 <div className="flex flex-wrap items-center gap-3">
-                  <Link to="/dashboard/posts">
-                    <Button className="gap-2" variant="outline">
+                  <Button asChild className="gap-2" variant="outline">
+                    <Link to="/dashboard/posts">
                       <FileText className="h-4 w-4" />
                       My Posts
-                    </Button>
-                  </Link>
-                  <Link to="/blog/editor">
-                    <Button className="gap-2">
+                    </Link>
+                  </Button>
+                  <Button asChild className="gap-2">
+                    <Link to="/blog/editor">
                       <PenSquare className="h-4 w-4" />
                       Write a Post
-                    </Button>
-                  </Link>
+                    </Link>
+                  </Button>
                 </div>
               ) : null}
             </div>
@@ -129,7 +131,31 @@ export default function BlogPageClient({
                 </StaggerItem>
               ))}
             </StaggerContainer>
-          ) : (
+          ) : null}
+
+          {page > 1 || hasNextPage ? (
+            <nav
+              aria-label={t("pagination")}
+              className="mt-12 flex items-center justify-center gap-3"
+            >
+              {page > 1 ? (
+                <Button asChild variant="outline">
+                  <Link search={{ page: page - 1 }} to="/blog">
+                    {t("previousPage")}
+                  </Link>
+                </Button>
+              ) : null}
+              {hasNextPage ? (
+                <Button asChild variant="outline">
+                  <Link search={{ page: page + 1 }} to="/blog">
+                    {t("nextPage")}
+                  </Link>
+                </Button>
+              ) : null}
+            </nav>
+          ) : null}
+
+          {flattenedPosts.length === 0 && page === 1 ? (
             <div className="flex flex-col items-center justify-center rounded-lg border border-dashed p-12 text-center">
               <div className="bg-muted mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full">
                 <FileText className="text-muted-foreground h-6 w-6" />
@@ -139,19 +165,21 @@ export default function BlogPageClient({
                 Be the first to share your knowledge with the community!
               </p>
               {isLoggedIn ? (
-                <Link to="/blog/editor">
-                  <Button className="gap-2">
+                <Button asChild className="gap-2">
+                  <Link to="/blog/editor">
                     <PenSquare className="h-4 w-4" />
                     Write your first post
-                  </Button>
-                </Link>
+                  </Link>
+                </Button>
               ) : (
-                <Link search={{ redirectTo: "/blog/editor" }} to="/user/auth">
-                  <Button className="gap-2">Sign in to write</Button>
-                </Link>
+                <Button asChild className="gap-2">
+                  <Link search={{ redirectTo: "/blog/editor" }} to="/user/auth">
+                    Sign in to write
+                  </Link>
+                </Button>
               )}
             </div>
-          )}
+          ) : null}
         </div>
       </main>
 

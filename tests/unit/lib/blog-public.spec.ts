@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
+  BLOG_PAGE_SIZE,
   fetchPostDetailBySlug,
   fetchPublishedPosts,
 } from "@/lib/server/blog-public";
@@ -165,17 +166,25 @@ describe("fetchPublishedPosts — list read", () => {
   it("returns the list-card shape via the shared tag helper", async () => {
     h.state.listRows = [
       {
-        post: postRow,
+        id: postRow.id,
+        title: postRow.title,
+        slug: postRow.slug,
+        excerpt: postRow.excerpt,
+        coverImage: postRow.coverImage,
+        publishedAt: postRow.publishedAt,
+        readTimeMinutes: postRow.readTimeMinutes,
+        authorId: postRow.authorId,
         authorDisplayName: "Jane Doe",
         authorAvatarUrl: "https://img.example.com/jane.png",
       },
     ];
     h.state.tagRows = [{ postId: UUID, tagName: "tanstack" }];
 
-    const result = await fetchPublishedPosts();
+    const { posts, hasNextPage } = await fetchPublishedPosts();
 
-    expect(result).toHaveLength(1);
-    const [card] = result;
+    expect(hasNextPage).toBe(false);
+    expect(posts).toHaveLength(1);
+    const [card] = posts;
     expect(card.id).toBe(UUID);
     expect(card.title).toBe("Migrating to TanStack Start");
     expect(card.excerpt).toBe("How we moved");
@@ -191,6 +200,30 @@ describe("fetchPublishedPosts — list read", () => {
 
   it("returns an empty list when there are no published posts", async () => {
     h.state.listRows = [];
-    await expect(fetchPublishedPosts()).resolves.toEqual([]);
+    await expect(fetchPublishedPosts()).resolves.toEqual({
+      posts: [],
+      hasNextPage: false,
+    });
+  });
+
+  it("reports a next page when more rows than a page come back", async () => {
+    const row = {
+      id: UUID,
+      title: "Post",
+      slug: "post",
+      excerpt: null,
+      coverImage: null,
+      publishedAt: postRow.publishedAt,
+      readTimeMinutes: 1,
+      authorId: null,
+      authorDisplayName: null,
+      authorAvatarUrl: null,
+    };
+    h.state.listRows = Array.from({ length: BLOG_PAGE_SIZE + 1 }, () => row);
+
+    const { posts, hasNextPage } = await fetchPublishedPosts(2);
+
+    expect(hasNextPage).toBe(true);
+    expect(posts).toHaveLength(BLOG_PAGE_SIZE);
   });
 });

@@ -39,8 +39,9 @@ export function DigitalWater({ className }: DigitalWaterProps) {
     });
     visibility.observe(canvas);
 
+    // The glyph atlas is drawn once, so the face lib/digital-waves.ts uses must be loaded first.
     document.fonts
-      .load('12.5px "Digital Mono"')
+      .load('12.5px "Geist Mono Variable"')
       .catch(() => undefined)
       .then(() => {
         if (disposed) {
@@ -49,7 +50,6 @@ export function DigitalWater({ className }: DigitalWaterProps) {
         try {
           waves = createDigitalWaves(canvas, {
             paused: reducedMotion || !visible,
-            interactive: false,
           });
         } catch {
           // No WebGL: the canvas stays empty and the grid behind it shows through.

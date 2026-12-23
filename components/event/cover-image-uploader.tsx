@@ -2,12 +2,12 @@ import { Image } from "@unpic/react";
 import { UploadButton } from "@uploadthing/react";
 import { CheckCircle, Loader2, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { OurFileRouter } from "@/lib/uploadthing-router";
+import { uploadErrorMessage } from "@/lib/upload-error";
+import type { OurFileRouter } from "@/lib/uploadthing";
 
 interface CoverImageUploaderProps {
   disabled?: boolean;
@@ -78,13 +78,13 @@ export function CoverImageUploader({
   return (
     <div className="space-y-4">
       {/* biome-ignore lint/a11y/noLabelWithoutControl: section heading for a composite upload/URL tabs control with no single input to bind */}
-      <Label className="form-label-enhanced">Cover Image *</Label>
+      <Label>Cover Image *</Label>
 
       {value ? (
         // Image preview with remove button
         <div className="space-y-4">
           <div className="relative">
-            <AspectRatio ratio={16 / 9}>
+            <div className="aspect-video">
               <Image
                 alt="Event cover preview"
                 className="h-full w-full rounded-lg object-cover shadow-md"
@@ -92,7 +92,7 @@ export function CoverImageUploader({
                 src={value}
                 width={800}
               />
-            </AspectRatio>
+            </div>
             <Button
               className="absolute top-2 right-2"
               disabled={disabled}
@@ -216,16 +216,7 @@ export function CoverImageUploader({
                         clearUploadTimeout();
 
                         setIsUploading(false);
-
-                        // Check for file size error
-                        if (
-                          error.message.includes("FileSizeMismatch") ||
-                          error.message.includes("10MB")
-                        ) {
-                          onError("Ukuran file maksimal 10MB");
-                        } else {
-                          onError(`Gagal mengupload gambar: ${error.message}`);
-                        }
+                        onError(uploadErrorMessage(error));
                       }}
                     />
                   )}
@@ -233,7 +224,7 @@ export function CoverImageUploader({
                 <p className="text-muted-foreground mt-2 text-sm">
                   {isUploading
                     ? "Uploading your cover image..."
-                    : "Upload a cover image for your event (max 10MB)"}
+                    : "Upload a cover image for your event (max 4MB)"}
                 </p>
               </div>
             </div>
@@ -243,14 +234,13 @@ export function CoverImageUploader({
             <div className="space-y-4">
               <div className="space-y-2">
                 <Input
-                  className="form-input-enhanced"
                   disabled={disabled}
                   onChange={(e) => setImageUrl(e.target.value)}
                   placeholder="https://example.com/image.jpg"
                   type="url"
                   value={imageUrl}
                 />
-                <p className="form-helper-text text-xs">
+                <p className="text-muted-foreground text-xs">
                   Masukkan URL gambar cover event
                 </p>
               </div>

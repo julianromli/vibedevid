@@ -8,27 +8,6 @@ export interface ValidationResult {
 }
 
 /**
- * Generate URL-friendly slug from event name
- * - Converts to lowercase
- * - Replaces spaces and special chars with hyphens
- * - Removes consecutive hyphens
- * - Removes leading/trailing hyphens
- */
-export function generateEventSlug(name: string): string {
-  if (!name || typeof name !== "string") {
-    return "";
-  }
-
-  return name
-    .toLowerCase()
-    .trim()
-    .replace(/[^\w\s-]/gu, "") // Remove special characters except spaces and hyphens
-    .replace(/\s+/gu, "-") // Replace spaces with hyphens
-    .replace(/-+/gu, "-") // Replace consecutive hyphens with single hyphen
-    .replace(/^-+|-+$/gu, ""); // Remove leading/trailing hyphens
-}
-
-/**
  * Validate URL format (must start with http:// or https://)
  */
 export function validateURL(url: string): boolean {

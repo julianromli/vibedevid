@@ -40,3 +40,6 @@ nul
 
 # Cloudflare Wrangler local cache
 .wrangler/
+
+# QA agent artifacts (screenshots, traces, session state)
+.qa/

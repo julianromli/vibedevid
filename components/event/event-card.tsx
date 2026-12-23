@@ -1,9 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { Image } from "@unpic/react";
 import { Calendar, Clock, ExternalLink, MapPin, Users } from "lucide-react";
-import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { useLocale } from "@/hooks/use-locale";
+import { DISPLAY_TIME_ZONE, formatDisplayDate } from "@/lib/date-format";
+import { formatEventTime } from "@/lib/events-utils";
 import { cn } from "@/lib/utils";
 import type { AIEvent } from "@/types/events";
 
@@ -29,40 +31,34 @@ const statusLabels = {
 const badgeStyle =
   "bg-white text-neutral-900 border-neutral-200/60 backdrop-blur-sm";
 
-function formatDate(dateString: string): string {
+function formatDateCompact(
+  dateString: string,
+  locale: string
+): { day: string; month: string } {
   const date = new Date(dateString);
-  return date.toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
-
-function formatDateCompact(dateString: string): { day: string; month: string } {
-  const date = new Date(dateString);
+  const part = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(locale, {
+      ...options,
+      timeZone: DISPLAY_TIME_ZONE,
+    }).format(date);
   return {
-    day: date.getDate().toString().padStart(2, "0"),
-    month: date.toLocaleDateString("id-ID", { month: "short" }).toUpperCase(),
+    day: part({ day: "2-digit" }),
+    month: part({ month: "short" }).toUpperCase(),
   };
-}
-
-function formatTime(timeString: string): string {
-  // Extract only time portion if it contains date (e.g., "09:00 - 1 Mar 2025" -> "09:00")
-  const [timePart] = timeString.split(" - ");
-  return timePart.trim();
 }
 
 export function EventCard({ event, variant = "grid" }: EventCardProps) {
   const categoryLabel = categoryLabels[event.category];
   const statusLabel = statusLabels[event.status];
-  const dateCompact = formatDateCompact(event.date);
+  const locale = useLocale();
+  const dateCompact = formatDateCompact(event.date, locale);
 
   if (variant === "list") {
     return (
       <Card
         className={cn(
           "group border-border/50 bg-card/50 relative overflow-hidden backdrop-blur-sm",
-          "hover:border-border hover:bg-card transition-all duration-300 hover:shadow-lg",
+          "hover:border-border hover:bg-card active:bg-card transition-all duration-300 hover:shadow-lg",
           "dark:hover:shadow-primary/5"
         )}
         data-testid="event-card"
@@ -101,7 +97,15 @@ export function EventCard({ event, variant = "grid" }: EventCardProps) {
                 className="text-foreground line-clamp-1 text-base leading-snug font-semibold tracking-tight sm:text-lg"
                 data-testid="event-title"
               >
-                {event.name}
+                {/* Stretched link: the whole card opens the event. Below sm the
+                    "Detail Event" button is hidden, so this is the only way in. */}
+                <Link
+                  className="outline-none before:absolute before:inset-0 focus-visible:underline"
+                  params={{ slug: event.slug }}
+                  to="/event/$slug"
+                >
+                  {event.name}
+                </Link>
               </h3>
               <Badge
                 className={cn(
@@ -121,7 +125,7 @@ export function EventCard({ event, variant = "grid" }: EventCardProps) {
                 data-testid="event-date"
               >
                 <Clock className="size-3.5 opacity-60" />
-                <span>{formatTime(event.time)}</span>
+                <span>{formatEventTime(event.time)}</span>
               </div>
               <div
                 className="flex items-center gap-1.5"
@@ -158,8 +162,8 @@ export function EventCard({ event, variant = "grid" }: EventCardProps) {
               {/* CTA */}
               <Link
                 className={cn(
-                  "hidden items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium sm:flex",
-                  "bg-primary/10 text-primary hover:bg-primary/20 transition-colors",
+                  "relative z-10 hidden items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium sm:flex",
+                  "bg-primary/10 text-primary hover:bg-primary/20 active:bg-primary/25 transition-colors",
                   "dark:bg-primary/20 dark:hover:bg-primary/30"
                 )}
                 params={{ slug: event.slug }}
@@ -186,7 +190,7 @@ export function EventCard({ event, variant = "grid" }: EventCardProps) {
     >
       {/* Cover Image with Badges */}
       <div className="relative overflow-hidden">
-        <AspectRatio ratio={16 / 9}>
+        <div className="aspect-video">
           <Image
             alt={event.name}
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
@@ -198,7 +202,7 @@ export function EventCard({ event, variant = "grid" }: EventCardProps) {
             }}
             src={event.coverImage}
           />
-        </AspectRatio>
+        </div>
 
         {/* Gradient overlay */}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
@@ -227,7 +231,7 @@ export function EventCard({ event, variant = "grid" }: EventCardProps) {
         <div className="absolute bottom-3 left-3 flex items-center gap-2 rounded-md bg-black/60 px-2.5 py-1.5 backdrop-blur-sm">
           <Calendar className="size-3.5 text-white/80" />
           <span className="text-xs font-medium text-white">
-            {formatDate(event.date)}
+            {formatDisplayDate(event.date, locale, "medium")}
           </span>
         </div>
       </div>
@@ -248,8 +252,8 @@ export function EventCard({ event, variant = "grid" }: EventCardProps) {
           <div className="flex items-center gap-2" data-testid="event-date">
             <Clock className="size-4 shrink-0 opacity-60" />
             <span>
-              {formatTime(event.time)}
-              {event.endTime ? ` - ${formatTime(event.endTime)}` : null}
+              {formatEventTime(event.time)}
+              {event.endTime ? ` - ${formatEventTime(event.endTime)}` : null}
             </span>
           </div>
 
@@ -282,7 +286,7 @@ export function EventCard({ event, variant = "grid" }: EventCardProps) {
           className={cn(
             "mt-2 flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium",
             "bg-primary text-primary-foreground transition-all",
-            "hover:bg-primary/90 hover:shadow-md",
+            "hover:bg-primary/90 active:bg-primary/80 hover:shadow-md",
             "dark:hover:shadow-primary/20"
           )}
           params={{ slug: event.slug }}

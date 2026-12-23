@@ -1,78 +1,65 @@
 /**
- * Filter Controls Component
- * Provides filter dropdown for project filtering.
- *
- * Owns its own open/close state and click-outside handling so consumers don't
- * have to lift dropdown UI state into the parent.
+ * A single-choice dropdown (category filter, sort order) built on the Radix
+ * dropdown menu, so it gets keyboard navigation, Escape and outside-click
+ * closing for free.
  */
 
 import { ChevronDown } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { useClickOutside } from "@/hooks/use-click-outside";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import type { ProjectFilterOption } from "@/types/homepage";
 
-interface FilterControlsProps {
-  filterOptions: ProjectFilterOption[];
-  selectedFilter: string;
-  setSelectedFilter: (filter: string) => void;
+interface FilterControlsProps<T extends string> {
+  align?: "start" | "end";
+  filterOptions: Array<{ value: T; label: string }>;
+  selectedFilter: T;
+  setSelectedFilter: (filter: T) => void;
   triggerClassName?: string;
 }
 
-export function FilterControls({
+export function FilterControls<T extends string>({
+  align = "start",
   filterOptions,
   selectedFilter,
   setSelectedFilter,
   triggerClassName,
-}: FilterControlsProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const close = useCallback(() => setIsOpen(false), []);
-  useClickOutside(containerRef, close, isOpen);
-
+}: FilterControlsProps<T>) {
   const selectedOption = filterOptions.find(
     (option) => option.value === selectedFilter
   );
 
   return (
-    <div className="relative" ref={containerRef}>
-      <Button
-        aria-expanded={isOpen}
-        aria-haspopup="menu"
-        className={cn("flex items-center gap-2", triggerClassName)}
-        onClick={() => setIsOpen(!isOpen)}
-        variant="outline"
-      >
-        {selectedOption?.label ?? "All"}
-        <ChevronDown
-          className={`h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""}`}
-        />
-      </Button>
-
-      {isOpen ? (
-        <div className="bg-background border-border absolute top-full left-0 z-10 mt-2 w-48 rounded-lg border shadow-lg">
-          <div className="p-2">
-            {filterOptions.map((option) => (
-              <button
-                className={`hover:bg-muted w-full rounded-md px-3 py-2 text-left text-sm transition-colors ${
-                  selectedFilter === option.value
-                    ? "bg-muted text-foreground"
-                    : "text-muted-foreground"
-                }`}
-                key={option.value}
-                onClick={() => {
-                  setSelectedFilter(option.value);
-                  setIsOpen(false);
-                }}
-                type="button"
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
-    </div>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          className={cn(
+            "flex items-center gap-2 data-[state=open]:[&>svg]:rotate-180",
+            triggerClassName
+          )}
+          variant="outline"
+        >
+          {selectedOption?.label ?? filterOptions[0]?.label}
+          <ChevronDown className="h-4 w-4 transition-transform motion-reduce:transition-none" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align={align} className="w-48">
+        <DropdownMenuRadioGroup
+          onValueChange={(value) => setSelectedFilter(value as T)}
+          value={selectedFilter}
+        >
+          {filterOptions.map((option) => (
+            <DropdownMenuRadioItem key={option.value} value={option.value}>
+              {option.label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

@@ -5,7 +5,7 @@
 
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import type { CSSProperties } from "react";
 import { Fragment, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { ClaudeSession } from "@/components/brainless/blocks/claude-session";
@@ -20,9 +20,15 @@ const HERO_WORD_STAGGER_S = 0.06;
 const HERO_MAX_STAGGER_S = 0.42;
 const HERO_SUBTITLE_DELAY_S = 0.3;
 
-const MotionSpan = motion.span;
-const MotionP = motion.p;
-const MotionDiv = motion.div;
+// CSS entrance: plays at first paint without JS, so the server HTML is never
+// stuck hidden. Reduced motion shows everything at once.
+const HERO_ENTER =
+  "animate-in fade-in fill-mode-backwards duration-500 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:animate-none";
+const WORD_ENTER = `${HERO_ENTER} slide-in-from-bottom-8 blur-in-4`;
+
+function delayStyle(seconds: number): CSSProperties {
+  return { animationDelay: `${seconds}s` };
+}
 
 interface HeroSectionProps {
   handleViewShowcase: () => void;
@@ -63,7 +69,6 @@ export function HeroSection({
 }: HeroSectionProps) {
   const { t } = useTranslation("hero");
   const locale = useLocale();
-  const prefersReducedMotion = useReducedMotion();
 
   // On mobile the Indonesian heading reads best as three balanced lines:
   // "Komunitas" / "Vibe Coding No. 1" / "di Indonesia". This regroups words
@@ -88,16 +93,6 @@ export function HeroSection({
       Math.max(totalWords - 1, 0) * HERO_WORD_STAGGER_S,
       HERO_MAX_STAGGER_S
     ) + HERO_SUBTITLE_DELAY_S;
-
-  const wordTransition = (delay: number) => ({
-    duration: prefersReducedMotion ? 0 : 0.5,
-    delay: prefersReducedMotion ? 0 : delay,
-    ease: [0.2, 0, 0, 1] as const,
-  });
-  const hiddenWord = prefersReducedMotion
-    ? false
-    : { opacity: 0, y: "2rem", filter: "blur(4px)" };
-  const visibleWord = { opacity: 1, y: 0, filter: "blur(0px)" };
 
   return (
     <section className="bg-grid-pattern relative mt-0 py-16 sm:py-20 lg:py-28">
@@ -129,16 +124,12 @@ export function HeroSection({
             <h1 className="text-foreground text-4xl leading-[1.08] font-bold tracking-tight sm:text-5xl sm:leading-[1.05] md:text-6xl lg:text-7xl">
               {titleLine1Items.map((item, index) => (
                 <Fragment key={item.key}>
-                  <MotionSpan
-                    animate={visibleWord}
-                    className="mr-2 inline-block sm:mr-3"
-                    initial={hiddenWord}
-                    transition={wordTransition(
-                      getWordAnimationDelay(item.index)
-                    )}
+                  <span
+                    className={cn("mr-2 inline-block sm:mr-3", WORD_ENTER)}
+                    style={delayStyle(getWordAnimationDelay(item.index))}
                   >
                     {item.word}
-                  </MotionSpan>
+                  </span>
                   {useIdMobileLayout && index === 0 && (
                     <br aria-hidden="true" className="sm:hidden" />
                   )}
@@ -150,16 +141,14 @@ export function HeroSection({
               />
               {titleLine2Items.map((item, index) => (
                 <Fragment key={item.key}>
-                  <MotionSpan
-                    animate={visibleWord}
-                    className="mr-2 inline-block sm:mr-3"
-                    initial={hiddenWord}
-                    transition={wordTransition(
+                  <span
+                    className={cn("mr-2 inline-block sm:mr-3", WORD_ENTER)}
+                    style={delayStyle(
                       getWordAnimationDelay(item.index + titleLine1.length)
                     )}
                   >
                     {item.word}
-                  </MotionSpan>
+                  </span>
                   {useIdMobileLayout && index === 1 && (
                     <br aria-hidden="true" className="sm:hidden" />
                   )}
@@ -167,20 +156,22 @@ export function HeroSection({
               ))}
             </h1>
 
-            <MotionP
-              animate={visibleWord}
-              className="text-muted-foreground mx-auto max-w-2xl text-center text-lg leading-relaxed md:text-xl"
-              initial={hiddenWord}
-              transition={wordTransition(subtitleDelay)}
+            <p
+              className={cn(
+                "text-muted-foreground mx-auto max-w-2xl text-center text-lg leading-relaxed md:text-xl",
+                WORD_ENTER
+              )}
+              style={delayStyle(subtitleDelay)}
             >
               {t("subtitle")}
-            </MotionP>
+            </p>
 
-            <MotionDiv
-              animate={visibleWord}
-              className="flex flex-col justify-center gap-4 sm:flex-row sm:justify-center"
-              initial={hiddenWord}
-              transition={wordTransition(subtitleDelay + 0.12)}
+            <div
+              className={cn(
+                "flex flex-col justify-center gap-4 sm:flex-row sm:justify-center",
+                WORD_ENTER
+              )}
+              style={delayStyle(subtitleDelay + 0.12)}
             >
               <Button
                 asChild
@@ -200,20 +191,16 @@ export function HeroSection({
               >
                 {t("ourShowcase")}
               </Button>
-            </MotionDiv>
+            </div>
           </div>
 
-          <MotionDiv
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="relative mx-auto max-w-4xl"
-            initial={
-              prefersReducedMotion ? false : { opacity: 0, scale: 0.97, y: 24 }
-            }
-            transition={{
-              duration: prefersReducedMotion ? 0 : 0.6,
-              delay: prefersReducedMotion ? 0 : subtitleDelay + 0.2,
-              ease: [0.2, 0, 0, 1],
-            }}
+          <div
+            className={cn(
+              "relative mx-auto max-w-4xl",
+              HERO_ENTER,
+              "zoom-in-97 slide-in-from-bottom-6 duration-600"
+            )}
+            style={delayStyle(subtitleDelay + 0.2)}
           >
             <div className="overflow-hidden rounded-xl border border-white/10 bg-[#0d0d0f] text-left shadow-[0_40px_120px_-30px_rgba(0,0,0,0.7)]">
               <div className="flex items-center border-b border-white/5 px-3 py-3 sm:px-4">
@@ -227,7 +214,7 @@ export function HeroSection({
                 <ClaudeSession />
               </div>
             </div>
-          </MotionDiv>
+          </div>
         </div>
       </div>
     </section>

@@ -1,10 +1,10 @@
 import { getRequest } from "@tanstack/react-start/server";
-import { and, count, desc, eq, gte } from "drizzle-orm";
-import { requireAdminOrModerator } from "@/lib/auth/permissions";
+import { desc, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { testimonials } from "@/lib/db/schema";
 import { readFileBytes, sniffImageMime } from "@/lib/image-sniff";
-import { requireUser } from "@/lib/server/auth";
+import { requireStaffUser } from "@/lib/server/auth";
+import { clientIpFromHeaders, consumeRateLimit } from "@/lib/server/rate-limit";
 import { invalidateApprovedTestimonialsCache } from "@/lib/server/testimonials-public";
 import type { TestimonialStatus } from "@/lib/testimonial-form-utils";
 import {
@@ -78,7 +78,7 @@ function toAdminTestimonial(
   };
 }
 
-export async function hashClientIp(ip: string): Promise<string> {
+async function hashClientIp(ip: string): Promise<string> {
   const data = new TextEncoder().encode(ip);
   const digest = await crypto.subtle.digest("SHA-256", data);
   return Array.from(new Uint8Array(digest))
@@ -86,25 +86,12 @@ export async function hashClientIp(ip: string): Promise<string> {
     .join("");
 }
 
-export function getClientIp(): string {
+function getClientIp(): string {
   try {
-    const { headers } = getRequest();
-    return (
-      headers.get("cf-connecting-ip") ||
-      headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      headers.get("x-real-ip") ||
-      "unknown"
-    );
+    return clientIpFromHeaders(getRequest().headers);
   } catch {
     return "unknown";
   }
-}
-
-/** Testimonial moderation is open to admins and moderators. */
-async function checkModeratorAccess() {
-  const user = await requireUser();
-  await requireAdminOrModerator(user.id);
-  return user;
 }
 
 export async function submitTestimonial(
@@ -129,16 +116,12 @@ export async function submitTestimonial(
     }
 
     const ipHash = input.ipHash ?? (await hashClientIp(getClientIp()));
-    const db = getDb();
-    const since = new Date(Date.now() - TESTIMONIAL_RATE_WINDOW_MS);
-    const [rate] = await db
-      .select({ value: count() })
-      .from(testimonials)
-      .where(
-        and(eq(testimonials.ipHash, ipHash), gte(testimonials.createdAt, since))
-      );
-
-    if ((rate?.value ?? 0) >= TESTIMONIAL_RATE_LIMIT) {
+    const allowed = await consumeRateLimit(
+      `testimonial:${ipHash}`,
+      TESTIMONIAL_RATE_LIMIT,
+      TESTIMONIAL_RATE_WINDOW_MS
+    );
+    if (!allowed) {
       return {
         success: false,
         error: "Terlalu banyak kiriman. Coba lagi nanti.",
@@ -158,7 +141,7 @@ export async function submitTestimonial(
       const uploaded = await uploadAnonymousImage(input.avatar as File);
       uploadedKey = uploaded.key;
 
-      await db.insert(testimonials).values({
+      await getDb().insert(testimonials).values({
         fullName: input.fullName.trim(),
         role: input.role.trim(),
         body: input.body.trim(),
@@ -214,7 +197,7 @@ export async function listAdminTestimonials(
   error?: string;
 }> {
   try {
-    await checkModeratorAccess();
+    await requireStaffUser();
     const db = getDb();
     const rows =
       status === "all"
@@ -247,7 +230,7 @@ async function setTestimonialStatus(
       return { success: false, error: "Invalid testimonial ID format" };
     }
 
-    await checkModeratorAccess();
+    await requireStaffUser();
     const db = getDb();
     const now = new Date();
     const updatedRows = await db

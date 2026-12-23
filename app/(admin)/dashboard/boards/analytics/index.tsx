@@ -1,15 +1,14 @@
+import { Link, useNavigate } from "@tanstack/react-router";
 import {
-  IconCalendarEvent,
-  IconFolder,
-  IconMessageCircle,
-  IconNews,
-  IconShield,
-  IconStar,
-  IconUsers,
-} from "@tabler/icons-react";
-import { Link } from "@tanstack/react-router";
+  CalendarDays,
+  Folder,
+  MessageCircle,
+  Newspaper,
+  Shield,
+  Star,
+  Users,
+} from "lucide-react";
 import type { ElementType, ReactNode } from "react";
-import { useEffect, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -19,6 +18,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import type { DashboardBoardData } from "@/app/(admin)/dashboard/dashboard-data";
+import {
+  DASHBOARD_DAY_RANGES,
+  toDayRange,
+} from "@/app/(admin)/dashboard/dashboard-search";
 import {
   Card,
   CardContent,
@@ -39,31 +43,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
-import type {
-  CategoryCount,
-  CommunityHealthCounts,
-  ContentGrowthPoint,
-  RoleCount,
-  StatusCount,
-} from "@/lib/actions/analytics";
-import {
-  getAnalyticsTimeSeriesFn,
-  getCommunityHealthCountsFn,
-  getContentGrowthTimeSeriesFn,
-  getPeriodSignupStatsFn,
-  getPostsByStatusFn,
-  getProjectsByCategoryFn,
-  getUsersByRoleFn,
-} from "@/lib/actions/analytics.functions";
 import type { DashboardTabValue } from "@/lib/admin/dashboard-tabs";
 
-interface EngagementPoint {
-  comments: number;
-  date: string;
-  likes: number;
-  views: number;
-}
+type AnalyticsData = Extract<DashboardBoardData, { kind: "analytics" }>;
 
 const contentGrowthConfig = {
   users: { label: "New users", color: "var(--chart-1)" },
@@ -89,130 +71,18 @@ const statusChartConfig = {
   count: { label: "Posts", color: "var(--chart-3)" },
 } satisfies ChartConfig;
 
-/** Fetches every analytics series and throws on the first failed result. */
-async function loadAnalyticsResults(days: number) {
-  const [
-    periodResult,
-    growthResult,
-    engagementResult,
-    categoryResult,
-    roleResult,
-    statusResult,
-    healthResult,
-  ] = await Promise.all([
-    getPeriodSignupStatsFn({ data: { days } }),
-    getContentGrowthTimeSeriesFn({ data: { days } }),
-    getAnalyticsTimeSeriesFn({ data: { days } }),
-    getProjectsByCategoryFn({ data: { limit: 8 } }),
-    getUsersByRoleFn(),
-    getPostsByStatusFn(),
-    getCommunityHealthCountsFn(),
-  ]);
-
-  if (!periodResult.success) {
-    throw new Error(periodResult.error);
-  }
-  if (!growthResult.success) {
-    throw new Error(growthResult.error);
-  }
-  if (!engagementResult.success) {
-    throw new Error(engagementResult.error);
-  }
-  if (!categoryResult.success) {
-    throw new Error(categoryResult.error);
-  }
-  if (!roleResult.success) {
-    throw new Error(roleResult.error);
-  }
-  if (!statusResult.success) {
-    throw new Error(statusResult.error);
-  }
-  if (!healthResult.success) {
-    throw new Error(healthResult.error);
-  }
-
-  return {
-    periodResult,
-    growthResult,
-    engagementResult,
-    categoryResult,
-    roleResult,
-    statusResult,
-    healthResult,
-  };
-}
-
-export default function Analytics() {
-  const [days, setDays] = useState(30);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const [periodStats, setPeriodStats] = useState({
-    new_users: 0,
-    new_projects: 0,
-    new_posts: 0,
-  });
-  const [contentGrowth, setContentGrowth] = useState<ContentGrowthPoint[]>([]);
-  const [engagement, setEngagement] = useState<EngagementPoint[]>([]);
-  const [categories, setCategories] = useState<CategoryCount[]>([]);
-  const [roles, setRoles] = useState<RoleCount[]>([]);
-  const [postStatuses, setPostStatuses] = useState<StatusCount[]>([]);
-  const [health, setHealth] = useState<CommunityHealthCounts | null>(null);
-
-  useEffect(() => {
-    async function load() {
-      setLoading(true);
-      setError(null);
-
-      try {
-        const {
-          periodResult,
-          growthResult,
-          engagementResult,
-          categoryResult,
-          roleResult,
-          statusResult,
-          healthResult,
-        } = await loadAnalyticsResults(days);
-
-        setPeriodStats({
-          new_users: periodResult.new_users || 0,
-          new_projects: periodResult.new_projects || 0,
-          new_posts: periodResult.new_posts || 0,
-        });
-        setContentGrowth(
-          (growthResult.data || []).map((point) => ({
-            ...point,
-            date: formatChartDate(point.date),
-          }))
-        );
-
-        if (engagementResult.data) {
-          setEngagement(
-            engagementResult.data.dates.map((date, i) => ({
-              date: formatChartDate(date),
-              views: engagementResult.data?.views[i] || 0,
-              likes: engagementResult.data?.likes[i] || 0,
-              comments: engagementResult.data?.comments[i] || 0,
-            }))
-          );
-        }
-
-        setCategories(categoryResult.categories || []);
-        setRoles(roleResult.roles || []);
-        setPostStatuses(statusResult.statuses || []);
-        setHealth(healthResult.counts || null);
-      } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Failed to load analytics"
-        );
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    load();
-  }, [days]);
+export default function Analytics({ data }: { data: AnalyticsData }) {
+  const navigate = useNavigate();
+  const { days, error, periodStats, categories, roles, postStatuses, health } =
+    data;
+  const contentGrowth = data.contentGrowth.map((point) => ({
+    ...point,
+    date: formatChartDate(point.date),
+  }));
+  const engagement = data.engagement.map((point) => ({
+    ...point,
+    date: formatChartDate(point.date),
+  }));
 
   if (error) {
     return (
@@ -237,36 +107,40 @@ export default function Analytics() {
           </p>
         </div>
         <Select
-          onValueChange={(value) => setDays(Number(value))}
+          onValueChange={(value) =>
+            navigate({
+              to: "/dashboard",
+              search: (prev) => ({ ...prev, days: toDayRange(value) }),
+            })
+          }
           value={days.toString()}
         >
           <SelectTrigger className="w-[160px]">
             <SelectValue placeholder="Date range" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="7">Last 7 days</SelectItem>
-            <SelectItem value="30">Last 30 days</SelectItem>
-            <SelectItem value="90">Last 90 days</SelectItem>
+            {DASHBOARD_DAY_RANGES.map((range) => (
+              <SelectItem key={range} value={range.toString()}>
+                Last {range} days
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
         <PeriodStatCard
-          icon={IconUsers}
-          loading={loading}
+          icon={Users}
           title="New signups"
           value={periodStats.new_users}
         />
         <PeriodStatCard
-          icon={IconFolder}
-          loading={loading}
+          icon={Folder}
           title="New projects"
           value={periodStats.new_projects}
         />
         <PeriodStatCard
-          icon={IconNews}
-          loading={loading}
+          icon={Newspaper}
           title="New blog posts"
           value={periodStats.new_posts}
         />
@@ -275,7 +149,6 @@ export default function Analytics() {
       <div className="grid gap-6 lg:grid-cols-2">
         <ChartCard
           description={`New users, projects, and posts in the last ${days} days`}
-          loading={loading}
           title="Content growth"
         >
           <ChartContainer
@@ -320,7 +193,6 @@ export default function Analytics() {
 
         <ChartCard
           description={`Views, likes, and comments in the last ${days} days`}
-          loading={loading}
           title="Engagement activity"
         >
           <ChartContainer
@@ -367,7 +239,6 @@ export default function Analytics() {
       <div className="grid gap-6 lg:grid-cols-3">
         <ChartCard
           description="Distribution of submitted projects"
-          loading={loading}
           title="Projects by category"
         >
           <ChartContainer
@@ -396,7 +267,6 @@ export default function Analytics() {
 
         <ChartCard
           description="Admin, moderator, and member accounts"
-          loading={loading}
           title="Users by role"
         >
           <ChartContainer className="h-[240px] w-full" config={roleChartConfig}>
@@ -412,7 +282,6 @@ export default function Analytics() {
 
         <ChartCard
           description="Draft, published, and archived posts"
-          loading={loading}
           title="Blog posts by status"
         >
           <ChartContainer
@@ -435,44 +304,38 @@ export default function Analytics() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <HealthCard
             highlight={!!health && health.pending_events > 0}
-            icon={IconCalendarEvent}
-            loading={loading}
+            icon={CalendarDays}
             tab="events-approval"
             title="Pending events"
             value={health?.pending_events}
           />
           <HealthCard
             highlight={!!health && health.pending_reports > 0}
-            icon={IconMessageCircle}
-            loading={loading}
+            icon={MessageCircle}
             tab="comments"
             title="Pending reports"
             value={health?.pending_reports}
           />
           <HealthCard
-            icon={IconShield}
-            loading={loading}
+            icon={Shield}
             tab="users"
             title="Suspended users"
             value={health?.suspended_users}
           />
           <HealthCard
-            icon={IconStar}
-            loading={loading}
+            icon={Star}
             tab="projects"
             title="Featured projects"
             value={health?.featured_projects}
           />
           <HealthCard
-            icon={IconStar}
-            loading={loading}
+            icon={Star}
             tab="blog"
             title="Featured posts"
             value={health?.featured_posts}
           />
           <HealthCard
-            icon={IconCalendarEvent}
-            loading={loading}
+            icon={CalendarDays}
             tab="events-approval"
             title="Live events"
             value={health?.approved_events}
@@ -483,21 +346,23 @@ export default function Analytics() {
   );
 }
 
+/** "2026-12-03" → "Dec 3". UTC, so server and client render the same day. */
 function formatChartDate(dateStr: string): string {
-  const date = new Date(dateStr);
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return new Date(dateStr).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
 }
 
 function PeriodStatCard({
   title,
   value,
   icon: Icon,
-  loading,
 }: {
   title: string;
   value: number;
   icon: ElementType;
-  loading: boolean;
 }) {
   return (
     <Card>
@@ -506,11 +371,7 @@ function PeriodStatCard({
         <Icon className="text-muted-foreground h-4 w-4" />
       </CardHeader>
       <CardContent>
-        {loading ? (
-          <Skeleton className="h-8 w-16" />
-        ) : (
-          <div className="text-2xl font-bold">{value.toLocaleString()}</div>
-        )}
+        <div className="text-2xl font-bold">{value.toLocaleString()}</div>
       </CardContent>
     </Card>
   );
@@ -519,26 +380,19 @@ function PeriodStatCard({
 function ChartCard({
   title,
   description,
-  loading,
   children,
 }: {
   title: string;
   description: string;
-  loading: boolean;
   children: ReactNode;
 }) {
-  const content = loading ? (
-    <Skeleton className="h-[280px] w-full" />
-  ) : (
-    children
-  );
   return (
     <Card>
       <CardHeader>
         <CardTitle className="text-base">{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
-      <CardContent>{content}</CardContent>
+      <CardContent>{children}</CardContent>
     </Card>
   );
 }
@@ -548,14 +402,12 @@ function HealthCard({
   value,
   icon: Icon,
   tab,
-  loading,
   highlight = false,
 }: {
   title: string;
   value?: number;
   icon: ElementType;
   tab: DashboardTabValue;
-  loading: boolean;
   highlight?: boolean;
 }) {
   return (
@@ -572,13 +424,9 @@ function HealthCard({
           <Icon className="text-muted-foreground h-4 w-4" />
         </CardHeader>
         <CardContent>
-          {loading ? (
-            <Skeleton className="h-8 w-12" />
-          ) : (
-            <div className="text-2xl font-bold">
-              {(value ?? 0).toLocaleString()}
-            </div>
-          )}
+          <div className="text-2xl font-bold">
+            {(value ?? 0).toLocaleString()}
+          </div>
         </CardContent>
       </Card>
     </Link>

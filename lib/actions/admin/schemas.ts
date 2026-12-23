@@ -6,13 +6,6 @@
 import { z } from "zod";
 import { normalizeProjectWebsiteUrl } from "../../project-url";
 
-// Role constants for validation
-export const ROLES = {
-  ADMIN: 0,
-  MODERATOR: 1,
-  USER: 2,
-} as const;
-
 // Page size constant
 export const DEFAULT_PAGE_SIZE = 20;
 
@@ -31,9 +24,6 @@ export const PostIdSchema = z.string().uuid("Invalid post ID format");
 export const UserIdSchema = z
   .string()
   .regex(/^[A-Za-z0-9_-]{1,64}$/u, "Invalid user ID format");
-
-// Comment ID validation - UUID format
-export const CommentIdSchema = z.string().uuid("Invalid comment ID format");
 
 // Report ID validation - UUID format
 export const ReportIdSchema = z.string().uuid("Invalid report ID format");
@@ -144,3 +134,29 @@ export const SuspensionReasonSchema = z
   .string()
   .max(500, "Reason too long")
   .optional();
+
+// Homepage "vibe coding" video (fields fetched from YouTube, then editable)
+export const VibeVideoIdSchema = z.string().uuid("Invalid video ID format");
+
+export const VibeVideoInputSchema = z.object({
+  title: z.string().trim().min(1).max(300),
+  description: z.string().trim().min(1).max(5000),
+  thumbnail: z.string().url().max(2048),
+  videoId: z.string().trim().min(1).max(64),
+  // A date column: "2024-01-15" or a full ISO timestamp. Reject anything
+  // Postgres can't read as a date here, so it fails validation, not the insert.
+  publishedAt: z
+    .string()
+    .trim()
+    .max(64)
+    .refine((value) => !Number.isNaN(Date.parse(value)), "Invalid date"),
+  viewCount: z.string().trim().max(32).optional(),
+});
+
+export const VibeVideoUpdateSchema = VibeVideoInputSchema.partial().refine(
+  (patch) => Object.values(patch).some((value) => value !== undefined),
+  "At least one field is required"
+);
+
+export type VibeVideoInput = z.output<typeof VibeVideoInputSchema>;
+export type VibeVideoUpdate = z.output<typeof VibeVideoUpdateSchema>;

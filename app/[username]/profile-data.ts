@@ -12,7 +12,7 @@ import {
   users,
   views,
 } from "@/lib/db/schema";
-import { getCurrentUser } from "@/lib/server/auth";
+import { getServerSession } from "@/lib/server/auth";
 
 export interface ProfileUser {
   avatar_url: string | null;
@@ -64,19 +64,7 @@ export interface UserBlogPost {
   title: string;
 }
 
-export interface ProfileAuthUser {
-  avatar?: string;
-  avatar_url?: string;
-  email: string;
-  id: string;
-  name: string;
-  role?: number | null;
-  username?: string;
-}
-
 export interface ProfilePageData {
-  currentUser: ProfileAuthUser | null;
-  isLoggedIn: boolean;
   isOwner: boolean;
   posts: UserBlogPost[];
   projects: UserProject[];
@@ -99,18 +87,8 @@ function getPrimaryProjectImage(
   return imageUrl || null;
 }
 
-async function fetchUserProjects(username: string): Promise<UserProject[]> {
+async function fetchUserProjects(userId: string): Promise<UserProject[]> {
   const db = getDb();
-
-  const [user] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.username, username))
-    .limit(1);
-
-  if (!user) {
-    return [];
-  }
 
   const projectRows = await db
     .select({
@@ -127,7 +105,7 @@ async function fetchUserProjects(username: string): Promise<UserProject[]> {
       updatedAt: projects.updatedAt,
     })
     .from(projects)
-    .where(eq(projects.authorId, user.id))
+    .where(eq(projects.authorId, userId))
     .orderBy(desc(projects.createdAt))
     .limit(10);
 
@@ -339,30 +317,16 @@ async function fetchUserBlogPosts(userId: string): Promise<UserBlogPost[]> {
 export async function loadProfilePageData(
   username: string
 ): Promise<ProfilePageData> {
-  const [currentUserResult, { user: profileUser, stats }] = await Promise.all([
-    getCurrentUser(),
+  // The session lookup is request-cached, so SSR reuses the root `beforeLoad`
+  // lookup; no `users` query is needed to compare ids.
+  const [session, { user: profileUser, stats }] = await Promise.all([
+    getServerSession(),
     fetchUserProfileWithStats(username),
   ]);
-
-  const currentUser: ProfileAuthUser | null = currentUserResult
-    ? {
-        id: currentUserResult.id,
-        name: currentUserResult.name,
-        email: currentUserResult.email,
-        avatar: currentUserResult.avatar,
-        avatar_url: currentUserResult.avatar_url,
-        username: currentUserResult.username,
-        role: currentUserResult.role,
-      }
-    : null;
-
-  const isOwner = currentUser?.username === username;
 
   if (!profileUser) {
     return {
       user: null,
-      currentUser,
-      isLoggedIn: !!currentUserResult,
       isOwner: false,
       projects: [],
       posts: [],
@@ -371,15 +335,13 @@ export async function loadProfilePageData(
   }
 
   const [projectsData, postsData] = await Promise.all([
-    fetchUserProjects(username),
+    fetchUserProjects(profileUser.id),
     fetchUserBlogPosts(profileUser.id),
   ]);
 
   return {
     user: profileUser,
-    currentUser,
-    isLoggedIn: !!currentUserResult,
-    isOwner,
+    isOwner: session?.user?.id === profileUser.id,
     projects: projectsData,
     posts: postsData,
     stats,

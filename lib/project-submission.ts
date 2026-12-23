@@ -3,20 +3,15 @@ import { isAllowedProjectImageUrl } from "@/lib/project-images";
 import { normalizeProjectWebsiteUrl } from "@/lib/project-url";
 
 /**
- * Project submission validation — one truth for the whole submitted-form seam.
+ * Project submission validation — one truth for the submit and edit flows.
  *
  * This module is dependency-light (zod + pure helpers only) so it is importable
  * from both the server actions and the client forms. It owns:
- *   - PROJECT_FORM_FIELDS: the cross-seam FormData field names + wire error keys
+ *   - PROJECT_FORM_FIELDS: schema key -> form field name (error keys + input ids)
  *   - PROJECT_LIMITS: every min/max constant
- *   - the typed submission model and the zod schema that consumes it
- *   - parseProjectFormData(): the ONLY place FormData strings -> typed model
- *   - the zod-issue -> wire fieldErrors flattening and display formatting
- *
- * The schema consumes the typed submission object (string[] tags/images,
- * websiteUrl string|null). FormData stays on the wire: the two server entry
- * points call parseProjectFormData(); clients validate the same typed object
- * directly — no one mimes FormData to run the schema.
+ *   - projectSubmissionPayloadSchema: the typed object the server functions accept
+ *   - buildProjectSubmissionSchema(): the field rules, run on that object
+ *   - the zod-issue -> fieldErrors flattening and display formatting
  */
 
 export const PROJECT_FORM_FIELDS = {
@@ -51,32 +46,28 @@ export type ProjectFieldErrors = Partial<
   Record<ProjectFormFieldName, string[]>
 >;
 
-/** The validated submission model shared by submit, edit, and client pre-checks. */
-export interface ProjectSubmissionInput {
-  category: string;
-  description: string;
-  /** Optional https URL the user picked. Null means fetch it from the website. */
-  faviconUrl: string | null;
-  imageKeys: string[];
-  imageUrls: string[];
-  tagline: string;
-  tags: string[];
-  title: string;
-  websiteUrl: string | null;
-}
+/**
+ * The typed object the submit and edit server functions accept. It only checks
+ * types: the field rules run in the handler (buildProjectSubmissionSchema) so
+ * a rule failure comes back as fieldErrors instead of a thrown error.
+ */
+export const projectSubmissionPayloadSchema = z.object({
+  category: z.string(),
+  description: z.string(),
+  /** Optional https URL the user picked. Null means derive it from the website. */
+  faviconUrl: z.string().nullable(),
+  imageKeys: z.array(z.string()),
+  imageUrls: z.array(z.string()),
+  tagline: z.string(),
+  tags: z.array(z.string()),
+  title: z.string(),
+  websiteUrl: z.string().nullable(),
+});
 
-/** Raw FormData-string payload crossing the seam. */
-export interface ProjectSubmissionRaw {
-  category: string;
-  description: string;
-  faviconUrl: string;
-  imageKeys: string;
-  imageUrls: string;
-  tagline: string;
-  tags: string;
-  title: string;
-  websiteUrl: string;
-}
+/** The submission model shared by submit, edit, and client pre-checks. */
+export type ProjectSubmissionInput = z.infer<
+  typeof projectSubmissionPayloadSchema
+>;
 
 const LETTER_OR_NUMBER_PATTERN = /[a-z0-9]/iu;
 const DESCRIPTION_WORD_PATTERN = /[a-z0-9][a-z0-9'+.#/-]*/giu;
@@ -149,10 +140,7 @@ const descriptionSchema = z
 
 const categorySchema = z.string().trim().min(1, "Category is required");
 
-/**
- * Accepts either a raw string (unchecked, from a FormData seam) or an
- * already-normalized nullable string (typed client path).
- */
+/** Accepts the raw string the user typed, or null; normalizes it to https. */
 const websiteUrlSchema = z
   .string()
   .or(z.null())
@@ -188,7 +176,7 @@ function isHttpsUrl(value: string): boolean {
   }
 }
 
-// Optional: the edit form does not send it, and null means "keep / derive".
+// Optional: null means "keep the stored one / derive it from the website".
 const faviconUrlSchema = z
   .string()
   .nullish()
@@ -208,23 +196,24 @@ const faviconUrlSchema = z
     return trimmed;
   });
 
-const imageUrlItemSchema = z
-  .string()
-  .trim()
-  .min(1, "Image URLs cannot be blank")
-  .max(2048, "Image URL is too long")
-  .refine(
-    isAllowedProjectImageUrl,
-    "Screenshots must be uploaded images or a GitHub preview"
-  );
-
-const imageUrlsSchema = z
-  .array(imageUrlItemSchema)
-  .min(1, "At least one project screenshot is required")
-  .max(
-    PROJECT_LIMITS.MAX_IMAGE_COUNT,
-    `Maximum ${PROJECT_LIMITS.MAX_IMAGE_COUNT} images allowed`
-  );
+const buildImageUrlsSchema = (isAllowedUrl: (url: string) => boolean) =>
+  z
+    .array(
+      z
+        .string()
+        .trim()
+        .min(1, "Image URLs cannot be blank")
+        .max(2048, "Image URL is too long")
+        .refine(
+          isAllowedUrl,
+          "Screenshots must be uploaded images or a GitHub preview"
+        )
+    )
+    .min(1, "At least one project screenshot is required")
+    .max(
+      PROJECT_LIMITS.MAX_IMAGE_COUNT,
+      `Maximum ${PROJECT_LIMITS.MAX_IMAGE_COUNT} images allowed`
+    );
 
 const imageKeysSchema = z
   .array(z.string().trim().min(1).max(512))
@@ -258,6 +247,7 @@ const tagsSchema = z
       new Set(tags.map((tag) => tag.trim().toLowerCase()).filter(Boolean))
     )
   );
+
 const TYPED_SCHEMA = {
   title: titleSchema,
   tagline: taglineSchema,
@@ -265,15 +255,9 @@ const TYPED_SCHEMA = {
   category: categorySchema,
   websiteUrl: websiteUrlSchema,
   faviconUrl: faviconUrlSchema,
-  imageUrls: imageUrlsSchema,
   imageKeys: imageKeysSchema,
   tags: tagsSchema,
 } as const;
-
-/** The shape the client stores per-field schemas consumed per step. */
-export const PROJECT_FIELD_SCHEMAS: {
-  [K in keyof ProjectSubmissionInput]: (typeof TYPED_SCHEMA)[K];
-} = TYPED_SCHEMA;
 
 export interface ProjectSubmissionSchemaOptions {
   /**
@@ -294,27 +278,12 @@ export function buildProjectSubmissionSchema(
       .map((url) => url.trim())
       .filter(Boolean)
   );
-  const imageUrls = grandfathered.size
-    ? z
-        .array(
-          z
-            .string()
-            .trim()
-            .min(1, "Image URLs cannot be blank")
-            .max(2048, "Image URL is too long")
-            .refine(
-              (url) => isAllowedProjectImageUrl(url) || grandfathered.has(url),
-              "Screenshots must be uploaded images or a GitHub preview"
-            )
-        )
-        .min(1, "At least one project screenshot is required")
-        .max(
-          PROJECT_LIMITS.MAX_IMAGE_COUNT,
-          `Maximum ${PROJECT_LIMITS.MAX_IMAGE_COUNT} images allowed`
-        )
-    : TYPED_SCHEMA.imageUrls;
-
-  const objectSchema = z.object({ ...TYPED_SCHEMA, imageUrls });
+  const objectSchema = z.object({
+    ...TYPED_SCHEMA,
+    imageUrls: buildImageUrlsSchema(
+      (url) => isAllowedProjectImageUrl(url) || grandfathered.has(url)
+    ),
+  });
 
   if (!categoryNames || categoryNames.length === 0) {
     return objectSchema;
@@ -330,146 +299,7 @@ export function buildProjectSubmissionSchema(
   });
 }
 
-/**
- * Read the FormData into the raw string payload. Trims text fields; list
- * fields stay as their raw JSON strings for parseProjectFormData.
- */
-export function readProjectFormDataRaw(
-  formData: FormData
-): ProjectSubmissionRaw {
-  const getValue = (fieldName: string): string => {
-    const value = formData.get(fieldName);
-    return typeof value === "string" ? value.trim() : "";
-  };
-
-  return {
-    title: getValue(PROJECT_FORM_FIELDS.title),
-    tagline: getValue(PROJECT_FORM_FIELDS.tagline),
-    description: getValue(PROJECT_FORM_FIELDS.description),
-    category: getValue(PROJECT_FORM_FIELDS.category),
-    websiteUrl: getValue(PROJECT_FORM_FIELDS.websiteUrl),
-    faviconUrl: getValue(PROJECT_FORM_FIELDS.faviconUrl),
-    imageUrls: getValue(PROJECT_FORM_FIELDS.imageUrls),
-    imageKeys: getValue(PROJECT_FORM_FIELDS.imageKeys),
-    tags: getValue(PROJECT_FORM_FIELDS.tags),
-  };
-}
-
-function parseJsonStringArray(value: string): string[] | null {
-  if (!value) {
-    return [];
-  }
-  try {
-    const parsed: unknown = JSON.parse(value);
-    if (!Array.isArray(parsed)) {
-      return null;
-    }
-    return parsed.filter((item): item is string => typeof item === "string");
-  } catch {
-    return null;
-  }
-}
-
-export interface ProjectFormParseIssue {
-  message: string;
-  path: ProjectFormFieldName;
-}
-
-export type ProjectFormParseResult =
-  | { ok: true; input: ProjectSubmissionInput }
-  | { ok: false; issues: ProjectFormParseIssue[] };
-
-const LIST_FIELD_PARSE_MESSAGES: Record<ProjectFormFieldName, string> = {
-  title: "Invalid title format",
-  tagline: "Invalid tagline format",
-  description: "Invalid description format",
-  category: "Invalid category format",
-  website_url: "Enter a valid website URL",
-  favicon_url: "Enter an https URL for the favicon",
-  image_urls: "Invalid image URLs format",
-  image_keys: "Invalid image keys format",
-  tags: "Tags must be a valid list",
-};
-
-/**
- * Parse + lightly type-convert a FormData payload into the typed model.
- * Returns `{ ok: false, issues }` only for malformed list JSON; field-rule
- * validation still runs through buildProjectSubmissionSchema (typed input).
- */
-export function parseProjectFormData(
-  formData: FormData
-): ProjectFormParseResult {
-  const raw = readProjectFormDataRaw(formData);
-
-  const imageUrls = parseJsonStringArray(raw.imageUrls);
-  const imageKeys = parseJsonStringArray(raw.imageKeys);
-  const tags = parseJsonStringArray(raw.tags);
-
-  const issues: ProjectFormParseIssue[] = [];
-  if (imageUrls === null) {
-    issues.push({
-      path: PROJECT_FORM_FIELDS.imageUrls,
-      message: LIST_FIELD_PARSE_MESSAGES[PROJECT_FORM_FIELDS.imageUrls],
-    });
-  }
-  if (imageKeys === null) {
-    issues.push({
-      path: PROJECT_FORM_FIELDS.imageKeys,
-      message: LIST_FIELD_PARSE_MESSAGES[PROJECT_FORM_FIELDS.imageKeys],
-    });
-  }
-  if (tags === null) {
-    issues.push({
-      path: PROJECT_FORM_FIELDS.tags,
-      message: LIST_FIELD_PARSE_MESSAGES[PROJECT_FORM_FIELDS.tags],
-    });
-  }
-
-  if (issues.length > 0) {
-    return { ok: false, issues };
-  }
-
-  return {
-    ok: true,
-    input: {
-      title: raw.title,
-      tagline: raw.tagline,
-      description: raw.description,
-      category: raw.category,
-      websiteUrl: raw.websiteUrl, // raw string; schema normalizes + validates
-      faviconUrl: raw.faviconUrl,
-      imageUrls: imageUrls ?? [],
-      imageKeys: imageKeys ?? [],
-      tags: tags ?? [],
-    },
-  };
-}
-
-/** Convert the parse-issue list into the same wire payload zod errors use. */
-export function parseResultToFieldErrors(
-  issues: ProjectFormParseIssue[]
-): ProjectFieldErrors {
-  const fieldErrors: ProjectFieldErrors = {};
-  for (const issue of issues) {
-    fieldErrors[issue.path] = [issue.message];
-  }
-  return fieldErrors;
-}
-
-/** Wire-name key -> the camelCase zod path that issues it. */
-const WIRE_FIELD_NAME_BY_SCHEMA_KEY: Record<string, ProjectFormFieldName> = {
-  title: PROJECT_FORM_FIELDS.title,
-  tagline: PROJECT_FORM_FIELDS.tagline,
-  description: PROJECT_FORM_FIELDS.description,
-  category: PROJECT_FORM_FIELDS.category,
-  websiteUrl: PROJECT_FORM_FIELDS.websiteUrl,
-  faviconUrl: PROJECT_FORM_FIELDS.faviconUrl,
-  imageUrls: PROJECT_FORM_FIELDS.imageUrls,
-  imageKeys: PROJECT_FORM_FIELDS.imageKeys,
-  tags: PROJECT_FORM_FIELDS.tags,
-};
-
-/** Flatten a zod error into the wire fieldErrors payload (snake_case keys). */
+/** Flatten a zod error into fieldErrors keyed by form field name (snake_case). */
 export function buildProjectFieldErrors(error: z.ZodError): ProjectFieldErrors {
   const fieldErrors: ProjectFieldErrors = {};
 
@@ -480,7 +310,8 @@ export function buildProjectFieldErrors(error: z.ZodError): ProjectFieldErrors {
     }
 
     const fieldName =
-      WIRE_FIELD_NAME_BY_SCHEMA_KEY[path] ?? (path as ProjectFormFieldName);
+      PROJECT_FORM_FIELDS[path as keyof typeof PROJECT_FORM_FIELDS] ??
+      (path as ProjectFormFieldName);
     const messages = fieldErrors[fieldName] ?? [];
 
     if (!messages.includes(issue.message)) {

@@ -53,12 +53,13 @@ describe("getSidebarNavGroups", () => {
     expect(sidebarUrls(USER_ROLE.ADMIN)).toContain("/dashboard?tab=users");
   });
 
-  it("shows moderators only moderation links", () => {
+  it("shows moderators only moderation and homepage-video links", () => {
     expect(sidebarUrls(USER_ROLE.MODERATOR).sort()).toEqual(
       [
         "/dashboard?tab=comments",
         "/dashboard?tab=events-approval",
         "/dashboard?tab=testimonials",
+        "/dashboard?tab=videos",
       ].sort()
     );
   });

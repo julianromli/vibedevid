@@ -3,7 +3,6 @@ import { getRequest } from "@tanstack/react-start/server";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { getServerRuntimeSecrets } from "@/lib/server/runtime-secrets";
-import * as schema from "./schema";
 
 /** Cloudflare Hyperdrive binding (`hyperdrive[].binding = "HYPERDRIVE"` in wrangler.jsonc). */
 interface HyperdriveBinding {
@@ -41,7 +40,7 @@ export function resolveDatabaseUrl(): string {
  */
 export function createDb(connectionString: string = resolveDatabaseUrl()) {
   const client = postgres(connectionString, { max: 5, fetch_types: false });
-  return drizzle(client, { schema });
+  return drizzle(client);
 }
 
 export type Db = ReturnType<typeof createDb>;
@@ -112,5 +111,3 @@ export function getDb(): Db {
   }
   return db;
 }
-
-export * as schema from "./schema";

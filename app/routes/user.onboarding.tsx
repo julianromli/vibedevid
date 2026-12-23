@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import OnboardingPage from "@/app/user/onboarding/page";
 import { getOnboardingStateFn } from "@/lib/actions/onboarding.functions";
 import { getSafeRedirectPath } from "@/lib/auth/redirect-path";
+import { metaT } from "@/lib/seo/page-meta";
 import { NOINDEX_META } from "@/lib/seo/site-url";
 
 export const Route = createFileRoute("/user/onboarding")({
@@ -28,8 +29,11 @@ export const Route = createFileRoute("/user/onboarding")({
     }
     return state;
   },
-  head: () => ({
-    meta: [{ title: "Pilih username | VibeDev ID" }, NOINDEX_META],
+  head: ({ match }) => ({
+    meta: [
+      { title: metaT(match.context.locale)("pages.onboarding.title") },
+      NOINDEX_META,
+    ],
   }),
   component: OnboardingRoute,
 });

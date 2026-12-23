@@ -111,19 +111,56 @@ export function imageKeyForUrl(
   );
 }
 
-/** The key stored for an existing screenshot, or "" when it has none. */
-function existingKeyFor(
-  url: string,
-  index: number,
-  urls: string[],
-  keys: string[]
-): string {
-  const byUrl = imageKeyForUrl(url, keys);
-  if (byUrl) {
-    return byUrl;
+function uniqueTrimmed(values: readonly string[]): string[] {
+  return Array.from(
+    new Set(values.map((value) => value.trim()).filter(Boolean))
+  );
+}
+
+/**
+ * Pair each stored key with the stored URL it belongs to (URL → key).
+ *
+ * A key is paired by its UploadThing URL. Older rows with other URLs are
+ * paired by position, but only when URLs and keys line up one to one. A key
+ * that cannot be paired is left out, and `alignProjectImages` keeps it: a file
+ * is only deleted when we know its screenshot was removed.
+ */
+function pairExistingKeys(
+  rawUrls: readonly string[],
+  rawKeys: readonly string[]
+): Map<string, string> {
+  const urls = uniqueTrimmed(rawUrls);
+  const keys = uniqueTrimmed(rawKeys);
+  const pairs = new Map<string, string>();
+  const pairedKeys = new Set<string>();
+
+  // URL matches first, so a positional guess cannot take a key that has its own URL.
+  for (const url of urls) {
+    const key = imageKeyForUrl(url, keys);
+    if (key && !pairedKeys.has(key)) {
+      pairs.set(url, key);
+      pairedKeys.add(key);
+    }
   }
-  // Older rows with non-UploadThing URLs: only trust the index when nothing shifted it.
-  return urls.length === keys.length ? (keys[index] ?? "").trim() : "";
+
+  if (urls.length !== keys.length) {
+    return pairs;
+  }
+  urls.forEach((url, index) => {
+    const key = keys[index];
+    // A GitHub preview never has an upload key.
+    if (
+      !key ||
+      pairs.has(url) ||
+      pairedKeys.has(key) ||
+      isGithubPreviewImageUrl(url)
+    ) {
+      return;
+    }
+    pairs.set(url, key);
+    pairedKeys.add(key);
+  });
+  return pairs;
 }
 
 /** A ledger upload this user submitted for `url`, unattached or on this project. */
@@ -148,21 +185,16 @@ function findClaimableUpload(
 function resolveSubmittedImage(
   input: AlignProjectImagesInput,
   url: string,
-  submittedKeys: Set<string>
+  submittedKeys: Set<string>,
+  existingPairs: Map<string, string>
 ): { url: string; key: string | null } | null {
   const upload = findClaimableUpload(input, url, submittedKeys);
   if (upload) {
     return { url: upload.url, key: upload.key };
   }
 
-  const existingIndex = input.existingUrls.indexOf(url);
-  if (existingIndex >= 0) {
-    const existingKey = existingKeyFor(
-      url,
-      existingIndex,
-      input.existingUrls,
-      input.existingKeys
-    );
+  if (input.existingUrls.some((existing) => existing.trim() === url)) {
+    const existingKey = existingPairs.get(url);
     if (!existingKey) {
       return { url, key: null };
     }
@@ -183,6 +215,10 @@ function resolveSubmittedImage(
  * stored on this project may stay (rows created before the ledger). A GitHub
  * preview may be stored with no key. Any other URL or key is rejected, and
  * rejected keys are not returned.
+ *
+ * A stored key is dropped only when it is paired with a screenshot that was
+ * removed. A stored key we cannot pair with a URL is always kept, so an edit
+ * never deletes a file it is unsure about.
  */
 export function alignProjectImages(
   input: AlignProjectImagesInput
@@ -190,6 +226,11 @@ export function alignProjectImages(
   const submittedKeys = new Set(
     input.submittedKeys.map((key) => key.trim()).filter(Boolean)
   );
+  const existingPairs = pairExistingKeys(
+    input.existingUrls,
+    input.existingKeys
+  );
+  const pairedExistingKeys = new Set(existingPairs.values());
   const imageUrls: string[] = [];
   const imageKeys: string[] = [];
   const seen = new Set<string>();
@@ -202,7 +243,12 @@ export function alignProjectImages(
     }
     seen.add(url);
 
-    const image = resolveSubmittedImage(input, url, submittedKeys);
+    const image = resolveSubmittedImage(
+      input,
+      url,
+      submittedKeys,
+      existingPairs
+    );
     if (!image) {
       return { ok: false, error: INVALID_PROJECT_IMAGE_MESSAGE };
     }
@@ -225,6 +271,13 @@ export function alignProjectImages(
 
   if (imageUrls.length > 10) {
     return { ok: false, error: "Maximum 10 images allowed" };
+  }
+
+  for (const key of uniqueTrimmed(input.existingKeys)) {
+    if (!(pairedExistingKeys.has(key) || seenKeys.has(key))) {
+      seenKeys.add(key);
+      imageKeys.push(key);
+    }
   }
 
   return { ok: true, imageUrls, imageKeys };

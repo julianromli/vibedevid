@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
-  fetchProjectsWithSorting,
+  fetchProjectPage,
   getProjectBySlug,
 } from "@/lib/server/project-public";
 import { defined } from "@/tests/unit/helpers/defined";
@@ -11,8 +11,8 @@ const COUNT_STAR_INT_RE = /count\(\*\)::int/iu;
 /**
  * Shape-regression tests for the Project read module.
  *
- * No database connection: `@/lib/db`, `@/lib/categories`, and
- * `@/lib/server/auth` are mocked at the module seam. The tests lock the
+ * No database connection: `@/lib/db` and `@/lib/categories` are mocked at
+ * the module seam. The tests lock the
  * *interface contract* the route loaders and presentational components
  * depend on — success shapes, absence (`null`/`[]`), and the rule that
  * database failures THROW rather than degrade into bogus empty reads.
@@ -67,18 +67,14 @@ const projectRow = {
 
 const h = vi.hoisted(() => {
   const state: {
-    countQueue: number[];
+    viewStats: unknown[];
     selectRows: unknown[];
-    batchLikes: unknown[];
     failKeys: string[];
-    batchFail: boolean;
     selections: Array<Record<string, unknown> | undefined>;
   } = {
-    countQueue: [],
+    viewStats: [],
     selectRows: [],
-    batchLikes: [],
     failKeys: [],
-    batchFail: false,
     selections: [],
   };
 
@@ -92,14 +88,8 @@ const h = vi.hoisted(() => {
     if (state.failKeys.some((key) => keys.includes(key))) {
       throw new Error("mocked db failure");
     }
-    if (keys.includes("value")) {
-      return [{ value: state.countQueue.shift() ?? 0 }];
-    }
-    if (keys.includes("projectId")) {
-      if (state.batchFail) {
-        throw new Error("mocked likes query failure");
-      }
-      return state.batchLikes;
+    if (keys.includes("unique")) {
+      return state.viewStats;
     }
     return state.selectRows;
   }
@@ -134,16 +124,10 @@ vi.mock("@/lib/categories", () => ({
   ),
 }));
 
-vi.mock("@/lib/server/auth", () => ({
-  getServerSession: vi.fn(async () => ({ user: null })),
-}));
-
 beforeEach(() => {
-  h.state.countQueue = [];
+  h.state.viewStats = [];
   h.state.selectRows = [];
-  h.state.batchLikes = [];
   h.state.failKeys = [];
-  h.state.batchFail = false;
   h.state.selections = [];
   h.getDbCalls.count = 0;
 });
@@ -159,14 +143,14 @@ describe("getProjectBySlug — detail read", () => {
         authorRole: 2,
         authorBio: "Bio",
         authorLocation: "Jakarta",
+        likeCount: 12,
+        isLiked: false,
       },
     ];
-    h.state.countQueue = [12, 345, 200, 3]; // likes, total views, unique views, today views
+    h.state.viewStats = [{ total: 345, unique: 200, today: 3 }];
 
-    const project = await getProjectBySlug("pijar-mahir");
-
-    expect(project).not.toBeNull();
-    const found = defined(project, "project");
+    const read = defined(await getProjectBySlug("pijar-mahir"), "read");
+    const found = read.project;
     expect(found.id).toBe(7);
     expect(found.slug).toBe("pijar-mahir");
     expect(found.author).toEqual({
@@ -188,9 +172,39 @@ describe("getProjectBySlug — detail read", () => {
       "https://img.example.com/1.png",
       "https://img.example.com/2.png",
     ]);
-    expect(project).not.toHaveProperty("imageKeys");
+    // Screenshot keys and the author id stay beside the public detail, for
+    // the loader's ownership check only.
+    expect(found).not.toHaveProperty("imageKeys");
+    expect(found).not.toHaveProperty("authorId");
+    expect(read.imageKeys).toEqual(["key-1", "key-2"]);
+    expect(read.authorId).toBe(UUID);
+    expect(read.isLiked).toBe(false);
     expect(found.tags).toEqual(["edtech"]);
     expect(found.createdAt).toBe("2026-08-01T00:00:00.000Z");
+    // One project read plus one views read (all three view counts at once).
+    expect(h.state.selections).toHaveLength(2);
+  });
+
+  it("reports whether the viewer liked the project", async () => {
+    h.state.selectRows = [
+      {
+        project: projectRow,
+        authorUsername: "jane",
+        authorDisplayName: "Jane Doe",
+        authorAvatarUrl: null,
+        authorRole: null,
+        authorBio: null,
+        authorLocation: null,
+        likeCount: 1,
+        isLiked: true,
+      },
+    ];
+    h.state.viewStats = [{ total: 0, unique: 0, today: 0 }];
+
+    const read = defined(await getProjectBySlug("pijar-mahir", UUID), "read");
+
+    expect(read.isLiked).toBe(true);
+    expect(read.project.likes).toBe(1);
   });
 
   it("returns null for an empty slug without touching the database", async () => {
@@ -213,7 +227,7 @@ describe("getProjectBySlug — detail read", () => {
   });
 });
 
-describe("fetchProjectsWithSorting — list read", () => {
+describe("fetchProjectPage — list read", () => {
   const otherProject = {
     ...projectRow,
     id: 8,
@@ -244,7 +258,8 @@ describe("fetchProjectsWithSorting — list read", () => {
       authorAvatarUrl: string | null;
       authorRole: number | null;
     },
-    viewCount = 0
+    viewCount = 0,
+    likeCount = 0
   ) {
     return {
       id: project.id,
@@ -258,6 +273,7 @@ describe("fetchProjectsWithSorting — list read", () => {
       tags: project.tags,
       createdAt: project.createdAt,
       viewCount,
+      likeCount,
       ...author,
     };
   }
@@ -282,12 +298,16 @@ describe("fetchProjectsWithSorting — list read", () => {
           authorAvatarUrl: "/bob.png",
           authorRole: null,
         },
-        4
+        4,
+        2
       ),
     ];
-    h.state.batchLikes = [{ projectId: 8, totalLikes: 2, isLiked: false }];
 
-    const projects = await fetchProjectsWithSorting("newest", "education", 20);
+    const { projects } = await fetchProjectPage({
+      sortBy: "newest",
+      category: "education",
+      limit: 20,
+    });
 
     expect(projects).toHaveLength(2);
     // Newest first: "pijar-mahir" is newer (Aug 1) than "other-project" (Jul 1).
@@ -305,8 +325,9 @@ describe("fetchProjectsWithSorting — list read", () => {
     expect(viewCount).toBeTruthy();
     expect(sqlText(viewCount)).toMatch(COUNT_STAR_INT_RE);
     expect(viewCount?.usedTables).toContain("views");
-    // One page query plus one batched likes query. View totals stay in the page query.
-    expect(h.getDbCalls.count).toBe(2);
+    expect(sqlText(pageSelect?.likeCount)).toMatch(COUNT_STAR_INT_RE);
+    // Like and view totals are part of the one page query.
+    expect(h.getDbCalls.count).toBe(1);
 
     const [, card] = projects;
     expect(card.category).toBe("Education");
@@ -323,12 +344,17 @@ describe("fetchProjectsWithSorting — list read", () => {
 
   it("returns like counts for the top sort (SQL applies the order)", async () => {
     h.state.selectRows = [
-      listRow(projectRow, {
-        authorUsername: "jane",
-        authorDisplayName: "Jane Doe",
-        authorAvatarUrl: null,
-        authorRole: 2,
-      }),
+      listRow(
+        projectRow,
+        {
+          authorUsername: "jane",
+          authorDisplayName: "Jane Doe",
+          authorAvatarUrl: null,
+          authorRole: 2,
+        },
+        0,
+        1
+      ),
       listRow(otherProject, {
         authorUsername: "bob",
         authorDisplayName: "Bob",
@@ -336,47 +362,34 @@ describe("fetchProjectsWithSorting — list read", () => {
         authorRole: 2,
       }),
     ];
-    h.state.batchLikes = [{ projectId: 7, totalLikes: 1, isLiked: false }];
 
-    const projects = await fetchProjectsWithSorting("top", undefined, 20);
+    const { projects, nextCursor } = await fetchProjectPage({
+      sortBy: "top",
+      limit: 2,
+    });
 
     expect(projects.map((p) => p.slug)).toEqual([
       "pijar-mahir",
       "other-project",
     ]);
     expect(projects[0].likes).toBe(1);
+    // A full page gets a cursor, built from the last card's real counts.
+    expect(nextCursor).toEqual(expect.any(String));
   });
 
   it("returns an empty list when there are no projects", async () => {
     h.state.selectRows = [];
 
     await expect(
-      fetchProjectsWithSorting("newest", undefined, 20)
-    ).resolves.toEqual([]);
+      fetchProjectPage({ sortBy: "newest", limit: 20 })
+    ).resolves.toEqual({ projects: [], nextCursor: null });
   });
 
   it("throws when the projects query rejects", async () => {
     h.state.failKeys = ["slug"];
 
     await expect(
-      fetchProjectsWithSorting("newest", undefined, 20)
+      fetchProjectPage({ sortBy: "newest", limit: 20 })
     ).rejects.toThrow("mocked db failure");
-  });
-
-  it("degrades to zeroed likes when only the likes query fails", async () => {
-    h.state.selectRows = [
-      listRow(projectRow, {
-        authorUsername: "jane",
-        authorDisplayName: "Jane Doe",
-        authorAvatarUrl: null,
-        authorRole: 2,
-      }),
-    ];
-    h.state.batchFail = true;
-
-    const projects = await fetchProjectsWithSorting("newest", undefined, 20);
-
-    expect(projects).toHaveLength(1);
-    expect(projects[0].likes).toBe(0);
   });
 });

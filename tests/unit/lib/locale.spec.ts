@@ -15,6 +15,7 @@ import {
   LOCALE_COOKIE_NAME,
   LOCALES,
   readLocaleCookie,
+  readLocaleCookieValue,
   readSsrLocaleMarker,
   SSR_LOCALE_GLOBAL,
   ssrLocaleScript,
@@ -189,5 +190,31 @@ describe("legacy NEXT_LOCALE cookie", () => {
 
   it("loses to the new cookie", () => {
     expect(readLocaleCookie("NEXT_LOCALE=en; vibedev_locale=id")).toBe("id");
+  });
+});
+
+describe("readLocaleCookieValue — raw Cookie header parsing", () => {
+  it("returns the raw value without validating it", () => {
+    expect(readLocaleCookieValue("vibedev_locale=fr")).toBe("fr");
+  });
+
+  it("keeps the first value when a name repeats", () => {
+    expect(readLocaleCookieValue("vibedev_locale=en; vibedev_locale=id")).toBe(
+      "en"
+    );
+  });
+
+  it("decodes percent-encoding and keeps malformed values as-is", () => {
+    expect(readLocaleCookieValue("vibedev_locale=%65n")).toBe("en");
+    expect(readLocaleCookieValue("vibedev_locale=%E0%A4%A")).toBe("%E0%A4%A");
+  });
+
+  it("ignores whitespace and pairs without a value separator", () => {
+    expect(readLocaleCookieValue("junk;  vibedev_locale=en ")).toBe("en");
+  });
+
+  it("returns undefined when neither cookie is present", () => {
+    expect(readLocaleCookieValue("other=1")).toBeUndefined();
+    expect(readLocaleCookieValue(null)).toBeUndefined();
   });
 });

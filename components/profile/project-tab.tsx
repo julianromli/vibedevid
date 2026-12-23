@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Image } from "@unpic/react";
 import { Heart, MessageCircle } from "lucide-react";
-import { AspectRatio } from "@/components/ui/aspect-ratio";
+import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { StaggerContainer, StaggerItem } from "@/components/ui/motion-wrapper";
 
@@ -22,6 +22,11 @@ interface ProjectTabProps {
 }
 
 export function ProjectTab({ projects }: ProjectTabProps) {
+  const { i18n } = useTranslation();
+  const dateFormat = new Intl.DateTimeFormat(
+    i18n.resolvedLanguage ?? i18n.language
+  );
+
   return (
     <StaggerContainer className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {projects.map((project) => (
@@ -31,18 +36,16 @@ export function ProjectTab({ projects }: ProjectTabProps) {
             params={{ slug: project.slug }}
             to="/project/$slug"
           >
-            <div className="bg-muted relative overflow-hidden">
-              <AspectRatio ratio={16 / 9}>
-                <Image
-                  alt={project.title}
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  layout="fullWidth"
-                  onError={(e) => {
-                    e.currentTarget.src = "/placeholder.svg";
-                  }}
-                  src={project.thumbnail_url || "/placeholder.svg"}
-                />
-              </AspectRatio>
+            <div className="bg-muted relative aspect-video overflow-hidden">
+              <Image
+                alt={project.title}
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                layout="fullWidth"
+                onError={(e) => {
+                  e.currentTarget.src = "/placeholder.svg";
+                }}
+                src={project.thumbnail_url || "/placeholder.svg"}
+              />
               {project.category ? (
                 <Badge
                   className="bg-background/80 absolute top-3 right-3 backdrop-blur-sm"
@@ -71,7 +74,7 @@ export function ProjectTab({ projects }: ProjectTabProps) {
                   <span>{project.comments_count || 0}</span>
                 </div>
                 <div className="ml-auto text-xs">
-                  {new Date(project.created_at).toLocaleDateString()}
+                  {dateFormat.format(new Date(project.created_at))}
                 </div>
               </div>
             </div>

@@ -56,7 +56,7 @@ describe("consumeRateLimit (Postgres)", () => {
     state.returnedCount = 1;
   });
 
-  it("uses one atomic upsert keyed on the clock-aligned window", async () => {
+  it("uses one atomic upsert with a window anchored at the first hit", async () => {
     const windowMs = 60_000;
     const now = 1_700_000_012_345;
 
@@ -66,12 +66,11 @@ describe("consumeRateLimit (Postgres)", () => {
     expect(state.values).toEqual({
       bucket: "b",
       count: 1,
-      windowStart: new Date(now - (now % windowMs)),
+      windowStart: new Date(now),
     });
     expect(render(state.set?.count)).toBe(
-      'CASE WHEN "rate_limit_buckets"."window_start" = excluded.window_start THEN "rate_limit_buckets"."count" + 1 ELSE 1 END'
+      'CASE WHEN "rate_limit_buckets"."window_start" + make_interval(secs => $1) <= $2::timestamptz THEN 1 ELSE "rate_limit_buckets"."count" + 1 END'
     );
-    expect(render(state.set?.windowStart)).toBe("excluded.window_start");
   });
 
   it("allows up to the limit and blocks past it", async () => {

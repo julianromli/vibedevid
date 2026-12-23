@@ -1,9 +1,4 @@
-import {
-  IconFolder,
-  IconHeart,
-  IconMessageCircle,
-  IconNews,
-} from "@tabler/icons-react";
+import { Folder, Heart, MessageCircle, Newspaper } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -76,7 +71,7 @@ export function UserStats({ user, open, onOpenChange }: UserStatsProps) {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <IconFolder className="text-muted-foreground h-4 w-4" />
+                  <Folder className="text-muted-foreground h-4 w-4" />
                   <span className="text-sm font-medium">Projects</span>
                 </div>
                 <span className="text-sm font-bold">
@@ -89,7 +84,7 @@ export function UserStats({ user, open, onOpenChange }: UserStatsProps) {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <IconNews className="text-muted-foreground h-4 w-4" />
+                  <Newspaper className="text-muted-foreground h-4 w-4" />
                   <span className="text-sm font-medium">Posts</span>
                 </div>
                 <span className="text-sm font-bold">
@@ -102,7 +97,7 @@ export function UserStats({ user, open, onOpenChange }: UserStatsProps) {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <IconMessageCircle className="text-muted-foreground h-4 w-4" />
+                  <MessageCircle className="text-muted-foreground h-4 w-4" />
                   <span className="text-sm font-medium">Comments</span>
                 </div>
                 <span className="text-sm font-bold">
@@ -115,7 +110,7 @@ export function UserStats({ user, open, onOpenChange }: UserStatsProps) {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <IconHeart className="text-muted-foreground h-4 w-4" />
+                  <Heart className="text-muted-foreground h-4 w-4" />
                   <span className="text-sm font-medium">Likes Received</span>
                 </div>
                 <span className="text-sm font-bold">

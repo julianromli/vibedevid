@@ -3,6 +3,7 @@ import { EditorBubbleItem, useEditor } from "novel";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useEditorSelector } from "./use-editor-selector";
 
 interface NovelLinkSelectorProps {
   className?: string;
@@ -18,7 +19,11 @@ export function NovelLinkSelector({ className }: NovelLinkSelectorProps) {
   const [url, setUrl] = useState("");
 
   // Check if current selection has a link
-  const isActive = editor?.isActive("link") ?? false;
+  const isActive = useEditorSelector(
+    editor,
+    (current) => current.isActive("link"),
+    false
+  );
 
   // Get current link URL when selection changes
   useEffect(() => {

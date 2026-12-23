@@ -6,12 +6,11 @@ import {
   ExternalLink,
   Eye,
   Loader2,
-  RotateCcw,
   Trash2,
   Youtube,
 } from "lucide-react";
 import type React from "react";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -36,6 +35,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import type { AdminVibeVideo } from "@/lib/actions/admin/vibe-videos";
+import {
+  createVibeVideoFn,
+  deleteVibeVideoFn,
+  updateVibeVideoFn,
+} from "@/lib/actions/admin/vibe-videos.functions";
 import { extractYouTubeVideoId } from "@/lib/youtube-utils";
 
 interface VideoData {
@@ -49,42 +54,40 @@ interface VideoData {
   views: number;
 }
 
-interface VibeVideoData {
-  createdAt: string;
-  description: string;
-  id: string;
-  position: number;
-  publishedAt: string;
-  thumbnail: string;
-  title: string;
-  updatedAt: string;
-  videoId: string;
-  viewCount: string;
+type EditableFields = Pick<
+  AdminVibeVideo,
+  | "title"
+  | "description"
+  | "thumbnail"
+  | "videoId"
+  | "publishedAt"
+  | "viewCount"
+>;
+
+/** Video details from /api/youtube; throws a user-facing message on failure. */
+async function fetchYoutubeMeta(url: string): Promise<VideoData> {
+  if (!url.trim()) {
+    throw new Error("Masukkan URL YouTube dulu cuy! 🤔");
+  }
+  if (!extractYouTubeVideoId(url)) {
+    throw new Error(
+      "URL YouTube tidak valid nih. Pastiin format yang benar ya! 😅"
+    );
+  }
+
+  const response = await fetch("/api/youtube", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url }),
+  });
+  if (!response.ok) {
+    throw new Error("Gagal fetch data video");
+  }
+  return response.json();
 }
 
-function CurrentVideosSkeleton() {
-  return (
-    <div className="space-y-4">
-      {Array.from({ length: 3 }).map((_, index) => (
-        <div
-          className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:gap-4 sm:p-4"
-          // biome-ignore lint/suspicious/noArrayIndexKey: fixed-length static skeleton placeholders have no identity
-          key={index}
-        >
-          <Skeleton className="mx-auto h-20 w-full max-w-[160px] rounded sm:mx-0 sm:h-16 sm:w-24 sm:max-w-none" />
-          <div className="flex-1 space-y-2">
-            <Skeleton className="h-4 w-3/4" />
-            <Skeleton className="h-3 w-1/2" />
-            <Skeleton className="h-3 w-1/4" />
-          </div>
-          <div className="flex justify-end gap-2 sm:flex-col sm:justify-start">
-            <Skeleton className="h-8 w-8" />
-            <Skeleton className="h-8 w-8" />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
+function errorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback;
 }
 
 function CurrentVideosEmpty() {
@@ -102,11 +105,13 @@ function CurrentVideosEmpty() {
 interface VideoEditFieldsProps {
   editFetchError: string | null;
   editFetching: boolean;
-  editFormData: Partial<VibeVideoData>;
+  editFormData: Partial<EditableFields>;
   editYoutubeUrl: string;
   onEditYoutubeUrlChange: (value: string) => void;
   onFetchYoutube: () => void;
-  setEditFormData: React.Dispatch<React.SetStateAction<Partial<VibeVideoData>>>;
+  setEditFormData: React.Dispatch<
+    React.SetStateAction<Partial<EditableFields>>
+  >;
 }
 
 function VideoEditFields({
@@ -211,60 +216,41 @@ function VideoEditFields({
   );
 }
 
-export function VideoVibeCodingManager() {
+export function VideoVibeCodingManager({
+  initialVideos,
+}: {
+  initialVideos: AdminVibeVideo[];
+}) {
+  // Add form: fetch details from YouTube, preview, then add to the database.
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [videoData, setVideoData] = useState<VideoData | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [fetching, setFetching] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Current videos management
-  const [currentVideos, setCurrentVideos] = useState<VibeVideoData[]>([]);
-  const [videosLoading, setVideosLoading] = useState(true);
+  // Current videos, kept in sync from each mutation's result.
+  const [currentVideos, setCurrentVideos] = useState(initialVideos);
   const [videosError, setVideosError] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   // Edit mode state
-  const [editingVideo, setEditingVideo] = useState<VibeVideoData | null>(null);
-  const [editFormData, setEditFormData] = useState<Partial<VibeVideoData>>({});
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editFormData, setEditFormData] = useState<Partial<EditableFields>>({});
+  const [saving, setSaving] = useState(false);
   const [editYoutubeUrl, setEditYoutubeUrl] = useState("");
   const [editFetching, setEditFetching] = useState(false);
   const [editFetchError, setEditFetchError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (!youtubeUrl.trim()) {
-      setError("Masukkan URL YouTube dulu cuy! 🤔");
-      return;
-    }
-
-    const videoId = extractYouTubeVideoId(youtubeUrl);
-    if (!videoId) {
-      setError("URL YouTube tidak valid nih. Pastiin format yang benar ya! 😅");
-      return;
-    }
-
-    setLoading(true);
+    setFetching(true);
     setError(null);
-
     try {
-      const response = await fetch("/api/youtube", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ url: youtubeUrl }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Gagal fetch data video");
-      }
-
-      const data = await response.json();
-      setVideoData(data);
+      setVideoData(await fetchYoutubeMeta(youtubeUrl));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Terjadi error nih cuy 😕");
+      setError(errorMessage(err, "Terjadi error nih cuy 😕"));
     } finally {
-      setLoading(false);
+      setFetching(false);
     }
   };
 
@@ -274,144 +260,82 @@ export function VideoVibeCodingManager() {
     setError(null);
   };
 
-  // Fetch current videos dari database
-  const fetchCurrentVideos = useCallback(async () => {
-    try {
-      setVideosLoading(true);
-      const response = await fetch("/api/vibe-videos");
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch videos");
-      }
-
-      const data = await response.json();
-      setCurrentVideos(data.videos || []);
-      setVideosError(null);
-    } catch (err) {
-      setVideosError(
-        err instanceof Error ? err.message : "Error fetching videos"
-      );
-    } finally {
-      setVideosLoading(false);
-    }
-  }, []);
-
-  // Load videos on component mount
-  useEffect(() => {
-    fetchCurrentVideos();
-  }, [fetchCurrentVideos]);
-
-  // Handle add video ke database
   const handleAddToDatabase = async () => {
     if (!videoData) {
       return;
     }
 
+    setAdding(true);
     try {
-      setLoading(true);
-      const response = await fetch("/api/vibe-videos", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
+      const result = await createVibeVideoFn({
+        data: {
           title: videoData.title,
           description: videoData.description,
           thumbnail: videoData.thumbnail,
-          video_id: videoData.videoId,
-          published_at: videoData.publishedAt,
-          view_count: videoData.views.toString(),
-        }),
+          videoId: videoData.videoId,
+          publishedAt: videoData.publishedAt,
+          viewCount: videoData.views.toString(),
+        },
       });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || "Failed to add video");
+      if (!result.success) {
+        throw new Error(result.error);
       }
-
-      // Refresh current videos list
-      await fetchCurrentVideos();
-
-      // Reset form
+      setCurrentVideos((prev) => [...prev, result.video]);
       resetForm();
-
-      setError(null);
-      // Show success message (optional)
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Error adding video to database"
-      );
+      setError(errorMessage(err, "Error adding video to database"));
     } finally {
-      setLoading(false);
+      setAdding(false);
     }
   };
 
-  // Handle delete video
   const handleDeleteVideo = async (videoId: string) => {
+    setDeletingId(videoId);
     try {
-      const response = await fetch(`/api/vibe-videos/${videoId}`, {
-        method: "DELETE",
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
+      const result = await deleteVibeVideoFn({ data: { id: videoId } });
+      if (!result.success) {
         throw new Error(result.error || "Failed to delete video");
       }
-
-      // Refresh current videos list
-      await fetchCurrentVideos();
+      setCurrentVideos((prev) => prev.filter((video) => video.id !== videoId));
       setVideosError(null);
     } catch (err) {
-      setVideosError(
-        err instanceof Error ? err.message : "Error deleting video"
-      );
+      setVideosError(errorMessage(err, "Error deleting video"));
+    } finally {
+      setDeletingId(null);
     }
   };
 
-  // Handle update video
-  const handleUpdateVideo = async (
-    videoId: string,
-    updateData: Partial<VibeVideoData>
-  ) => {
+  const cancelEditing = () => {
+    setEditingId(null);
+    setEditFormData({});
+    setEditYoutubeUrl("");
+    setEditFetching(false);
+    setEditFetchError(null);
+  };
+
+  const handleUpdateVideo = async (videoId: string) => {
+    setSaving(true);
     try {
-      const response = await fetch(`/api/vibe-videos/${videoId}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          title: updateData.title,
-          description: updateData.description,
-          thumbnail: updateData.thumbnail,
-          video_id: updateData.videoId,
-          published_at: updateData.publishedAt,
-          view_count: updateData.viewCount,
-        }),
+      const result = await updateVibeVideoFn({
+        data: { id: videoId, patch: editFormData },
       });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || "Failed to update video");
+      if (!result.success) {
+        throw new Error(result.error);
       }
-
-      // Refresh current videos list
-      await fetchCurrentVideos();
-      setEditingVideo(null);
-      setEditFormData({});
+      setCurrentVideos((prev) =>
+        prev.map((video) => (video.id === videoId ? result.video : video))
+      );
+      cancelEditing();
       setVideosError(null);
     } catch (err) {
-      setVideosError(
-        err instanceof Error ? err.message : "Error updating video"
-      );
+      setVideosError(errorMessage(err, "Error updating video"));
+    } finally {
+      setSaving(false);
     }
   };
 
-  // Handle edit mode
-  const startEditing = (video: VibeVideoData) => {
-    setEditingVideo(video);
+  const startEditing = (video: AdminVibeVideo) => {
+    setEditingId(video.id);
     setEditFormData({
       title: video.title,
       description: video.description,
@@ -422,48 +346,12 @@ export function VideoVibeCodingManager() {
     });
   };
 
-  const cancelEditing = () => {
-    setEditingVideo(null);
-    setEditFormData({});
-    setEditYoutubeUrl("");
-    setEditFetching(false);
-    setEditFetchError(null);
-  };
-
-  // Handle fetch YouTube data in edit mode
+  // Replace the edited video's fields with fresh YouTube details.
   const handleEditFetchYoutube = async () => {
-    if (!editYoutubeUrl.trim()) {
-      setEditFetchError("Masukkan URL YouTube dulu cuy! 🤔");
-      return;
-    }
-
-    const videoId = extractYouTubeVideoId(editYoutubeUrl);
-    if (!videoId) {
-      setEditFetchError(
-        "URL YouTube tidak valid nih. Pastiin format yang benar ya! 😅"
-      );
-      return;
-    }
-
     setEditFetching(true);
     setEditFetchError(null);
-
     try {
-      const response = await fetch("/api/youtube", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ url: editYoutubeUrl }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Gagal fetch data video");
-      }
-
-      const data = await response.json();
-
-      // Auto-populate form fields with fetched data
+      const data = await fetchYoutubeMeta(editYoutubeUrl);
       setEditFormData((prev) => ({
         ...prev,
         title: data.title,
@@ -473,12 +361,8 @@ export function VideoVibeCodingManager() {
         publishedAt: data.publishedAt,
         viewCount: data.views.toString(),
       }));
-
-      setEditFetchError(null);
     } catch (err) {
-      setEditFetchError(
-        err instanceof Error ? err.message : "Terjadi error nih cuy 😕"
-      );
+      setEditFetchError(errorMessage(err, "Terjadi error nih cuy 😕"));
     } finally {
       setEditFetching(false);
     }
@@ -500,18 +384,15 @@ export function VideoVibeCodingManager() {
         <CardContent>
           <form className="space-y-4" onSubmit={handleSubmit}>
             <div className="space-y-2">
-              <Label className="form-label-enhanced" htmlFor="youtube-url">
-                YouTube URL
-              </Label>
+              <Label htmlFor="youtube-url">YouTube URL</Label>
               <Input
-                className="form-input-enhanced"
                 id="youtube-url"
                 onChange={(e) => setYoutubeUrl(e.target.value)}
                 placeholder="https://www.youtube.com/watch?v=example atau https://youtu.be/example"
                 type="url"
                 value={youtubeUrl}
               />
-              <p className="form-helper-text text-xs">
+              <p className="text-muted-foreground text-xs">
                 Support berbagai format URL YouTube (watch, youtu.be, shorts,
                 dll) 🎯
               </p>
@@ -520,10 +401,10 @@ export function VideoVibeCodingManager() {
             <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
               <Button
                 className="flex w-full items-center justify-center gap-2 sm:w-auto"
-                disabled={loading}
+                disabled={fetching}
                 type="submit"
               >
-                {loading ? (
+                {fetching ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
                     Fetching...
@@ -559,7 +440,7 @@ export function VideoVibeCodingManager() {
       </Card>
 
       {/* Loading Skeleton */}
-      {loading ? (
+      {fetching ? (
         <Card>
           <CardHeader>
             <Skeleton className="h-6 w-48" />
@@ -578,7 +459,7 @@ export function VideoVibeCodingManager() {
       ) : null}
 
       {/* Video Data Preview */}
-      {videoData && !loading ? (
+      {videoData && !fetching ? (
         <Card>
           <CardHeader>
             <CardTitle className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -679,10 +560,10 @@ export function VideoVibeCodingManager() {
             <div className="border-t pt-4">
               <Button
                 className="w-full"
-                disabled={loading}
+                disabled={adding}
                 onClick={handleAddToDatabase}
               >
-                {loading ? (
+                {adding ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     Adding to Database...
@@ -699,25 +580,9 @@ export function VideoVibeCodingManager() {
       {/* Current Videos Management Section */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2">
-              <Youtube className="h-5 w-5 shrink-0 text-red-500" />
-              <span>Current Videos on Homepage</span>
-            </div>
-            <Button
-              className="w-full shrink-0 sm:w-auto"
-              disabled={videosLoading}
-              onClick={fetchCurrentVideos}
-              size="sm"
-              variant="outline"
-            >
-              {videosLoading ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <RotateCcw className="h-4 w-4" />
-              )}
-              Refresh
-            </Button>
+          <CardTitle className="flex items-center gap-2">
+            <Youtube className="h-5 w-5 shrink-0 text-red-500" />
+            <span>Current Videos on Homepage</span>
           </CardTitle>
           <CardDescription>
             Manage video yang tampil di homepage. Total: {currentVideos.length}{" "}
@@ -732,11 +597,8 @@ export function VideoVibeCodingManager() {
             </Alert>
           ) : null}
 
-          {videosLoading ? <CurrentVideosSkeleton /> : null}
-          {!videosLoading && currentVideos.length === 0 ? (
-            <CurrentVideosEmpty />
-          ) : null}
-          {!videosLoading && currentVideos.length > 0 ? (
+          {currentVideos.length === 0 ? <CurrentVideosEmpty /> : null}
+          {currentVideos.length > 0 ? (
             <div className="space-y-4">
               {currentVideos.map((video) => (
                 <div
@@ -756,7 +618,7 @@ export function VideoVibeCodingManager() {
 
                   {/* Video Info */}
                   <div className="min-w-0 flex-1 sm:min-w-0">
-                    {editingVideo?.id === video.id ? (
+                    {editingId === video.id ? (
                       // Edit Mode
                       <VideoEditFields
                         editFetchError={editFetchError}
@@ -798,20 +660,18 @@ export function VideoVibeCodingManager() {
                   {/* Actions */}
                   <div
                     className={
-                      editingVideo?.id === video.id
+                      editingId === video.id
                         ? "flex gap-2 sm:shrink-0 sm:flex-col"
                         : "flex justify-end gap-2 sm:shrink-0 sm:flex-col sm:justify-start"
                     }
                   >
-                    {editingVideo?.id === video.id ? (
+                    {editingId === video.id ? (
                       // Edit Mode Actions
                       <>
                         <Button
                           className="flex-1 sm:flex-none"
-                          disabled={!editFormData.title?.trim()}
-                          onClick={() =>
-                            handleUpdateVideo(video.id, editFormData)
-                          }
+                          disabled={saving || !editFormData.title?.trim()}
+                          onClick={() => handleUpdateVideo(video.id)}
                           size="sm"
                         >
                           Save
@@ -841,10 +701,15 @@ export function VideoVibeCodingManager() {
                           <AlertDialogTrigger asChild>
                             <Button
                               aria-label="Delete video"
+                              disabled={deletingId === video.id}
                               size="sm"
                               variant="danger-subtle"
                             >
-                              <Trash2 className="h-3 w-3" />
+                              {deletingId === video.id ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <Trash2 className="h-3 w-3" />
+                              )}
                             </Button>
                           </AlertDialogTrigger>
                           <AlertDialogContent>

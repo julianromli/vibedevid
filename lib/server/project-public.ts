@@ -6,7 +6,6 @@ import {
   desc,
   eq,
   inArray,
-  isNotNull,
   lt,
   or,
   sql,
@@ -22,7 +21,6 @@ import {
   PROJECT_PAGE_SIZE,
   trendingScore,
 } from "@/lib/project-page-cursor";
-import { getServerSession } from "@/lib/server/auth";
 
 export interface ProjectCardAuthor {
   avatar: string;
@@ -78,9 +76,23 @@ export interface ProjectDetail {
  *     "not found" for a genuine absence)
  */
 
+/**
+ * The detail read plus server-only fields. `authorId` and `imageKeys` are for
+ * the ownership check in the route loader and must not be sent to the client
+ * as-is: a screenshot key is enough to ask UploadThing to delete the file.
+ */
+export interface ProjectDetailRead {
+  authorId: string;
+  imageKeys: string[];
+  /** Whether `viewerId` has liked the project (false without a viewer). */
+  isLiked: boolean;
+  project: ProjectDetail;
+}
+
 export async function getProjectBySlug(
-  slug: string
-): Promise<ProjectDetail | null> {
+  slug: string,
+  viewerId?: string | null
+): Promise<ProjectDetailRead | null> {
   if (!slug || slug.trim() === "") {
     return null;
   }
@@ -95,6 +107,10 @@ export async function getProjectBySlug(
       authorRole: users.role,
       authorBio: users.bio,
       authorLocation: users.location,
+      likeCount: likeCountSql,
+      isLiked: viewerId
+        ? sql<boolean>`exists(select 1 from ${likes} where ${likes.projectId} = ${projects.id} and ${likes.userId} = ${viewerId})`
+        : sql<boolean>`false`,
     })
     .from(projects)
     .innerJoin(users, eq(projects.authorId, users.id))
@@ -106,32 +122,24 @@ export async function getProjectBySlug(
   }
 
   const mapped = toProjectDto(row.project);
-  const projectPk = mapped.id;
   const [today] = new Date().toISOString().split("T");
 
-  const [likesResult, totalViewsResult, uniqueViewsResult, todayViewsResult] =
-    await Promise.all([
-      db
-        .select({ value: count() })
-        .from(likes)
-        .where(eq(likes.projectId, projectPk)),
-      db
-        .select({ value: count() })
-        .from(views)
-        .where(eq(views.projectId, projectPk)),
-      db
-        .select({ value: countDistinct(views.sessionId) })
-        .from(views)
-        .where(and(eq(views.projectId, projectPk), isNotNull(views.sessionId))),
-      db
-        .select({ value: count() })
-        .from(views)
-        .where(and(eq(views.projectId, projectPk), eq(views.viewDate, today))),
-    ]);
+  const [[viewStats], categoryDisplayName] = await Promise.all([
+    db
+      .select({
+        total: count(),
+        unique: countDistinct(views.sessionId),
+        today:
+          sql<number>`count(*) filter (where ${views.viewDate} = ${today})`.mapWith(
+            Number
+          ),
+      })
+      .from(views)
+      .where(eq(views.projectId, mapped.id)),
+    getCategoryDisplayName(mapped.category),
+  ]);
 
-  const categoryDisplayName = await getCategoryDisplayName(mapped.category);
-
-  return {
+  const project: ProjectDetail = {
     id: mapped.id,
     slug: mapped.slug,
     title: mapped.title,
@@ -153,37 +161,19 @@ export async function getProjectBySlug(
     tagline: mapped.tagline || "",
     faviconUrl: mapped.faviconUrl || "/default-favicon.svg",
     tags: mapped.tags,
-    likes: likesResult[0]?.value || 0,
-    views: totalViewsResult[0]?.value || 0,
-    uniqueViews: uniqueViewsResult[0]?.value || 0,
-    todayViews: todayViewsResult[0]?.value || 0,
+    likes: Number(row.likeCount) || 0,
+    views: viewStats?.total ?? 0,
+    uniqueViews: viewStats?.unique ?? 0,
+    todayViews: viewStats?.today ?? 0,
     createdAt: mapped.createdAt ?? "",
   };
-}
 
-/**
- * Screenshot keys for the signed-in owner only. Public detail reads do not
- * include keys, because a key is enough to ask UploadThing to delete the file.
- */
-export async function getOwnedProjectImageKeys(
-  slug: string,
-  userId: string
-): Promise<string[]> {
-  if (!(slug.trim() && userId)) {
-    return [];
-  }
-
-  const db = getDb();
-  const [row] = await db
-    .select({ authorId: projects.authorId, imageKeys: projects.imageKeys })
-    .from(projects)
-    .where(eq(projects.slug, slug.trim()))
-    .limit(1);
-
-  if (!row || row.authorId !== userId) {
-    return [];
-  }
-  return row.imageKeys ?? [];
+  return {
+    project,
+    authorId: row.project.authorId,
+    imageKeys: row.project.imageKeys ?? [],
+    isLiked: Boolean(row.isLiked),
+  };
 }
 
 function projectImageUrls(project: {
@@ -207,64 +197,10 @@ const getPrimaryProjectImage = (project: {
   return project.imageUrl || firstImageUrl || null;
 };
 
-/**
- * Like data for a batch of projects, keyed by stringified project id:
- * { totalLikes, isLiked }. Failure degrades to zeroed entries per project
- * rather than failing the list read. This stays a deliberate degrade: a
- * list page's like counts aren't worth failing the page over.
- */
-async function getBatchLikeStatus(
-  projectIds: number[],
-  userId?: string
-): Promise<Record<string, { totalLikes: number; isLiked: boolean }>> {
-  if (projectIds.length === 0) {
-    return {};
-  }
-
-  const likesByProject = new Map<
-    string,
-    { totalLikes: number; isLiked: boolean }
-  >();
-  for (const projectId of projectIds) {
-    likesByProject.set(String(projectId), { totalLikes: 0, isLiked: false });
-  }
-
-  const db = getDb();
-
-  try {
-    const likeRows = await db
-      .select({
-        projectId: likes.projectId,
-        totalLikes: count(),
-        isLiked: userId
-          ? sql<boolean>`bool_or(${likes.userId} = ${userId})`
-          : sql<boolean>`false`,
-      })
-      .from(likes)
-      .where(inArray(likes.projectId, projectIds))
-      .groupBy(likes.projectId);
-
-    for (const row of likeRows) {
-      if (row.projectId === null) {
-        continue;
-      }
-      likesByProject.set(String(row.projectId), {
-        totalLikes: Number(row.totalLikes) || 0,
-        isLiked: Boolean(row.isLiked),
-      });
-    }
-  } catch (likesError) {
-    console.error("getBatchLikeStatus: Likes fetch error:", likesError);
-    return Object.fromEntries(likesByProject);
-  }
-
-  return Object.fromEntries(likesByProject);
-}
-
+// Like and view totals are counted in the page SELECT, not once per card.
 const likeCountSql = sql<number>`(select count(*)::int from ${likes} where ${likes.projectId} = ${projects.id})`;
 
-// Same total as the project detail page. Counted in the page SELECT, not once per card.
-// `idx_views_project_id` serves this lookup. The unique index
+// Same total as the project detail page. `idx_views_project_id` serves this lookup. The unique index
 // `views_project_session_day_uidx` is partial (session_id is not null), so a full
 // row count cannot use it without dropping older rows that have no session.
 const viewCountSql = sql<number>`(select count(*)::int from ${views} where ${views.projectId} = ${projects.id})`;
@@ -387,6 +323,7 @@ export async function fetchProjectPage(options: {
       authorDisplayName: users.displayName,
       authorAvatarUrl: users.avatarUrl,
       authorRole: users.role,
+      likeCount: likeCountSql,
       viewCount: viewCountSql,
     })
     .from(projects)
@@ -399,18 +336,7 @@ export async function fetchProjectPage(options: {
     return { projects: [], nextCursor: null };
   }
 
-  const session = await getServerSession();
-  const projectIds = projectRows.map((row) => row.id);
-  const likesByProjectId = await getBatchLikeStatus(
-    projectIds,
-    session?.user?.id
-  );
-
   const formattedProjects: ProjectCard[] = projectRows.map((row) => {
-    const projectLikesData = likesByProjectId[String(row.id)] ?? {
-      totalLikes: 0,
-      isLiked: false,
-    };
     const categoryDisplayName = categoryMap.get(row.category) || row.category;
     const createdAt =
       row.createdAt instanceof Date ? row.createdAt.toISOString() : "";
@@ -429,7 +355,7 @@ export async function fetchProjectPage(options: {
       },
       url: row.websiteUrl || undefined,
       category: categoryDisplayName,
-      likes: projectLikesData.totalLikes,
+      likes: Number(row.likeCount) || 0,
       views: Number(row.viewCount) || 0,
       createdAt,
     };
@@ -447,13 +373,4 @@ export async function fetchProjectPage(options: {
       : null;
 
   return { projects: formattedProjects, nextCursor };
-}
-
-export async function fetchProjectsWithSorting(
-  sortBy: "trending" | "top" | "newest" = "newest",
-  category?: string,
-  limit: number = PROJECT_PAGE_SIZE
-): Promise<ProjectCard[]> {
-  const page = await fetchProjectPage({ sortBy, category, limit });
-  return page.projects;
 }

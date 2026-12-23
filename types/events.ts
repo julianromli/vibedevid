@@ -20,8 +20,8 @@ export interface AIEvent {
   time: string;
 }
 
-export interface EventFormData
-  extends Omit<AIEvent, "id" | "endDate" | "endTime"> {
-  approved: boolean;
-  submittedBy: string;
-}
+/** What a member submits; the server sets slug, status and moderation fields. */
+export type EventFormData = Omit<
+  AIEvent,
+  "id" | "endDate" | "endTime" | "slug" | "status"
+>;

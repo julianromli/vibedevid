@@ -7,8 +7,6 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { ScrollReveal } from "@/components/ui/motion-wrapper";
-import { useMediaQuery } from "@/hooks/use-media-query";
-import { cn } from "@/lib/utils";
 
 interface CTASectionProps {
   joinHref: string;
@@ -16,9 +14,6 @@ interface CTASectionProps {
 
 export function CTASection({ joinHref }: CTASectionProps) {
   const { t } = useTranslation("cta");
-  const prefersReducedMotion = useMediaQuery(
-    "(prefers-reduced-motion: reduce)"
-  );
 
   return (
     <section
@@ -43,36 +38,21 @@ export function CTASection({ joinHref }: CTASectionProps) {
 
       {/* Floating Project Cards */}
       <div className="pointer-events-none absolute inset-0">
-        <div
-          className={cn(
-            "bg-card/20 border-border/20 absolute top-20 left-10 h-20 w-28 rotate-6 transform rounded-lg border backdrop-blur-sm",
-            !prefersReducedMotion && "animate-cta-card-float"
-          )}
-        >
+        <div className="bg-card/20 border-border/20 animate-cta-card-float absolute top-20 left-10 h-20 w-28 rotate-6 transform rounded-lg border backdrop-blur-sm">
           <div className="p-3">
             <div className="bg-muted-foreground/20 mb-2 h-3 w-full rounded" />
             <div className="bg-muted-foreground/15 h-2 w-2/3 rounded" />
           </div>
         </div>
 
-        <div
-          className={cn(
-            "bg-card/20 border-border/20 absolute top-16 right-12 h-20 w-28 -rotate-6 transform rounded-lg border backdrop-blur-sm",
-            !prefersReducedMotion && "animate-cta-card-float-reverse"
-          )}
-        >
+        <div className="bg-card/20 border-border/20 animate-cta-card-float-reverse absolute top-16 right-12 h-20 w-28 -rotate-6 transform rounded-lg border backdrop-blur-sm">
           <div className="p-2">
             <div className="bg-muted-foreground/20 mb-1 h-2 w-full rounded" />
             <div className="bg-muted-foreground/15 h-2 w-3/4 rounded" />
           </div>
         </div>
 
-        <div
-          className={cn(
-            "bg-card/20 border-border/20 absolute right-1/4 bottom-16 h-20 w-28 -rotate-3 transform rounded-lg border backdrop-blur-sm",
-            !prefersReducedMotion && "animate-cta-card-float-slow"
-          )}
-        >
+        <div className="bg-card/20 border-border/20 animate-cta-card-float-slow absolute right-1/4 bottom-16 h-20 w-28 -rotate-3 transform rounded-lg border backdrop-blur-sm">
           <div className="p-3">
             <div className="bg-muted-foreground/20 mb-2 h-3 w-full rounded" />
             <div className="bg-muted-foreground/15 h-2 w-1/2 rounded" />

@@ -1,9 +1,9 @@
 import type { SQL } from "drizzle-orm";
-import { and, count, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
-import { requireAdminOrModerator } from "@/lib/auth/permissions";
+import { and, count, desc, eq, gte, lte } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { getDb } from "@/lib/db";
 import { blogReports, comments, posts, projects, users } from "@/lib/db/schema";
-import { requireUser } from "@/lib/server/auth";
+import { requireStaffUser } from "@/lib/server/auth";
 import { DEFAULT_PAGE_SIZE } from "./schemas";
 
 export interface ReportedComment {
@@ -50,45 +50,41 @@ export interface ReportFilters {
   status?: "all" | "pending" | "reviewed" | "dismissed";
 }
 
-/** Comment-report moderation is open to admins and moderators. */
-async function checkModeratorAccess() {
-  const user = await requireUser();
-  await requireAdminOrModerator(user.id);
-  return user;
-}
+/** Reporter profile; the comment author uses the plain `users` table. */
+const reporters = alias(users, "reporters");
 
-interface EntityRef {
-  slug: string;
-  title: string;
-}
-
-function describeReportEntity(
-  entityInfo: { type: "post" | "project"; entityId: string } | undefined,
-  postMap: Map<string, EntityRef>,
-  projectMap: Map<number, EntityRef>
-): Pick<
+function describeReportEntity(row: {
+  commentPostId: string | null;
+  commentProjectId: number | null;
+  postSlug: string | null;
+  postTitle: string | null;
+  projectSlug: string | null;
+  projectTitle: string | null;
+}): Pick<
   ReportedComment,
   "entity_type" | "entity_id" | "entity_slug" | "entity_title"
 > {
-  if (!entityInfo) {
+  if (row.commentPostId) {
     return {
       entity_type: "post",
-      entity_id: "",
-      entity_slug: "",
-      entity_title: "Unknown",
+      entity_id: row.commentPostId,
+      entity_slug: row.postSlug ?? "",
+      entity_title: row.postTitle || "Unknown Post",
     };
   }
-  const entity =
-    entityInfo.type === "post"
-      ? postMap.get(entityInfo.entityId)
-      : projectMap.get(Number(entityInfo.entityId));
+  if (row.commentProjectId) {
+    return {
+      entity_type: "project",
+      entity_id: String(row.commentProjectId),
+      entity_slug: row.projectSlug ?? "",
+      entity_title: row.projectTitle || "Unknown Project",
+    };
+  }
   return {
-    entity_type: entityInfo.type,
-    entity_id: entityInfo.entityId,
-    entity_slug: entity?.slug ?? "",
-    entity_title:
-      entity?.title ||
-      (entityInfo.type === "post" ? "Unknown Post" : "Unknown Project"),
+    entity_type: "post",
+    entity_id: "",
+    entity_slug: "",
+    entity_title: "Unknown",
   };
 }
 
@@ -98,7 +94,7 @@ export async function getReportedComments(
   pageSize: number = DEFAULT_PAGE_SIZE
 ): Promise<GetReportedCommentsResult> {
   try {
-    await checkModeratorAccess();
+    await requireStaffUser();
 
     const db = getDb();
     const conditions: SQL[] = [];
@@ -135,155 +131,54 @@ export async function getReportedComments(
           authorId: users.id,
           authorDisplayName: users.displayName,
           authorAvatarUrl: users.avatarUrl,
+          postSlug: posts.slug,
+          postTitle: posts.title,
+          projectSlug: projects.slug,
+          projectTitle: projects.title,
+          reporterDisplayName: reporters.displayName,
+          reporterUsername: reporters.username,
         })
         .from(blogReports)
         .leftJoin(comments, eq(blogReports.commentId, comments.id))
         .leftJoin(users, eq(comments.userId, users.id))
+        .leftJoin(posts, eq(comments.postId, posts.id))
+        .leftJoin(projects, eq(comments.projectId, projects.id))
+        .leftJoin(reporters, eq(blogReports.reporterId, reporters.id))
         .where(whereClause)
         .orderBy(desc(blogReports.createdAt))
         .limit(pageSize)
         .offset(offset),
     ]);
 
-    const commentIds = reportRows
-      .map((r) => r.commentId)
-      .filter(Boolean) as string[];
-
-    const allComments =
-      commentIds.length > 0
-        ? await db
-            .select({
-              id: comments.id,
-              postId: comments.postId,
-              projectId: comments.projectId,
-            })
-            .from(comments)
-            .where(inArray(comments.id, commentIds))
-        : [];
-
-    const commentEntityMap = new Map<
-      string,
-      { type: "post" | "project"; entityId: string }
-    >();
-    for (const comment of allComments) {
-      if (comment.postId) {
-        commentEntityMap.set(comment.id, {
-          type: "post",
-          entityId: comment.postId,
-        });
-      } else if (comment.projectId) {
-        commentEntityMap.set(comment.id, {
-          type: "project",
-          entityId: String(comment.projectId),
-        });
-      }
-    }
-
-    const postIds = [
-      ...new Set(allComments.flatMap((c) => (c.postId ? [c.postId] : []))),
-    ];
-    const projectIds = [
-      ...new Set(
-        allComments.flatMap((c) => (c.projectId ? [c.projectId] : []))
-      ),
-    ];
-
-    const [postRows, projectRows, reporterRows] = await Promise.all([
-      postIds.length > 0
-        ? db
-            .select({ id: posts.id, title: posts.title, slug: posts.slug })
-            .from(posts)
-            .where(inArray(posts.id, postIds))
-        : Promise.resolve([]),
-      projectIds.length > 0
-        ? db
-            .select({
-              id: projects.id,
-              title: projects.title,
-              slug: projects.slug,
-            })
-            .from(projects)
-            .where(inArray(projects.id, projectIds))
-        : Promise.resolve([]),
-      db
-        .select({
-          reportId: blogReports.id,
-          reporterId: blogReports.reporterId,
-          displayName: users.displayName,
-          username: users.username,
-        })
-        .from(blogReports)
-        .leftJoin(users, eq(blogReports.reporterId, users.id))
-        // Only this page's reports, not every report matching the filter.
-        .where(
-          reportRows.length > 0
-            ? inArray(
-                blogReports.id,
-                reportRows.map((r) => r.id)
-              )
-            : sql`false`
-        ),
-    ]);
-
-    const postMap = new Map<string, EntityRef>(
-      postRows.map((p) => [p.id, { slug: p.slug, title: p.title }])
-    );
-    const projectMap = new Map<number, EntityRef>(
-      projectRows.map((p) => [p.id, { slug: p.slug, title: p.title }])
-    );
-    const reporterMap = new Map(
-      reporterRows.map((r) => [
-        r.reportId,
-        {
-          id: r.reporterId || "",
-          display_name: r.displayName || "Unknown",
-          username: r.username || "unknown",
-        },
-      ])
-    );
-
-    const formattedReports: ReportedComment[] = reportRows.map((report) => {
-      const entityInfo = report.commentId
-        ? commentEntityMap.get(report.commentId)
-        : undefined;
-      const { entity_type, entity_id, entity_slug, entity_title } =
-        describeReportEntity(entityInfo, postMap, projectMap);
-
-      const reporter = reporterMap.get(report.id);
-
-      return {
-        id: report.id,
-        comment_id: report.commentId || "",
-        reporter_id: report.reporterId || "",
-        reason: report.reason,
-        status: (report.status || "pending") as ReportedComment["status"],
-        created_at: report.createdAt?.toISOString() ?? "",
-        comment: {
-          id: report.commentId || "",
-          content: report.commentContent || "",
-          created_at: report.commentCreatedAt?.toISOString() ?? "",
-          user_id: report.commentUserId,
-          author_name: report.commentAuthorName,
-          author: report.authorId
-            ? {
-                id: report.authorId,
-                display_name: report.authorDisplayName || "",
-                avatar_url: report.authorAvatarUrl,
-              }
-            : null,
-          isGuest: !report.commentUserId,
-        },
-        reporter: reporter || {
-          id: report.reporterId || "",
-          display_name: "Unknown",
-          username: "unknown",
-        },
-        entity_type,
-        entity_id,
-        entity_slug,
-        entity_title,
-      };
-    });
+    const formattedReports: ReportedComment[] = reportRows.map((report) => ({
+      id: report.id,
+      comment_id: report.commentId || "",
+      reporter_id: report.reporterId || "",
+      reason: report.reason,
+      status: (report.status || "pending") as ReportedComment["status"],
+      created_at: report.createdAt?.toISOString() ?? "",
+      comment: {
+        id: report.commentId || "",
+        content: report.commentContent || "",
+        created_at: report.commentCreatedAt?.toISOString() ?? "",
+        user_id: report.commentUserId,
+        author_name: report.commentAuthorName,
+        author: report.authorId
+          ? {
+              id: report.authorId,
+              display_name: report.authorDisplayName || "",
+              avatar_url: report.authorAvatarUrl,
+            }
+          : null,
+        isGuest: !report.commentUserId,
+      },
+      reporter: {
+        id: report.reporterId || "",
+        display_name: report.reporterDisplayName || "Unknown",
+        username: report.reporterUsername || "unknown",
+      },
+      ...describeReportEntity(report),
+    }));
 
     return {
       reports: formattedReports,
@@ -299,16 +194,14 @@ export async function getReportedComments(
   }
 }
 
-export async function adminDeleteComment(
+// Only called from takeActionOnReport, which has already run requireStaffUser.
+async function adminDeleteComment(
   commentId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    await checkModeratorAccess();
-
     const db = getDb();
 
-    await db.delete(blogReports).where(eq(blogReports.commentId, commentId));
-
+    // Its reports go with it (blog_reports.comment_id ON DELETE CASCADE).
     const deletedRows = await db
       .delete(comments)
       .where(eq(comments.id, commentId))
@@ -329,12 +222,11 @@ export async function adminDeleteComment(
   }
 }
 
-export async function dismissReport(
+// Only called from takeActionOnReport, which has already run requireStaffUser.
+async function dismissReport(
   reportId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    await checkModeratorAccess();
-
     const db = getDb();
     const updatedRows = await db
       .update(blogReports)
@@ -362,7 +254,7 @@ export async function takeActionOnReport(
   action: "delete" | "dismiss" | "warn"
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    await checkModeratorAccess();
+    await requireStaffUser();
 
     const db = getDb();
 

@@ -24,7 +24,7 @@ function startsWithSegment(pathname: string, prefix: string): boolean {
   );
 }
 
-export function isOnboardingExemptPath(pathname: string): boolean {
+function isOnboardingExemptPath(pathname: string): boolean {
   return EXEMPT_PREFIXES.some((prefix) => startsWithSegment(pathname, prefix));
 }
 

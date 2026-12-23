@@ -1,5 +1,5 @@
-import { Cross2Icon } from "@radix-ui/react-icons";
 import { Command as CommandPrimitive, useCommandState } from "cmdk";
+import { X } from "lucide-react";
 import * as React from "react";
 import {
   Command,
@@ -14,103 +14,38 @@ export interface Option {
   fixed?: boolean;
   label: string;
   value: string;
-  [key: string]: string | boolean | undefined;
-}
-
-interface GroupOption {
-  [key: string]: Option[];
 }
 
 interface MultipleSelectorProps {
-  badgeClassName?: string;
   className?: string;
   commandProps?: React.ComponentPropsWithoutRef<typeof Command>;
   creatable?: boolean;
   defaultOptions?: Option[];
-  delay?: number;
   disabled?: boolean;
   emptyIndicator?: React.ReactNode;
-  groupBy?: string;
-  hideClearAllButton?: boolean;
-  hidePlaceholderWhenSelected?: boolean;
   inputProps?: Omit<
     React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input>,
     "value" | "placeholder" | "disabled"
   >;
-  loadingIndicator?: React.ReactNode;
   maxSelected?: number;
-  onChange?: (options: Option[]) => void;
-  onMaxSelected?: (maxLimit: number) => void;
+  onChange: (options: Option[]) => void;
+  /** Loads options for the typed text (debounced). Turns off cmdk's own filtering. */
   onSearch?: (value: string) => Promise<Option[]>;
-  onSearchSync?: (value: string) => Option[];
-  options?: Option[];
   placeholder?: string;
-  selectFirstItem?: boolean;
-  triggerSearchOnFocus?: boolean;
-  value?: Option[];
+  value: Option[];
 }
 
-export interface MultipleSelectorRef {
-  focus: () => void;
-  input: HTMLInputElement;
-  reset: () => void;
-  selectedValue: Option[];
-}
-
-export function useDebounce<T>(value: T, delay?: number): T {
+function useDebounce<T>(value: T, delay: number): T {
   const [debouncedValue, setDebouncedValue] = React.useState<T>(value);
 
   React.useEffect(() => {
-    const timer = setTimeout(() => setDebouncedValue(value), delay || 500);
+    const timer = setTimeout(() => setDebouncedValue(value), delay);
     return () => {
       clearTimeout(timer);
     };
   }, [value, delay]);
 
   return debouncedValue;
-}
-
-function transToGroupOption(options: Option[], groupBy?: string) {
-  if (options.length === 0) {
-    return {};
-  }
-  if (!groupBy) {
-    return {
-      "": options,
-    };
-  }
-
-  const groupOption: GroupOption = {};
-  for (const option of options) {
-    const key = (option[groupBy] as string) || "";
-    if (!groupOption[key]) {
-      groupOption[key] = [];
-    }
-    groupOption[key].push(option);
-  }
-  return groupOption;
-}
-
-function removePickedOption(groupOption: GroupOption, picked: Option[]) {
-  const cloneOption = JSON.parse(JSON.stringify(groupOption)) as GroupOption;
-
-  for (const [key, value] of Object.entries(cloneOption)) {
-    cloneOption[key] = value.filter(
-      (val) => !picked.some((p) => p.value === val.value)
-    );
-  }
-  return cloneOption;
-}
-
-function isOptionsExist(groupOption: GroupOption, targetOption: Option[]) {
-  for (const [, value] of Object.entries(groupOption)) {
-    if (
-      value.some((option) => targetOption.find((p) => p.value === option.value))
-    ) {
-      return true;
-    }
-  }
-  return false;
 }
 
 function CommandEmpty({ className, ...props }: React.ComponentProps<"div">) {
@@ -130,144 +65,80 @@ function CommandEmpty({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 function MultipleSelector({
-  ref,
-  value,
+  value: selected,
   onChange,
   placeholder,
-  defaultOptions: arrayDefaultOptions = [],
-  options: arrayOptions,
-  delay,
+  defaultOptions = [],
   onSearch,
-  onSearchSync,
-  loadingIndicator,
   emptyIndicator,
   maxSelected = Number.MAX_SAFE_INTEGER,
-  onMaxSelected,
-  hidePlaceholderWhenSelected,
   disabled,
-  groupBy,
   className,
-  badgeClassName,
-  selectFirstItem = true,
   creatable = false,
-  triggerSearchOnFocus = false,
   commandProps,
   inputProps,
-  hideClearAllButton = false,
-}: MultipleSelectorProps & { ref?: React.Ref<MultipleSelectorRef> }) {
+}: MultipleSelectorProps) {
   const inputRef = React.useRef<HTMLInputElement>(null);
   const [open, setOpen] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState(false);
-  const dropdownRef = React.useRef<HTMLDivElement>(null);
-
-  const [selected, setSelected] = React.useState<Option[]>(value || []);
-  const [options, setOptions] = React.useState<GroupOption>(
-    transToGroupOption(arrayDefaultOptions, groupBy)
-  );
+  const [options, setOptions] = React.useState<Option[]>(defaultOptions);
   const [inputValue, setInputValue] = React.useState("");
-  const debouncedSearchTerm = useDebounce(inputValue, delay || 500);
+  const debouncedSearchTerm = useDebounce(inputValue, 500);
+  // Only the newest search may write its results; slower, older ones are dropped.
+  const latestSearchRef = React.useRef(0);
 
-  React.useImperativeHandle(
-    ref,
-    () => ({
-      selectedValue: [...selected],
-      input: inputRef.current as HTMLInputElement,
-      focus: () => inputRef.current?.focus(),
-      reset: () => setSelected([]),
-    }),
-    [selected]
-  );
+  const handleUnselect = (option: Option) => {
+    onChange(selected.filter((s) => s.value !== option.value));
+  };
 
-  const handleUnselect = React.useCallback(
-    (option: Option) => {
-      const newOptions = selected.filter((s) => s.value !== option.value);
-      setSelected(newOptions);
-      onChange?.(newOptions);
-    },
-    [onChange, selected]
-  );
-
-  const handleKeyDown = React.useCallback(
-    (e: React.KeyboardEvent<HTMLDivElement>) => {
-      const input = inputRef.current;
-      if (input) {
-        if (
-          (e.key === "Delete" || e.key === "Backspace") &&
-          input.value === "" &&
-          selected.length > 0
-        ) {
-          const lastSelectOption = selected.at(-1);
-          if (lastSelectOption && !lastSelectOption.fixed) {
-            handleUnselect(lastSelectOption);
-          }
-        }
-        if (e.key === "Escape") {
-          input.blur();
-        }
-      }
-    },
-    [handleUnselect, selected]
-  );
-
-  React.useEffect(() => {
-    if (value) {
-      setSelected(value);
-    }
-  }, [value]);
-
-  React.useEffect(() => {
-    if (!arrayOptions || onSearch) {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const input = inputRef.current;
+    if (!input) {
       return;
     }
-    const newOption = transToGroupOption(arrayOptions || [], groupBy);
-    if (JSON.stringify(newOption) !== JSON.stringify(options)) {
-      setOptions(newOption);
+    if (
+      (e.key === "Delete" || e.key === "Backspace") &&
+      input.value === "" &&
+      selected.length > 0
+    ) {
+      const lastSelectOption = selected.at(-1);
+      if (lastSelectOption && !lastSelectOption.fixed) {
+        handleUnselect(lastSelectOption);
+      }
     }
-  }, [arrayOptions, groupBy, onSearch, options]);
+    if (e.key === "Escape") {
+      input.blur();
+    }
+  };
+
+  // cmdk always renders its combobox input with aria-expanded="true" and puts
+  // our props first, so a prop cannot override it. Set the real state on the
+  // DOM node instead; React leaves it alone because cmdk's value never changes.
+  React.useEffect(() => {
+    inputRef.current?.setAttribute("aria-expanded", String(open));
+  }, [open]);
 
   React.useEffect(() => {
-    const doSearchSync = () => {
-      const res = onSearchSync?.(debouncedSearchTerm);
-      setOptions(transToGroupOption(res || [], groupBy));
-    };
-
-    const exec = () => {
-      if (!(onSearchSync && open)) {
-        return;
+    if (!(onSearch && open && debouncedSearchTerm)) {
+      return;
+    }
+    latestSearchRef.current += 1;
+    const request = latestSearchRef.current;
+    setIsLoading(true);
+    onSearch(debouncedSearchTerm).then(
+      (results) => {
+        if (request === latestSearchRef.current) {
+          setOptions(results);
+          setIsLoading(false);
+        }
+      },
+      () => {
+        if (request === latestSearchRef.current) {
+          setIsLoading(false);
+        }
       }
-      if (triggerSearchOnFocus) {
-        doSearchSync();
-      }
-      if (debouncedSearchTerm) {
-        doSearchSync();
-      }
-    };
-
-    exec();
-  }, [debouncedSearchTerm, groupBy, open, triggerSearchOnFocus, onSearchSync]);
-
-  React.useEffect(() => {
-    const doSearch = async () => {
-      setIsLoading(true);
-      const res = await onSearch?.(debouncedSearchTerm);
-      setOptions(transToGroupOption(res || [], groupBy));
-      setIsLoading(false);
-    };
-
-    const exec = async () => {
-      if (!(onSearch && open)) {
-        return;
-      }
-      if (triggerSearchOnFocus) {
-        await doSearch();
-      }
-      if (debouncedSearchTerm) {
-        await doSearch();
-      }
-    };
-
-    void exec();
-  }, [debouncedSearchTerm, groupBy, open, triggerSearchOnFocus, onSearch]);
+    );
+  }, [debouncedSearchTerm, open, onSearch]);
 
   let commandFilter = commandProps?.filter;
   if (!commandFilter && creatable) {
@@ -276,17 +147,12 @@ function MultipleSelector({
   }
 
   const renderCreatableItem = () => {
-    if (!creatable) {
-      return;
-    }
     if (
-      isOptionsExist(options, [{ value: inputValue, label: inputValue }]) ||
+      !(creatable && inputValue) ||
+      options.some((option) => option.value === inputValue) ||
       selected.some((s) => s.value === inputValue)
     ) {
-      return;
-    }
-    if (!inputValue || inputValue.length === 0) {
-      return;
+      return null;
     }
 
     return (
@@ -298,16 +164,10 @@ function MultipleSelector({
         }}
         onSelect={(itemValue: string) => {
           if (selected.length >= maxSelected) {
-            onMaxSelected?.(selected.length);
             return;
           }
           setInputValue("");
-          const newOptions = [
-            ...selected,
-            { value: itemValue, label: itemValue },
-          ];
-          setSelected(newOptions);
-          onChange?.(newOptions);
+          onChange([...selected, { value: itemValue, label: itemValue }]);
         }}
         value={inputValue}
       >
@@ -316,21 +176,12 @@ function MultipleSelector({
     );
   };
 
-  const EmptyItem = React.useCallback(() => {
-    if (!emptyIndicator) {
-      return;
-    }
-    return <CommandEmpty>{emptyIndicator}</CommandEmpty>;
-  }, [emptyIndicator]);
-
-  const selectables = React.useMemo<GroupOption>(
-    () => removePickedOption(options, selected),
-    [options, selected]
+  const selectables = options.filter(
+    (option) => !selected.some((s) => s.value === option.value)
   );
 
   return (
     <Command
-      ref={dropdownRef}
       {...commandProps}
       className={cn(
         "h-auto overflow-visible bg-transparent",
@@ -357,7 +208,8 @@ function MultipleSelector({
             "p-1": selected.length !== 0,
             "cursor-text": !disabled && selected.length !== 0,
           },
-          !hideClearAllButton && "pe-9",
+          // After p-1 so tailwind-merge keeps room for the clear-all button.
+          "pe-9",
           className
         )}
         onClick={() => {
@@ -370,10 +222,7 @@ function MultipleSelector({
         <div className="flex flex-wrap gap-1">
           {selected.map((option) => (
             <div
-              className={cn(
-                "animate-fadeIn bg-background text-secondary-foreground hover:bg-background relative inline-flex h-7 cursor-default items-center rounded-md border border-solid ps-2 pe-7 pl-2 text-xs font-medium transition-all disabled:cursor-not-allowed disabled:opacity-50 data-[fixed]:pe-2",
-                badgeClassName
-              )}
+              className="animate-fadeIn bg-background text-secondary-foreground hover:bg-background relative inline-flex h-7 cursor-default items-center rounded-md border border-solid ps-2 pe-7 pl-2 text-xs font-medium transition-all disabled:cursor-not-allowed disabled:opacity-50 data-[fixed]:pe-2"
               data-disabled={disabled || undefined}
               data-fixed={option.fixed}
               key={option.value}
@@ -394,12 +243,7 @@ function MultipleSelector({
                 }}
                 type="button"
               >
-                <Cross2Icon
-                  aria-hidden="true"
-                  height={14}
-                  strokeWidth={2}
-                  width={14}
-                />
+                <X aria-hidden="true" size={14} strokeWidth={2} />
               </button>
             </div>
           ))}
@@ -408,7 +252,6 @@ function MultipleSelector({
             className={cn(
               "placeholder:text-muted-foreground flex-1 bg-transparent outline-none disabled:cursor-not-allowed",
               {
-                "w-full": hidePlaceholderWhenSelected,
                 "px-3 py-2": selected.length === 0,
                 "ml-1": selected.length !== 0,
               },
@@ -423,20 +266,13 @@ function MultipleSelector({
             }}
             onFocus={(event) => {
               setOpen(true);
-              if (triggerSearchOnFocus) {
-                onSearch?.(debouncedSearchTerm);
-              }
               inputProps?.onFocus?.(event);
             }}
             onValueChange={(nextValue) => {
               setInputValue(nextValue);
               inputProps?.onValueChange?.(nextValue);
             }}
-            placeholder={
-              hidePlaceholderWhenSelected && selected.length !== 0
-                ? ""
-                : placeholder
-            }
+            placeholder={placeholder}
             ref={inputRef}
             value={inputValue}
           />
@@ -444,24 +280,12 @@ function MultipleSelector({
             aria-label="Clear all"
             className={cn(
               "text-muted-foreground/80 hover:text-foreground focus-visible:outline-ring/70 absolute end-0 top-0 flex size-9 items-center justify-center rounded-lg border border-transparent transition-colors focus-visible:outline focus-visible:outline-2",
-              (hideClearAllButton ||
-                disabled ||
-                selected.length < 1 ||
-                selected.filter((s) => s.fixed).length === selected.length) &&
-                "hidden"
+              (disabled || selected.every((s) => s.fixed)) && "hidden"
             )}
-            onClick={() => {
-              setSelected(selected.filter((s) => s.fixed));
-              onChange?.(selected.filter((s) => s.fixed));
-            }}
+            onClick={() => onChange(selected.filter((s) => s.fixed))}
             type="button"
           >
-            <Cross2Icon
-              aria-hidden="true"
-              height={16}
-              strokeWidth={2}
-              width={16}
-            />
+            <X aria-hidden="true" size={16} strokeWidth={2} />
           </button>
         </div>
       </div>
@@ -481,22 +305,15 @@ function MultipleSelector({
               onMouseLeave={() => setOpen(false)}
               onMouseUp={() => inputRef.current?.focus()}
             >
-              {isLoading ? (
-                loadingIndicator
-              ) : (
+              {isLoading ? null : (
                 <>
-                  {EmptyItem()}
+                  {emptyIndicator ? (
+                    <CommandEmpty>{emptyIndicator}</CommandEmpty>
+                  ) : null}
                   {renderCreatableItem()}
-                  {!selectFirstItem && (
-                    <CommandItem className="hidden" value="-" />
-                  )}
-                  {Object.entries(selectables).map(([key, dropdowns]) => (
-                    <CommandGroup
-                      className="h-full overflow-auto"
-                      heading={key}
-                      key={key}
-                    >
-                      {dropdowns.map((option) => (
+                  {selectables.length > 0 && (
+                    <CommandGroup className="h-full overflow-auto">
+                      {selectables.map((option) => (
                         <CommandItem
                           className={cn(
                             "cursor-pointer",
@@ -510,13 +327,10 @@ function MultipleSelector({
                           }}
                           onSelect={() => {
                             if (selected.length >= maxSelected) {
-                              onMaxSelected?.(selected.length);
                               return;
                             }
                             setInputValue("");
-                            const newOptions = [...selected, option];
-                            setSelected(newOptions);
-                            onChange?.(newOptions);
+                            onChange([...selected, option]);
                             setOpen(false);
                             inputRef.current?.blur();
                           }}
@@ -526,7 +340,7 @@ function MultipleSelector({
                         </CommandItem>
                       ))}
                     </CommandGroup>
-                  ))}
+                  )}
                 </>
               )}
             </CommandList>

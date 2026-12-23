@@ -127,12 +127,22 @@ export function useEmailOtpFlow(input: { step?: "code"; redirectTo?: string }) {
 
   // Resend countdown ticks from the stored send time, not a decrementing counter.
   const secondsLeft = resendSecondsLeft(pending?.sentAt, now);
+  // Ticks only while the countdown runs; a new code sets a new `pending`, which restarts it.
   useEffect(() => {
     if (step !== "code" || !pending) {
       return;
     }
     setNow(Date.now());
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    if (resendSecondsLeft(pending.sentAt) === 0) {
+      return;
+    }
+    const id = window.setInterval(() => {
+      const tick = Date.now();
+      setNow(tick);
+      if (resendSecondsLeft(pending.sentAt, tick) === 0) {
+        window.clearInterval(id);
+      }
+    }, 1000);
     return () => window.clearInterval(id);
   }, [step, pending]);
 

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { z } from "zod";
 import { getDb } from "@/lib/db";
-import { categories, projects, users } from "@/lib/db/schema";
+import { categories, projects } from "@/lib/db/schema";
 import {
   alignProjectImages,
   INVALID_PROJECT_IMAGE_MESSAGE,
@@ -13,19 +13,17 @@ import type {
 import {
   buildProjectFieldErrors,
   buildProjectSubmissionSchema,
-  parseProjectFormData,
-  parseResultToFieldErrors,
 } from "@/lib/project-submission";
 import { mutationBlockReason } from "@/lib/server/account-status";
 import { getServerSession, requireUser } from "@/lib/server/auth";
 import { getProjectIdBySlug } from "@/lib/server/project-slug";
 import {
   claimProvisionalUploadKey,
-  forgetProjectUpload,
+  forgetProjectUploads,
   listOwnedProjectUploads,
   syncProjectUploadAttachments,
 } from "@/lib/server/project-uploads";
-import { fetchFavicon, resolveProjectFavicon } from "../favicon-utils";
+import { getFaviconUrl } from "../favicon-utils";
 import { insertWithUniqueSlug, slugifyTitle } from "../slug";
 
 type SubmitProjectFieldErrors = ProjectFieldErrors;
@@ -70,34 +68,12 @@ const buildValidationErrorResult = (error: z.ZodError): SubmitProjectResult => {
   };
 };
 
-export function validateAndNormalizeSubmitProjectInput(
-  formData: FormData,
-  activeCategoryNames: readonly string[]
-): Promise<SubmitProjectValidationSuccess | SubmitProjectValidationFailure> {
-  // Run inside the executor so a throw becomes a rejection, as with `async`.
-  return new Promise((resolve) => {
-    resolve(validateSubmitProjectInput(formData, activeCategoryNames));
-  });
-}
-
 function validateSubmitProjectInput(
-  formData: FormData,
+  payload: SubmitProjectInput,
   activeCategoryNames: readonly string[]
 ): SubmitProjectValidationSuccess | SubmitProjectValidationFailure {
-  const parsed = parseProjectFormData(formData);
-  if (!parsed.ok) {
-    return {
-      success: false,
-      result: {
-        success: false,
-        fieldErrors: parseResultToFieldErrors(parsed.issues),
-        error: parsed.issues[0]?.message || VALIDATION_ERROR_MESSAGE,
-      },
-    };
-  }
-
   const schema = buildProjectSubmissionSchema(activeCategoryNames);
-  const parsedInput = schema.safeParse(parsed.input);
+  const parsedInput = schema.safeParse(payload);
 
   if (!parsedInput.success) {
     return {
@@ -157,24 +133,6 @@ const getActiveCategoryNames = async (): Promise<{
       error: "Unable to validate project category right now",
     };
   }
-};
-
-const resolveAuthorId = async (
-  authenticatedUserId: string,
-  providedUserId: string
-): Promise<string> => {
-  const candidateUserId =
-    providedUserId.trim() === authenticatedUserId
-      ? providedUserId.trim()
-      : authenticatedUserId;
-  const db = getDb();
-  const [profile] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.id, candidateUserId))
-    .limit(1);
-
-  return profile?.id || authenticatedUserId;
 };
 
 const insertProject = (
@@ -270,7 +228,7 @@ export async function cleanupProjectProvisionalUpload(
 
   const result = await cleanupProvisionalUploadByKey(ownedKey);
   if (result.success && result.deletedCount > 0) {
-    await forgetProjectUpload(ownedKey);
+    await forgetProjectUploads([ownedKey]);
   }
   return result;
 }
@@ -286,45 +244,38 @@ async function resolveProjectIdFromSlug(
     return { ok: false, error: "Project slug is required" };
   }
 
-  const projectIdStr = await getProjectIdBySlug(projectSlug.trim());
-  if (!projectIdStr) {
-    return { ok: false, error: "Project not found" };
-  }
-
-  const projectId = Number(projectIdStr);
-  if (!Number.isInteger(projectId)) {
+  const projectId = await getProjectIdBySlug(projectSlug.trim());
+  if (projectId === null) {
     return { ok: false, error: "Project not found" };
   }
   return { ok: true, projectId };
 }
 
 // Preserve the existing favicon unless the website URL actually changed —
-// avoids a network fetch + surprise favicon swap on unrelated edits.
-async function resolveEditedFavicon(
+// avoids a surprise favicon swap on unrelated edits.
+function resolveEditedFavicon(
   input: SubmitProjectInput,
   existingWebsiteUrl: string | null
-): Promise<string | undefined> {
+): string | undefined {
+  // A favicon the user entered always wins.
+  if (input.faviconUrl) {
+    return input.faviconUrl;
+  }
   const websiteChanged =
     (input.websiteUrl ?? null) !== (existingWebsiteUrl ?? null);
-  // A favicon the user entered always wins.
-  const enteredFavicon = input.faviconUrl ?? undefined;
-  if (enteredFavicon || !websiteChanged || !input.websiteUrl) {
-    return enteredFavicon;
-  }
-  try {
-    return await fetchFavicon(input.websiteUrl);
-  } catch (e) {
-    console.warn("Failed to fetch favicon, keeping existing", e);
+  if (!(websiteChanged && input.websiteUrl)) {
     return undefined;
   }
+  return getFaviconUrl(input.websiteUrl);
 }
 
 async function deleteRemovedProjectImages(
   previousKeys: string[],
   keptKeys: string[]
 ): Promise<void> {
+  // `keptKeys` are trimmed, so compare trimmed keys.
   const removedKeys = previousKeys.filter(
-    (key) => key && !keptKeys.includes(key)
+    (key) => key.trim() && !keptKeys.includes(key.trim())
   );
   if (removedKeys.length === 0) {
     return;
@@ -332,13 +283,16 @@ async function deleteRemovedProjectImages(
   try {
     const { deleteUploadthingFiles } = await import("../uploadthing");
     await deleteUploadthingFiles(removedKeys);
-    await Promise.all(removedKeys.map((key) => forgetProjectUpload(key)));
+    await forgetProjectUploads(removedKeys);
   } catch (cleanupError) {
     console.warn("Failed to delete removed project images:", cleanupError);
   }
 }
 
-export async function editProject(projectSlug: string, formData: FormData) {
+export async function editProject(
+  projectSlug: string,
+  payload: SubmitProjectInput
+) {
   const resolved = await resolveProjectIdFromSlug(projectSlug);
   if (!resolved.ok) {
     return { success: false, error: resolved.error };
@@ -381,27 +335,21 @@ export async function editProject(projectSlug: string, formData: FormData) {
       return { success: false, error: "You can only edit your own projects" };
     }
 
-    const parsed = parseProjectFormData(formData);
-    if (!parsed.ok) {
-      return {
-        success: false,
-        fieldErrors: parseResultToFieldErrors(parsed.issues),
-        error: parsed.issues[0]?.message || VALIDATION_ERROR_MESSAGE,
-      };
-    }
-
     const activeCategories = await getActiveCategoryNames();
     if (activeCategories.error) {
       return { success: false, error: "Could not load categories. Try again." };
     }
     const activeCategoryNames = activeCategories.data;
-    const existingUrls = [
-      ...(project.imageUrls ?? []),
-      ...(project.imageUrl ? [project.imageUrl] : []),
-    ];
+    // The cover (`image_url`) is usually also in `image_urls`: count it once.
+    const existingUrls = Array.from(
+      new Set([
+        ...(project.imageUrls ?? []),
+        ...(project.imageUrl ? [project.imageUrl] : []),
+      ])
+    );
     const validation = buildProjectSubmissionSchema(activeCategoryNames, {
       grandfatheredImageUrls: existingUrls,
-    }).safeParse(parsed.input);
+    }).safeParse(payload);
 
     if (!validation.success) {
       return buildValidationErrorResult(validation.error);
@@ -421,7 +369,7 @@ export async function editProject(projectSlug: string, formData: FormData) {
       };
     }
 
-    const faviconUrl = await resolveEditedFavicon(input, project.websiteUrl);
+    const faviconUrl = resolveEditedFavicon(input, project.websiteUrl);
 
     await db
       .update(projects)
@@ -503,9 +451,7 @@ export async function deleteProject(projectSlug: string) {
       try {
         const { deleteUploadthingFiles } = await import("../uploadthing");
         await deleteUploadthingFiles(project.imageKeys);
-        await Promise.all(
-          project.imageKeys.map((key) => forgetProjectUpload(key))
-        );
+        await forgetProjectUploads(project.imageKeys);
       } catch {
         console.warn(
           "Failed to cleanup uploaded images for deleted project:",
@@ -526,8 +472,7 @@ export async function deleteProject(projectSlug: string) {
 }
 
 export async function submitProject(
-  formData: FormData,
-  userId: string
+  payload: SubmitProjectInput
 ): Promise<SubmitProjectResult> {
   let provisionalImageKeys: string[] = [];
   let actorId = "";
@@ -553,8 +498,8 @@ export async function submitProject(
       return { success: false, error: activeCategories.error };
     }
 
-    const validationResult = await validateAndNormalizeSubmitProjectInput(
-      formData,
+    const validationResult = validateSubmitProjectInput(
+      payload,
       activeCategories.data
     );
     if (!validationResult.success) {
@@ -582,14 +527,12 @@ export async function submitProject(
       imageKeys: aligned.imageKeys,
     };
 
-    const [faviconUrl, authorId] = await Promise.all([
-      resolveProjectFavicon(input),
-      resolveAuthorId(session.user.id, userId),
-    ]);
+    const faviconUrl =
+      input.faviconUrl ?? getFaviconUrl(input.websiteUrl ?? "");
 
     const result = await createProjectWithRetry(
       storedInput,
-      authorId,
+      actorId,
       faviconUrl
     );
     if (!(result.success && result.slug) || typeof result.id !== "number") {
@@ -619,7 +562,7 @@ async function cleanupOwnedProvisionalKeys(userId: string, keys: string[]) {
     }
     const result = await cleanupProvisionalUploadByKey(ownedKey);
     if (result.success && result.deletedCount > 0) {
-      await forgetProjectUpload(ownedKey);
+      await forgetProjectUploads([ownedKey]);
     }
   }
 }

@@ -27,7 +27,10 @@ function siteLogoUrl(): string {
  * BlogPosting schema for a blog post detail page.
  * https://schema.org/BlogPosting
  */
-export function blogPostingSchema(post: PublishedPostDetail, slug: string) {
+export function blogPostingSchema(
+  post: Omit<PublishedPostDetail, "content">,
+  slug: string
+) {
   const url = absoluteUrl(`/blog/${slug}`);
   const { author } = post;
   const authorName = author?.display_name || "VibeDev ID";

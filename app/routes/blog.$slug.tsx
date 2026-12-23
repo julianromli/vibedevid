@@ -4,72 +4,56 @@ import { z } from "zod";
 import type { BlogPostDataProps } from "@/app/blog/[slug]/blog-post-data";
 import BlogPostData from "@/app/blog/[slug]/blog-post-data";
 import { getComments } from "@/lib/actions/comments";
-import { publicPageHead } from "@/lib/seo/page-meta";
+import { escapeHtml } from "@/lib/auth/html";
+import { contentToHtml } from "@/lib/blog-utils";
+import { metaT, publicPageHead } from "@/lib/seo/page-meta";
 import { blogPostingSchema } from "@/lib/seo/schema-templates";
-import { getCurrentUser } from "@/lib/server/auth";
 import { fetchPostDetailBySlug } from "@/lib/server/blog-public";
+
+type BlogPostLoaderData = BlogPostDataProps & { slug: string };
 
 const loadBlogPostData = createServerFn({ method: "GET" })
   .validator(z.object({ slug: z.string().min(1) }))
-  .handler(
-    async ({
-      data: { slug },
-    }): Promise<BlogPostDataProps & { slug: string }> => {
-      const currentUser = await getCurrentUser();
-
-      let userData: BlogPostDataProps["userData"] = null;
-      let commentUser: BlogPostDataProps["commentUser"] = null;
-      if (currentUser) {
-        userData = {
-          id: currentUser.id,
-          name: currentUser.name,
-          email: currentUser.email,
-          avatar: currentUser.avatar,
-          username: currentUser.username,
-          role: currentUser.role ?? null,
-        };
-        commentUser = {
-          id: currentUser.id,
-          name: currentUser.name,
-          avatar: currentUser.avatar_url || undefined,
-        };
-      }
-
-      const detail = await fetchPostDetailBySlug(slug);
-      if (!detail) {
-        throw notFound();
-      }
-
-      const { comments: initialComments } = await getComments(
-        "post",
-        detail.post.id
-      );
-
-      return {
-        post: detail.post,
-        viewCount: detail.viewCount,
-        initialComments,
-        isLoggedIn: !!currentUser,
-        userData,
-        commentUser,
-        slug,
-      };
+  .handler(async ({ data: { slug } }): Promise<BlogPostLoaderData> => {
+    const detail = await fetchPostDetailBySlug(slug);
+    if (!detail) {
+      throw notFound();
     }
-  );
+
+    const { comments: initialComments } = await getComments(
+      "post",
+      detail.post.id
+    );
+
+    // Render the TipTap JSON to sanitized HTML here, once, so the browser
+    // gets a string and never loads the serializer or DOMPurify.
+    const { content, ...post } = detail.post;
+    const contentHtml =
+      typeof content === "object"
+        ? contentToHtml(content as Record<string, unknown>)
+        : `<p>${escapeHtml(content)}</p>`;
+
+    return {
+      post,
+      contentHtml,
+      viewCount: detail.viewCount,
+      initialComments,
+      slug,
+    };
+  });
 
 export const Route = createFileRoute("/blog/$slug")({
-  loader: async ({ params }): Promise<BlogPostDataProps & { slug: string }> =>
+  loader: async ({ params }) =>
     loadBlogPostData({ data: { slug: params.slug } }),
-  head: ({ loaderData }) => {
+  head: ({ loaderData, match }) => {
+    const { locale } = match.context;
+    const t = metaT(locale);
     const post = loaderData?.post;
     if (!post) {
       return {
         meta: [
-          { title: "Post Not Found" },
-          {
-            name: "description",
-            content: "The blog post you are looking for does not exist.",
-          },
+          { title: t("postNotFound") },
+          { name: "description", content: t("postNotFoundDescription") },
         ],
       };
     }
@@ -79,13 +63,14 @@ export const Route = createFileRoute("/blog/$slug")({
       .map((tag) => tag.post_tags?.name)
       .filter((name): name is string => Boolean(name));
     const description =
-      post.excerpt || `Baca artikel ${post.title} di blog VibeDev ID.`;
+      post.excerpt || t("postDescription", { title: post.title });
     const page = publicPageHead({
       title: `${post.title} | VibeDev ID`,
       description,
       path: `/blog/${loaderData.slug}`,
       image: post.cover_image,
       type: "article",
+      locale,
     });
 
     return {
@@ -106,15 +91,8 @@ export const Route = createFileRoute("/blog/$slug")({
 });
 
 function BlogPostRoute() {
-  const {
-    post,
-    viewCount,
-    initialComments,
-    isLoggedIn,
-    userData,
-    commentUser,
-    slug,
-  } = Route.useLoaderData();
+  const { post, contentHtml, viewCount, initialComments, slug } =
+    Route.useLoaderData();
 
   const blogPosting = blogPostingSchema(post, slug);
 
@@ -122,11 +100,9 @@ function BlogPostRoute() {
     <>
       <script type="application/ld+json">{JSON.stringify(blogPosting)}</script>
       <BlogPostData
-        commentUser={commentUser}
+        contentHtml={contentHtml}
         initialComments={initialComments}
-        isLoggedIn={isLoggedIn}
         post={post}
-        userData={userData}
         viewCount={viewCount}
       />
     </>

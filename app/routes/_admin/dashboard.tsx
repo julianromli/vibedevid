@@ -1,6 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  redirect,
+  stripSearchParams,
+} from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { Suspense } from "react";
 import { z } from "zod";
 import AdminManagementPage from "@/app/(admin)/dashboard/boards/admin-management/page";
 import Analytics from "@/app/(admin)/dashboard/boards/analytics";
@@ -11,14 +14,22 @@ import Overview from "@/app/(admin)/dashboard/boards/overview";
 import ProjectsPage from "@/app/(admin)/dashboard/boards/projects/page";
 import TestimonialsPage from "@/app/(admin)/dashboard/boards/testimonials/page";
 import UsersPage from "@/app/(admin)/dashboard/boards/users/page";
-import {
-  DashboardContent,
-  DashboardContentFallback,
-} from "@/app/(admin)/dashboard/components/dashboard-tabs";
+import VideosPage from "@/app/(admin)/dashboard/boards/videos/page";
 import type { DashboardBoardData } from "@/app/(admin)/dashboard/dashboard-data";
-import { loadDashboardForViewer } from "@/app/(admin)/dashboard/dashboard-data";
+import { loadDashboardBoardData } from "@/app/(admin)/dashboard/dashboard-data";
+import {
+  DEFAULT_DASHBOARD_DAYS,
+  dashboardSearchSchema,
+} from "@/app/(admin)/dashboard/dashboard-search";
 import { Header } from "@/components/admin-panel/header";
 import type { DashboardTabValue } from "@/lib/admin/dashboard-tabs";
+import {
+  canAccessDashboardTab,
+  DASHBOARD_TAB_VALUES,
+  DEFAULT_DASHBOARD_TAB,
+  defaultDashboardTabForRole,
+  resolveDashboardTab,
+} from "@/lib/admin/dashboard-tabs";
 
 const TAB_TITLES: Record<DashboardTabValue, string> = {
   overview: "Overview",
@@ -30,16 +41,17 @@ const TAB_TITLES: Record<DashboardTabValue, string> = {
   users: "Users",
   "admin-management": "Admin management",
   comments: "Comments",
+  videos: "Homepage videos",
 };
 
-function DashboardTabPanel({
-  tab,
-  boardData,
-}: {
-  tab: DashboardTabValue;
-  boardData: DashboardBoardData;
-}) {
+function DashboardTabPanel({ boardData }: { boardData: DashboardBoardData }) {
   switch (boardData.kind) {
+    case "overview":
+      return <Overview data={boardData} />;
+    case "analytics":
+      return <Analytics data={boardData} />;
+    case "videos":
+      return <VideosPage error={boardData.error} videos={boardData.videos} />;
     case "events-approval":
       return (
         <EventsApproval error={boardData.error} events={boardData.events} />
@@ -92,10 +104,6 @@ function DashboardTabPanel({
           totalCount={boardData.totalCount}
         />
       );
-    // overview and analytics load their own data client-side; the tab alone
-    // distinguishes them.
-    case "client-fetched":
-      return tab === "analytics" ? <Analytics /> : <Overview />;
     default: {
       // Compile-time check: a new board kind without a case fails tsc here.
       const unhandled: never = boardData;
@@ -104,32 +112,45 @@ function DashboardTabPanel({
   }
 }
 
-const dashboardSearchSchema = z.object({
-  tab: z.string().optional().catch(undefined),
-  search: z.string().optional().catch(undefined),
-  role: z.string().optional().catch(undefined),
-  status: z.string().optional().catch(undefined),
-  page: z.string().optional().catch(undefined),
-  category: z.string().optional().catch(undefined),
-});
-
-type DashboardSearch = z.infer<typeof dashboardSearchSchema>;
-
 /**
- * Server-only board data fetching, gated per role (moderators only get the
- * moderation boards). Wrapped in `createServerFn` so the server-only data
- * loaders never execute (or get bundled) on the client when the loader
- * re-runs during client-side navigation.
+ * Server-only board data fetching. Wrapped in `createServerFn` so the
+ * server-only data loaders never execute (or get bundled) on the client when
+ * the loader re-runs during client-side navigation. Each data action enforces
+ * its own role guard; the tab check in the loader below is only a UI gate.
  */
-const loadAdminDashboardData = createServerFn({ method: "GET" })
-  .validator(dashboardSearchSchema)
-  .handler(async ({ data: search }) => loadDashboardForViewer(search));
+const loadAdminBoardData = createServerFn({ method: "GET" })
+  .validator(
+    z.object({
+      tab: z.enum(DASHBOARD_TAB_VALUES),
+      search: dashboardSearchSchema,
+    })
+  )
+  .handler(async ({ data }) => loadDashboardBoardData(data.tab, data.search));
 
 export const Route = createFileRoute("/_admin/dashboard")({
-  validateSearch: (search: Record<string, unknown>): DashboardSearch =>
-    dashboardSearchSchema.parse(search),
+  validateSearch: dashboardSearchSchema,
+  // The default range stays out of the URL, like every other default.
+  search: {
+    middlewares: [stripSearchParams({ days: DEFAULT_DASHBOARD_DAYS })],
+  },
   loaderDeps: ({ search }) => ({ search }),
-  loader: async ({ deps }) => loadAdminDashboardData({ data: deps.search }),
+  loader: async ({ deps: { search }, context }) => {
+    // Admins may open every board; moderators only the moderation boards. A
+    // board the viewer cannot open redirects to their default board.
+    const { role } = context.user;
+    const activeTab = resolveDashboardTab(search.tab);
+    if (!canAccessDashboardTab(role, activeTab)) {
+      const fallback = defaultDashboardTabForRole(role);
+      throw redirect({
+        to: "/dashboard",
+        search: fallback === DEFAULT_DASHBOARD_TAB ? {} : { tab: fallback },
+      });
+    }
+    const boardData = await loadAdminBoardData({
+      data: { tab: activeTab, search },
+    });
+    return { activeTab, boardData };
+  },
   component: AdminDashboardRoute,
 });
 
@@ -146,11 +167,7 @@ function AdminDashboardRoute() {
             {TAB_TITLES[activeTab]}
           </h1>
         </div>
-        <Suspense fallback={<DashboardContentFallback />}>
-          <DashboardContent>
-            <DashboardTabPanel boardData={boardData} tab={activeTab} />
-          </DashboardContent>
-        </Suspense>
+        <DashboardTabPanel boardData={boardData} />
       </div>
     </>
   );

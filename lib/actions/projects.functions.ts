@@ -7,41 +7,26 @@ import {
   submitProject as submitProjectAction,
 } from "@/lib/actions/projects";
 import { PROJECT_PAGE_SIZE } from "@/lib/project-page-cursor";
+import { projectSubmissionPayloadSchema } from "@/lib/project-submission";
 import { fetchProjectPage as fetchProjectPageAction } from "@/lib/server/project-public";
 import { recordProjectView as recordProjectViewAction } from "@/lib/server/project-views";
 
 /**
- * Submit a new project. Expects a FormData payload containing the project
- * fields plus a `userId` field. Auth + ownership are re-verified server-side
- * inside the underlying action.
+ * Submit a new project. The author is always the session user; auth and the
+ * field rules run server-side inside the underlying action.
  */
 export const submitProjectFn = createServerFn({ method: "POST" })
-  .validator((data: unknown) => {
-    if (!(data instanceof FormData)) {
-      throw new Error("submitProjectFn expects FormData");
-    }
-    return data;
-  })
-  .handler(({ data }) => {
-    const userId = (data.get("userId") as string | null) ?? "";
-    return submitProjectAction(data, userId);
-  });
+  .validator(projectSubmissionPayloadSchema)
+  .handler(({ data }) => submitProjectAction(data));
 
-/**
- * Edit an existing project. Expects a FormData payload that includes a
- * `projectSlug` field. Ownership is verified server-side.
- */
+/** Edit an existing project. Ownership is verified server-side. */
 export const editProjectFn = createServerFn({ method: "POST" })
-  .validator((data: unknown) => {
-    if (!(data instanceof FormData)) {
-      throw new Error("editProjectFn expects FormData");
-    }
-    return data;
-  })
-  .handler(({ data }) => {
-    const projectSlug = (data.get("projectSlug") as string | null) ?? "";
-    return editProjectAction(projectSlug, data);
-  });
+  .validator(
+    projectSubmissionPayloadSchema.extend({ projectSlug: z.string().min(1) })
+  )
+  .handler(({ data: { projectSlug, ...payload } }) =>
+    editProjectAction(projectSlug, payload)
+  );
 
 export const deleteProjectFn = createServerFn({ method: "POST" })
   .validator(z.object({ projectSlug: z.string().min(1) }))

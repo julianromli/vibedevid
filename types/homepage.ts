@@ -54,23 +54,9 @@ export interface Testimonial {
   text: string;
 }
 
-export interface Framework {
-  designation: string;
-  id: number;
-  image: string;
-  name: string;
-}
-
 export interface FAQ {
   answer: string;
   question: string;
-}
-
-export interface AuthState {
-  authReady: boolean;
-  isLoggedIn: boolean;
-  loading: boolean;
-  user: User | null;
 }
 
 export interface ProjectFilters {

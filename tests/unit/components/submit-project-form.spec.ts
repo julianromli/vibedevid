@@ -24,6 +24,7 @@ import {
 import type { BasicsStepProps } from "@/components/ui/submit-project-form/steps/basics-step";
 import type { LinksMediaStepProps } from "@/components/ui/submit-project-form/steps/links-media-step";
 import i18n from "@/i18n";
+import type { ProjectSubmissionInput } from "@/lib/project-submission";
 
 const SHOTS_UPLOAD_DONE_RE = /shots:.*upload-done/u;
 const TITLE_LENGTH_ERROR_RE = /Title needs 3 to 120 characters/u;
@@ -188,9 +189,7 @@ const categories = [
 ];
 
 function renderForm() {
-  return render(
-    React.createElement(SubmitProjectForm, { userId: "user-1", categories })
-  );
+  return render(React.createElement(SubmitProjectForm, { categories }));
 }
 
 /**
@@ -242,8 +241,8 @@ async function importRepo() {
   });
 }
 
-function sentFormData(): FormData {
-  return h.submitProjectFn.mock.calls[0]?.[0]?.data as FormData;
+function sentInput(): ProjectSubmissionInput {
+  return h.submitProjectFn.mock.calls[0]?.[0]?.data as ProjectSubmissionInput;
 }
 
 beforeAll(async () => {
@@ -333,13 +332,8 @@ describe("SubmitProjectForm import", () => {
       fireEvent.click(await screen.findByTestId("submit-project-button"));
     });
 
-    expect(JSON.parse(String(sentFormData().get("image_urls")))).toEqual([
-      PREVIEW,
-      UPLOADED.url,
-    ]);
-    expect(JSON.parse(String(sentFormData().get("image_keys")))).toEqual([
-      UPLOADED.key,
-    ]);
+    expect(sentInput().imageUrls).toEqual([PREVIEW, UPLOADED.url]);
+    expect(sentInput().imageKeys).toEqual([UPLOADED.key]);
   });
 });
 
@@ -363,6 +357,36 @@ describe("SubmitProjectForm uploads", () => {
     expect(
       screen.getByRole("heading", { name: "Links and screenshots" })
     ).toBeInTheDocument();
+  });
+
+  it("drops the still-uploading notice once the uploads finish", async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    h.uploadFiles.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+    );
+    renderForm();
+    next();
+    fireEvent.click(screen.getByText("fill basics"));
+    next();
+    await actAsync(() => {
+      fireEvent.click(screen.getByText("add screenshot"));
+    });
+    await screen.findByText(SHOTS_UPLOADING_RE);
+    next();
+    expect(
+      screen.getByText("Wait for uploads to finish before continuing.")
+    ).toBeInTheDocument();
+
+    await actAsync(() => {
+      finish([{ ...UPLOADED, serverData: UPLOADED }]);
+    });
+    await screen.findByText(SHOTS_UPLOAD_DONE_RE);
+
+    expect(
+      screen.queryByText("Wait for uploads to finish before continuing.")
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -485,9 +509,7 @@ describe("SubmitProjectForm submit", () => {
       fireEvent.click(await screen.findByTestId("submit-project-button"));
     });
 
-    expect(sentFormData().get("favicon_url")).toBe(
-      "https://vibeboard.app/icon.png"
-    );
+    expect(sentInput().faviconUrl).toBe("https://vibeboard.app/icon.png");
   });
 });
 
@@ -607,7 +629,7 @@ describe("SubmitProjectForm QA round 1", () => {
       fireEvent.click(screen.getByTestId("submit-project-button"));
     });
 
-    expect(sentFormData().get("favicon_url")).toBeNull();
+    expect(sentInput().faviconUrl).toBeNull();
   });
 
   it("does not delete screenshots on unmount while the submit is still running", async () => {

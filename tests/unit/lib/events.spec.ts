@@ -5,16 +5,16 @@ import type { EventFormData } from "@/types/events";
 
 /**
  * Contract tests for the Event submission seam. Mock the db/auth
- * modules and pin what submitEvent guarantees:
- *   - validation failure -> no insert
- *   - valid payload -> insert with approved=false, status="upcoming", submittedBy
+ * modules and pin what submitEvent guarantees (the payload itself is
+ * validated by EventSubmissionSchema, see event-submission-schema.spec.ts):
+ *   - insert with a slug from the name, approved=false, status="upcoming",
+ *     and the signed-in user as submitter
  *   - slug collision -> retried with a suffixed slug, succeeded
  */
 
 const USER_ID = "0f47d16c-3c2a-4e8e-b9b2-7e8d1f9a11aa";
 
 const validFormData: EventFormData = {
-  slug: "ai-workshop-jakarta",
   name: "AI Workshop Jakarta",
   date: "2026-09-15",
   time: "09:00",
@@ -25,9 +25,6 @@ const validFormData: EventFormData = {
   registrationUrl: "https://example.com/register",
   coverImage: "https://img.example.com/cover.png",
   category: "workshop",
-  status: "upcoming",
-  approved: false,
-  submittedBy: USER_ID,
 };
 
 const h = vi.hoisted(() => {
@@ -80,7 +77,7 @@ vi.mock("@/lib/server/account-status", () => ({
 
 vi.mock("@/lib/server/auth", () => ({
   requireUser: vi.fn(async () => ({ id: USER_ID })),
-  requireAdminOrModeratorUser: vi.fn(async () => ({ id: USER_ID, role: 0 })),
+  requireStaffUser: vi.fn(async () => ({ id: USER_ID, role: 0 })),
 }));
 
 beforeEach(() => {
@@ -90,14 +87,6 @@ beforeEach(() => {
 });
 
 describe("submitEvent — event submission seam", () => {
-  it("rejects invalid payloads without touching the database", async () => {
-    const result = await submitEvent({ ...validFormData, name: "" });
-
-    expect(result.success).toBe(false);
-    expect(result.error).toContain("Validation failed");
-    expect(h.state.inserted).toHaveLength(0);
-  });
-
   it("inserts an unapproved upcoming event for the submitting user", async () => {
     const result = await submitEvent(validFormData);
 

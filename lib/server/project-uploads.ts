@@ -86,9 +86,14 @@ export async function claimProvisionalUploadKey(
   return row.key;
 }
 
-export async function forgetProjectUpload(key: string): Promise<void> {
+export async function forgetProjectUploads(keys: string[]): Promise<void> {
+  if (keys.length === 0) {
+    return;
+  }
   const db = getDb();
-  await db.delete(projectUploadFiles).where(eq(projectUploadFiles.key, key));
+  await db
+    .delete(projectUploadFiles)
+    .where(inArray(projectUploadFiles.key, keys));
 }
 
 export async function syncProjectUploadAttachments(

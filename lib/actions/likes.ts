@@ -5,7 +5,6 @@ import { getDb } from "@/lib/db";
 import { likes, projects } from "@/lib/db/schema";
 import { mutationBlockReason } from "@/lib/server/account-status";
 import { getServerSession } from "@/lib/server/auth";
-import { isPgUniqueViolation } from "@/lib/slug";
 
 async function resolveProjectId(identifier: string): Promise<number | null> {
   const db = getDb();
@@ -29,50 +28,8 @@ async function resolveProjectId(identifier: string): Promise<number | null> {
   return row?.id ?? null;
 }
 
-export const getProjectLikeStatusFn = createServerFn({ method: "GET" })
-  .validator(z.object({ projectIdentifier: z.string().min(1) }))
-  .handler(async ({ data: { projectIdentifier } }) => {
-    const session = await getServerSession();
-    const db = getDb();
-
-    try {
-      const projectId = await resolveProjectId(projectIdentifier);
-      if (projectId === null) {
-        return { totalLikes: 0, isLiked: false, error: "Project not found" };
-      }
-
-      const [countResult] = await db
-        .select({ total: count() })
-        .from(likes)
-        .where(eq(likes.projectId, projectId));
-
-      let isLiked = false;
-      if (session?.user) {
-        const [userLike] = await db
-          .select({ id: likes.id })
-          .from(likes)
-          .where(
-            and(
-              eq(likes.projectId, projectId),
-              eq(likes.userId, session.user.id)
-            )
-          )
-          .limit(1);
-
-        isLiked = !!userLike;
-      }
-
-      return { totalLikes: countResult?.total ?? 0, isLiked, error: null };
-    } catch (error) {
-      console.error("Get like status error:", error);
-      return {
-        totalLikes: 0,
-        isLiked: false,
-        error: "Failed to load like status",
-      };
-    }
-  });
-
+// The project page reads the like count and the viewer's like status in its
+// loader (lib/server/project-public.ts#getProjectBySlug).
 export const toggleLikeFn = createServerFn({ method: "POST" })
   .validator(z.object({ projectIdentifier: z.string().min(1) }))
   .handler(async ({ data: { projectIdentifier } }) => {
@@ -94,35 +51,27 @@ export const toggleLikeFn = createServerFn({ method: "POST" })
         return { error: "Project not found" };
       }
 
-      const [existingLike] = await db
-        .select({ id: likes.id })
-        .from(likes)
+      // Unlike if a like exists; otherwise like. The unique index on
+      // (user_id, project_id) makes a concurrent double-like a no-op.
+      const removed = await db
+        .delete(likes)
         .where(
           and(eq(likes.projectId, projectId), eq(likes.userId, session.user.id))
         )
-        .limit(1);
+        .returning({ id: likes.id });
 
-      if (existingLike) {
-        await db.delete(likes).where(eq(likes.id, existingLike.id));
-      } else {
-        try {
-          await db.insert(likes).values({
-            projectId,
-            userId: session.user.id,
-          });
-        } catch (error) {
-          if (!isPgUniqueViolation(error)) {
-            throw error;
-          }
-        }
+      const isLiked = removed.length === 0;
+      if (isLiked) {
+        await db
+          .insert(likes)
+          .values({ projectId, userId: session.user.id })
+          .onConflictDoNothing();
       }
 
       const [countResult] = await db
         .select({ total: count() })
         .from(likes)
         .where(eq(likes.projectId, projectId));
-
-      const isLiked = !existingLike;
 
       return {
         success: true,

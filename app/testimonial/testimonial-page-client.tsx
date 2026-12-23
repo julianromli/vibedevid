@@ -2,33 +2,19 @@ import { useTranslation } from "react-i18next";
 import { TestimonialForm } from "@/components/testimonial/testimonial-form";
 import { Footer } from "@/components/ui/footer";
 import { Navbar } from "@/components/ui/navbar";
-import { useCurrentUser } from "@/hooks/use-current-user";
 
 export function TestimonialPageClient() {
   const { t } = useTranslation("testimonialSubmit");
-  const user = useCurrentUser();
-  const isLoggedIn = Boolean(user);
 
   return (
-    <div className="bg-background min-h-screen">
-      <Navbar
-        isLoggedIn={isLoggedIn}
-        showNavigation={true}
-        user={
-          user
-            ? {
-                id: user.id,
-                name: user.name,
-                email: user.email,
-                avatar: user.avatar,
-                username: user.username,
-                role: user.role,
-              }
-            : undefined
-        }
-      />
+    <div className="bg-background min-h-svh">
+      <Navbar showNavigation={true} />
 
-      <main className="pt-28 pb-16" id="main-content">
+      <main
+        className="pt-28 pb-16 outline-none"
+        id="main-content"
+        tabIndex={-1}
+      >
         <div className="mx-auto max-w-xl px-4 sm:px-6">
           <header className="mb-8 space-y-2">
             <h1 className="text-3xl font-bold tracking-tight text-balance">

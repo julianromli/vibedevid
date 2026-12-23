@@ -10,8 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Footer } from "@/components/ui/footer";
 import { Navbar } from "@/components/ui/navbar";
+import { useLocale } from "@/hooks/use-locale";
 import { formatEventDateRange } from "@/lib/events-utils";
-import type { getCurrentUser } from "@/lib/server/auth";
 import type {
   fetchEventBySlug,
   fetchRelatedEvents,
@@ -21,10 +21,7 @@ type EventData = NonNullable<Awaited<ReturnType<typeof fetchEventBySlug>>>;
 type RelatedEvents = NonNullable<
   Awaited<ReturnType<typeof fetchRelatedEvents>>
 >;
-type CurrentUser = Awaited<ReturnType<typeof getCurrentUser>>;
-
 export interface EventDetailDataProps {
-  currentUser: CurrentUser;
   event: EventData;
   relatedEvents: RelatedEvents;
 }
@@ -44,26 +41,21 @@ function statusBadgeVariant(
 export default function EventDetailData({
   event,
   relatedEvents,
-  currentUser,
 }: EventDetailDataProps) {
   const { t } = useTranslation("common");
+  const locale = useLocale();
   const isPastEvent = event.status === "past";
-  const formattedDate = formatEventDateRange(
-    event.date,
-    event.time,
-    event.endDate,
-    event.endTime
-  );
+  const formattedDate = formatEventDateRange(event, locale);
 
   return (
-    <div className="bg-background min-h-screen">
-      <Navbar
-        isLoggedIn={!!currentUser}
-        showNavigation={true}
-        user={currentUser || undefined}
-      />
+    <div className="bg-background min-h-svh">
+      <Navbar showNavigation={true} />
 
-      <main className="container mx-auto max-w-7xl px-4 pt-24 pb-16 sm:px-6 lg:px-8">
+      <main
+        className="container mx-auto max-w-7xl px-4 pt-24 pb-16 outline-none sm:px-6 lg:px-8"
+        id="main-content"
+        tabIndex={-1}
+      >
         <PageBreadcrumbs
           items={[
             { name: t("breadcrumbs.home"), href: "/" },
