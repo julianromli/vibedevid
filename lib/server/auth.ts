@@ -1,6 +1,10 @@
 import { getRequest, getRequestHeaders } from "@tanstack/react-start/server";
 import { eq, lt } from "drizzle-orm";
-import { isAdminOrModerator } from "@/lib/auth/permissions";
+import {
+  isAdminOrModerator,
+  requireAdmin,
+  requireAdminOrModerator,
+} from "@/lib/auth/permissions";
 import { createUserProfile } from "@/lib/auth/profile";
 import { getAuth } from "@/lib/auth/server";
 import { getDb } from "@/lib/db";
@@ -147,6 +151,20 @@ export async function requireCurrentUser() {
   if (!user) {
     throw new Error("Unauthorized");
   }
+  return user;
+}
+
+/** Signed-in admin, or throws. Returns the session user. */
+export async function requireAdminUser() {
+  const user = await requireUser();
+  await requireAdmin(user.id);
+  return user;
+}
+
+/** Signed-in admin or moderator, or throws. Returns the session user. */
+export async function requireStaffUser() {
+  const user = await requireUser();
+  await requireAdminOrModerator(user.id);
   return user;
 }
 
