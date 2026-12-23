@@ -1,4 +1,5 @@
 import { getRequest } from "@tanstack/react-start/server";
+import type { SQL } from "drizzle-orm";
 import { and, desc, eq } from "drizzle-orm";
 import { guestCommentNameError } from "@/lib/comment-policy";
 import { getDb } from "@/lib/db";
@@ -67,7 +68,7 @@ function toCommentAuthor(row: {
 
 export async function createComment(
   input: CreateCommentInput
-): Promise<CommentResult> {
+): Promise<CommentResult & { comment?: Comment }> {
   const { entityType, entityId, content, guestName } = input;
 
   if (!(entityId && content)) {
@@ -135,13 +136,48 @@ export async function createComment(
   }
 
   try {
-    await db.insert(comments).values(insertValues);
+    const [created] = await db
+      .insert(comments)
+      .values(insertValues)
+      .returning({ id: comments.id });
+    // Return the comment as the list shows it, so the client can append it
+    // without refetching the whole list.
+    const [comment] = created
+      ? await selectComments(eq(comments.id, created.id))
+      : [];
+    return { success: true, comment };
   } catch (error) {
     console.error("Create comment error:", error);
     return { success: false, error: "Failed to add comment" };
   }
+}
 
-  return { success: true };
+/** Comments with their author, newest first. */
+async function selectComments(where: SQL): Promise<Comment[]> {
+  const rows = await getDb()
+    .select({
+      id: comments.id,
+      content: comments.content,
+      createdAt: comments.createdAt,
+      userId: comments.userId,
+      authorName: comments.authorName,
+      userProfileId: users.id,
+      displayName: users.displayName,
+      avatarUrl: users.avatarUrl,
+      role: users.role,
+    })
+    .from(comments)
+    .leftJoin(users, eq(comments.userId, users.id))
+    .where(where)
+    .orderBy(desc(comments.createdAt));
+
+  return rows.map((row) => ({
+    id: row.id,
+    content: row.content,
+    createdAt: row.createdAt?.toISOString() ?? "",
+    isGuest: !row.userId,
+    author: toCommentAuthor(row),
+  }));
 }
 
 export async function getComments(
@@ -152,40 +188,13 @@ export async function getComments(
     return { comments: [], error: "Entity ID is required" };
   }
 
-  const db = getDb();
-
   const whereClause =
     entityType === "post"
       ? eq(comments.postId, entityId)
       : eq(comments.projectId, Number(entityId));
 
   try {
-    const rows = await db
-      .select({
-        id: comments.id,
-        content: comments.content,
-        createdAt: comments.createdAt,
-        userId: comments.userId,
-        authorName: comments.authorName,
-        userProfileId: users.id,
-        displayName: users.displayName,
-        avatarUrl: users.avatarUrl,
-        role: users.role,
-      })
-      .from(comments)
-      .leftJoin(users, eq(comments.userId, users.id))
-      .where(whereClause)
-      .orderBy(desc(comments.createdAt));
-
-    const normalized: Comment[] = rows.map((row) => ({
-      id: row.id,
-      content: row.content,
-      createdAt: row.createdAt?.toISOString() ?? "",
-      isGuest: !row.userId,
-      author: toCommentAuthor(row),
-    }));
-
-    return { comments: normalized };
+    return { comments: await selectComments(whereClause) };
   } catch (error) {
     console.error("Get comments error:", error);
     return { comments: [], error: "Failed to load comments" };

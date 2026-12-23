@@ -1,3 +1,6 @@
+import i18n from "@/i18n";
+import type { Locale } from "@/lib/locale";
+import { DEFAULT_LOCALE, isLocale } from "@/lib/locale";
 import { absoluteUrl, getSiteUrl } from "@/lib/seo/site-url";
 
 type HeadMeta =
@@ -5,11 +8,44 @@ type HeadMeta =
   | { name: string; content: string }
   | { property: string; content: string };
 
+/**
+ * Translator for the `metadata` messages in the request locale. Route `head()`
+ * runs after the root `beforeLoad` has initialized i18n, and `getFixedT` does
+ * not depend on the shared instance's current language, so concurrent SSR
+ * requests in different locales cannot leak into each other.
+ */
+export function metaT(locale: string | undefined) {
+  return i18n.getFixedT(isLocale(locale) ? locale : DEFAULT_LOCALE, "metadata");
+}
+
+/** Open Graph locale for a site locale. */
+export function ogLocale(locale: string | undefined): "id_ID" | "en_US" {
+  return locale === "en" ? "en_US" : "id_ID";
+}
+
+type StaticPage = "home" | "projects" | "blog" | "events" | "privacy" | "terms";
+
+/** `publicPageHead` for a page whose title and description live in `metadata.pages`. */
+export function staticPageHead(
+  page: StaticPage,
+  path: string,
+  locale: string | undefined
+) {
+  const t = metaT(locale);
+  return publicPageHead({
+    title: t(`pages.${page}.title`),
+    description: t(`pages.${page}.description`),
+    path,
+    locale: isLocale(locale) ? locale : DEFAULT_LOCALE,
+  });
+}
+
 interface PublicPageHeadInput {
   description: string;
   /** Absolute image URL. Empty values fall back to the site OG image. */
   image?: string | null;
-  locale?: "id_ID" | "en_US";
+  /** Site locale of the request (`context.locale`); sets `og:locale`. */
+  locale?: Locale;
   /** Path beginning with `/`. Use `/` for the homepage. */
   path: string;
   title: string;
@@ -26,7 +62,7 @@ export function publicPageHead({
   path,
   image,
   type = "website",
-  locale = "id_ID",
+  locale = DEFAULT_LOCALE,
 }: PublicPageHeadInput): {
   meta: HeadMeta[];
   links: Array<{ rel: "canonical"; href: string }>;
@@ -44,7 +80,7 @@ export function publicPageHead({
       { property: "og:description", content: trimmedDescription },
       { property: "og:url", content: url },
       { property: "og:type", content: type },
-      { property: "og:locale", content: locale },
+      { property: "og:locale", content: ogLocale(locale) },
       { property: "og:image", content: ogImage },
       { property: "og:image:alt", content: title },
       ...(usingDefaultImage

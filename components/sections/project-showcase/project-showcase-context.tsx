@@ -60,7 +60,6 @@ export function ProjectShowcaseProvider({
     initialProjects,
     initialNextCursor,
     initialError,
-    initialCategories,
     initialFilter,
     initialSort,
   });
@@ -75,7 +74,7 @@ export function ProjectShowcaseProvider({
         error: projectFilters.error,
         selectedFilter: projectFilters.selectedFilter,
         selectedTrending: projectFilters.selectedTrending,
-        filterOptions: projectFilters.filterOptions,
+        filterOptions: initialCategories,
       },
       actions: {
         setSelectedFilter: projectFilters.setSelectedFilter,
@@ -92,7 +91,7 @@ export function ProjectShowcaseProvider({
       projectFilters.loadMore,
       projectFilters.selectedFilter,
       projectFilters.selectedTrending,
-      projectFilters.filterOptions,
+      initialCategories,
       projectFilters.setSelectedFilter,
       projectFilters.setSelectedTrending,
     ]

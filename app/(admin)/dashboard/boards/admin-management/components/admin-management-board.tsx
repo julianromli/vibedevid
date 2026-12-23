@@ -1,11 +1,6 @@
-import {
-  IconSearch,
-  IconShield,
-  IconShieldOff,
-  IconUserPlus,
-} from "@tabler/icons-react";
 import { Link, useRouter } from "@tanstack/react-router";
-import { useCallback, useState } from "react";
+import { Search, Shield, ShieldOff, UserPlus } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -43,7 +38,7 @@ import {
   revokePrivilegedAccessFn,
   searchUsersForAdminGrantFn,
 } from "@/lib/actions/admin/admins.functions";
-import { ROLES } from "@/lib/actions/admin/schemas";
+import { USER_ROLE } from "@/lib/auth/roles";
 
 interface SearchUser {
   avatar_url: string | null;
@@ -75,10 +70,6 @@ export function AdminManagementBoard({
     name: string;
     action: "revoke-admin" | "revoke-moderator";
   } | null>(null);
-
-  const refresh = useCallback(() => {
-    router.invalidate();
-  }, [router]);
 
   const handleSearch = async () => {
     if (searchQuery.trim().length < 2) {
@@ -117,7 +108,7 @@ export function AdminManagementBoard({
       if (result.success) {
         toast.success(successMessage);
         setSearchResults((prev) => prev.filter((u) => u.id !== userId));
-        refresh();
+        await router.invalidate();
       } else {
         toast.error(result.error || "Action failed");
       }
@@ -142,17 +133,17 @@ export function AdminManagementBoard({
   };
 
   const getRoleBadge = (role: number) => {
-    if (role === ROLES.ADMIN) {
+    if (role === USER_ROLE.ADMIN) {
       return <Badge className="bg-red-500/10 text-red-600">Admin</Badge>;
     }
-    if (role === ROLES.MODERATOR) {
+    if (role === USER_ROLE.MODERATOR) {
       return <Badge className="bg-blue-500/10 text-blue-600">Moderator</Badge>;
     }
     return <Badge variant="secondary">User</Badge>;
   };
 
   const canRevokeAdmin = (user: PrivilegedUser) => {
-    if (user.role !== ROLES.ADMIN) {
+    if (user.role !== USER_ROLE.ADMIN) {
       return true;
     }
     if (user.is_current_user) {
@@ -168,7 +159,7 @@ export function AdminManagementBoard({
     <div className="space-y-6">
       <div>
         <h2 className="flex items-center gap-2 text-lg font-semibold">
-          <IconShield className="h-5 w-5" />
+          <Shield className="h-5 w-5" />
           Admin management
         </h2>
         <p className="text-muted-foreground text-sm">
@@ -208,7 +199,7 @@ export function AdminManagementBoard({
         <CardContent className="space-y-4">
           <div className="flex flex-col gap-2 sm:flex-row">
             <div className="relative flex-1">
-              <IconSearch className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+              <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
               <Input
                 className="pl-10"
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -257,7 +248,7 @@ export function AdminManagementBoard({
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {user.role === ROLES.ADMIN ? (
+                    {user.role === USER_ROLE.ADMIN ? (
                       <span className="text-muted-foreground self-center text-sm">
                         Already an admin
                       </span>
@@ -277,12 +268,12 @@ export function AdminManagementBoard({
                           }
                           size="sm"
                         >
-                          <IconUserPlus className="mr-1 h-4 w-4" />
-                          {user.role === ROLES.MODERATOR
+                          <UserPlus className="mr-1 h-4 w-4" />
+                          {user.role === USER_ROLE.MODERATOR
                             ? "Promote to admin"
                             : "Make admin"}
                         </Button>
-                        {user.role !== ROLES.MODERATOR && (
+                        {user.role !== USER_ROLE.MODERATOR && (
                           <Button
                             disabled={pendingUserId === user.id}
                             onClick={() =>
@@ -383,7 +374,7 @@ export function AdminManagementBoard({
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex flex-wrap justify-end gap-2">
-                          {user.role === ROLES.MODERATOR && (
+                          {user.role === USER_ROLE.MODERATOR && (
                             <>
                               <Button
                                 disabled={pendingUserId === user.id}
@@ -418,7 +409,7 @@ export function AdminManagementBoard({
                               </Button>
                             </>
                           )}
-                          {user.role === ROLES.ADMIN && (
+                          {user.role === USER_ROLE.ADMIN && (
                             <Button
                               className="text-destructive hover:text-destructive"
                               disabled={
@@ -435,17 +426,18 @@ export function AdminManagementBoard({
                               size="sm"
                               variant="ghost"
                             >
-                              <IconShieldOff className="mr-1 h-4 w-4" />
+                              <ShieldOff className="mr-1 h-4 w-4" />
                               Remove admin
                             </Button>
                           )}
                         </div>
-                        {user.role === ROLES.ADMIN && user.is_current_user && (
-                          <p className="text-muted-foreground mt-1 text-xs">
-                            Cannot remove your own access
-                          </p>
-                        )}
-                        {user.role === ROLES.ADMIN &&
+                        {user.role === USER_ROLE.ADMIN &&
+                          user.is_current_user && (
+                            <p className="text-muted-foreground mt-1 text-xs">
+                              Cannot remove your own access
+                            </p>
+                          )}
+                        {user.role === USER_ROLE.ADMIN &&
                           !user.is_current_user &&
                           adminCount <= 1 && (
                             <p className="text-muted-foreground mt-1 text-xs">

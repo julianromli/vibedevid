@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { recordProjectViewFn } from "@/lib/actions/projects.functions";
 import { getCurrentSessionId } from "@/lib/client-analytics";
 
@@ -7,14 +7,9 @@ interface ProjectViewTrackerProps {
 }
 
 export function ProjectViewTracker({ slug }: ProjectViewTrackerProps) {
-  const trackedSlug = useRef<string | null>(null);
-
+  // Runs once per slug. A StrictMode double-run clears the first timer, so
+  // still one request; the server ignores repeats per session and day anyway.
   useEffect(() => {
-    if (trackedSlug.current === slug) {
-      return;
-    }
-    trackedSlug.current = slug;
-
     const timeoutId = setTimeout(() => {
       void recordProjectViewFn({
         data: { slug, sessionId: getCurrentSessionId() },

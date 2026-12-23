@@ -1,6 +1,6 @@
 import type { SQL } from "drizzle-orm";
 import { and, count, desc, eq, ilike, inArray, isNull, or } from "drizzle-orm";
-import { requireAdmin } from "@/lib/auth/permissions";
+import { USER_ROLE } from "@/lib/auth/roles";
 import { getDb } from "@/lib/db";
 import { containsPattern } from "@/lib/db/like-pattern";
 import { toUserProfile } from "@/lib/db/mappers";
@@ -12,9 +12,9 @@ import {
   projects,
   users,
 } from "@/lib/db/schema";
-import { requireUser } from "@/lib/server/auth";
+import { requireAdminUser } from "@/lib/server/auth";
 import { setPrivilegedUserRole } from "./admins";
-import { DEFAULT_PAGE_SIZE, ROLES } from "./schemas";
+import { DEFAULT_PAGE_SIZE } from "./schemas";
 
 export interface AdminUser {
   avatar_url: string | null;
@@ -51,20 +51,14 @@ export interface UserFilters {
   status?: "all" | "active" | "suspended";
 }
 
-async function checkAdminAccess() {
-  const user = await requireUser();
-  await requireAdmin(user.id);
-  return user;
-}
-
 function buildUserFilterConditions(filters: UserFilters): (SQL | undefined)[] {
   const conditions: (SQL | undefined)[] = [];
 
   if (filters.role && filters.role !== "all") {
     const roleMap: Record<string, number> = {
-      admin: ROLES.ADMIN,
-      moderator: ROLES.MODERATOR,
-      user: ROLES.USER,
+      admin: USER_ROLE.ADMIN,
+      moderator: USER_ROLE.MODERATOR,
+      user: USER_ROLE.USER,
     };
     conditions.push(eq(users.role, roleMap[filters.role]));
   }
@@ -87,12 +81,13 @@ function buildUserFilterConditions(filters: UserFilters): (SQL | undefined)[] {
   return conditions;
 }
 
-/** Counts rows per user id; rows without a user id are skipped. */
-function countByUserId(userIds: (string | null)[]): Record<string, number> {
+function countsByUserId(
+  rows: { userId: string | null; total: number }[]
+): Record<string, number> {
   const counts: Record<string, number> = {};
-  for (const userId of userIds) {
-    if (userId) {
-      counts[userId] = (counts[userId] || 0) + 1;
+  for (const row of rows) {
+    if (row.userId !== null) {
+      counts[row.userId] = Number(row.total) || 0;
     }
   }
   return counts;
@@ -104,7 +99,7 @@ export async function getAllUsers(
   pageSize: number = DEFAULT_PAGE_SIZE
 ): Promise<GetAllUsersResult> {
   try {
-    await checkAdminAccess();
+    await requireAdminUser();
 
     const db = getDb();
     const conditions = buildUserFilterConditions(filters);
@@ -114,76 +109,65 @@ export async function getAllUsers(
     const [totalResult, userRows] = await Promise.all([
       db.select({ value: count() }).from(users).where(whereClause),
       db
-        .select()
+        .select({ user: users, email: authUser.email })
         .from(users)
+        .leftJoin(authUser, eq(authUser.id, users.id))
         .where(whereClause)
         .orderBy(desc(users.joinedAt))
         .limit(pageSize)
         .offset(offset),
     ]);
 
-    const userIds = userRows.map((u) => u.id);
+    const userIds = userRows.map((row) => row.user.id);
 
-    const [projectRows, postRows, commentRows, likeRows, authRows] =
-      await Promise.all([
-        userIds.length > 0
-          ? db
-              .select({ authorId: projects.authorId })
+    const emptyCounts: { userId: string | null; total: number }[] = [];
+    const [projectRows, postRows, commentRows, likeRows] =
+      userIds.length > 0
+        ? await Promise.all([
+            db
+              .select({ userId: projects.authorId, total: count() })
               .from(projects)
               .where(inArray(projects.authorId, userIds))
-          : Promise.resolve([]),
-        userIds.length > 0
-          ? db
-              .select({ authorId: posts.authorId })
+              .groupBy(projects.authorId),
+            db
+              .select({ userId: posts.authorId, total: count() })
               .from(posts)
               .where(inArray(posts.authorId, userIds))
-          : Promise.resolve([]),
-        userIds.length > 0
-          ? db
-              .select({ userId: comments.userId })
+              .groupBy(posts.authorId),
+            db
+              .select({ userId: comments.userId, total: count() })
               .from(comments)
               .where(inArray(comments.userId, userIds))
-          : Promise.resolve([]),
-        userIds.length > 0
-          ? db
+              .groupBy(comments.userId),
+            db
               // Likes *received*: likes on projects this user authored.
-              .select({ userId: projects.authorId })
+              .select({ userId: projects.authorId, total: count() })
               .from(likes)
               .innerJoin(projects, eq(likes.projectId, projects.id))
               .where(inArray(projects.authorId, userIds))
-          : Promise.resolve([]),
-        userIds.length > 0
-          ? db
-              .select({ id: authUser.id, email: authUser.email })
-              .from(authUser)
-              .where(inArray(authUser.id, userIds))
-          : Promise.resolve([]),
-      ]);
+              .groupBy(projects.authorId),
+          ])
+        : [emptyCounts, emptyCounts, emptyCounts, emptyCounts];
 
-    const projectsCount = countByUserId(projectRows.map((p) => p.authorId));
-    const postsCount = countByUserId(postRows.map((p) => p.authorId));
-    const commentsCount = countByUserId(commentRows.map((c) => c.userId));
-    const likesCount = countByUserId(likeRows.map((l) => l.userId));
-
-    const emailMap: Record<string, string> = {};
-    for (const authRow of authRows) {
-      emailMap[authRow.id] = authRow.email || "";
-    }
+    const projectsCount = countsByUserId(projectRows);
+    const postsCount = countsByUserId(postRows);
+    const commentsCount = countsByUserId(commentRows);
+    const likesCount = countsByUserId(likeRows);
 
     const formattedUsers: AdminUser[] = userRows.map((row) => {
-      const mapped = toUserProfile(row);
+      const mapped = toUserProfile(row.user);
       return {
         id: mapped.id,
         username: mapped.username,
         display_name: mapped.displayName,
-        email: emailMap[mapped.id] || "",
+        email: row.email || "",
         bio: mapped.bio,
         avatar_url: mapped.avatarUrl,
         location: mapped.location,
         website: mapped.website,
         github_url: mapped.githubUrl,
         twitter_url: mapped.twitterUrl,
-        // Not `|| 2`: ROLES.ADMIN is 0, which showed every admin as a user.
+        // Not `|| 2`: USER_ROLE.ADMIN is 0, which showed every admin as a user.
         role: mapped.role,
         joined_at: mapped.joinedAt ?? "",
         updated_at: mapped.updatedAt ?? "",
@@ -226,7 +210,7 @@ export async function suspendUser(
   reason?: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    await checkAdminAccess();
+    await requireAdminUser();
 
     const db = getDb();
     await db

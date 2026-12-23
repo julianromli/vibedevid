@@ -1,13 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { lazy, Suspense, useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { BlogGuideModal } from "@/components/blog/blog-guide-modal";
 import { CoverImageUploader } from "@/components/blog/cover-image-uploader";
@@ -18,12 +10,13 @@ import { Label } from "@/components/ui/label";
 import type { Option } from "@/components/ui/multiselect";
 import MultipleSelector from "@/components/ui/multiselect";
 import { Navbar } from "@/components/ui/navbar";
+import { useCurrentUser } from "@/hooks/use-current-user";
 import {
   createBlogPostFn,
   getTagsFn,
   updateBlogPostFn,
 } from "@/lib/actions/blog.functions";
-import type { User } from "@/types/homepage";
+import { uploadErrorMessage } from "@/lib/upload-error";
 
 const NovelEditor = lazy(() =>
   import("@/components/blog/novel-editor").then((mod) => ({
@@ -68,7 +61,6 @@ const EMPTY_DOC: EditorContent = { type: "doc", content: [] };
 interface BlogEditorClientProps {
   initialData?: BlogEditorInitialData;
   mode?: "create" | "edit";
-  user: User;
 }
 
 /**
@@ -97,6 +89,14 @@ function checkCoverImage(
 
 type BlogPostPayload = Parameters<typeof createBlogPostFn>[0]["data"];
 
+/** The editor's document, or `fallback` while the lazy editor still loads. */
+function readEditorContent(
+  editor: EditorRef | null,
+  fallback: EditorContent
+): EditorContent {
+  return editor ? editor.getContent() : fallback;
+}
+
 /**
  * Serializes the editor document. Returns null (after an error toast) when the
  * content is too short for the requested status.
@@ -105,14 +105,7 @@ function serializeEditorContent(
   editor: EditorRef | null,
   status: "published" | "draft"
 ): string | null {
-  const editorContent = editor ? editor.getContent() : EMPTY_DOC;
-
-  // Log content before saving for debugging
-  console.log(
-    "[BlogEditorClient] Content before save:",
-    JSON.stringify(editorContent, null, 2)
-  );
-
+  const editorContent = readEditorContent(editor, EMPTY_DOC);
   const contentJson = JSON.stringify(editorContent);
   const minLength = status === "draft" ? 10 : 100;
   if (contentJson.length < minLength) {
@@ -184,10 +177,11 @@ function parseHttpOrHttpsUrl(
 }
 
 export default function BlogEditorClient({
-  user,
   initialData,
   mode = "create",
 }: BlogEditorClientProps) {
+  // The editor routes' beforeLoad guarantees a signed-in user.
+  const user = useCurrentUser();
   const router = useRouter();
   const [title, setTitle] = useState(initialData?.title || "");
   const [excerpt, setExcerpt] = useState(initialData?.excerpt || "");
@@ -201,20 +195,11 @@ export default function BlogEditorClient({
     initialData?.tags?.map((t) => ({ label: t, value: t })) || []
   );
 
-  // Memoize content for preview
-  const [currentContent, setCurrentContent] = useState<EditorContent>(
-    (initialData?.content as EditorContent | null | undefined) || EMPTY_DOC
-  );
-
   const initialEditorContent = useMemo(
     () =>
       (initialData?.content as EditorContent | null | undefined) || EMPTY_DOC,
     [initialData]
   );
-
-  useEffect(() => {
-    console.log("[BlogEditorClient] User authenticated:", user.id);
-  }, [user]);
 
   const handleSave = useCallback(
     async (status: "published" | "draft") => {
@@ -252,7 +237,6 @@ export default function BlogEditorClient({
           );
 
           const finalSlug = result.slug || initialData?.slug;
-          console.log("[BlogEditor] Redirecting with slug:", finalSlug);
 
           const redirectTo = redirectAfterSave(mode, status, finalSlug);
           if (redirectTo) {
@@ -279,10 +263,6 @@ export default function BlogEditorClient({
     ]
   );
 
-  const handleEditorChange = useCallback((json: EditorContent) => {
-    setCurrentContent(json);
-  }, []);
-
   const handleTagSearch = async (query: string): Promise<Option[]> => {
     const tags = await getTagsFn({ data: { query } });
     return tags.map((t) => ({ label: t.name, value: t.name }));
@@ -290,9 +270,9 @@ export default function BlogEditorClient({
 
   return (
     <div className="bg-background min-h-svh">
-      <Navbar isLoggedIn={true} user={user} />
+      <Navbar />
 
-      <main className="py-12">
+      <main className="py-12 outline-none" id="main-content" tabIndex={-1}>
         <div className="mx-auto max-w-4xl px-4">
           <div className="mb-8 flex items-center justify-between">
             <h1 className="text-3xl font-bold">
@@ -300,16 +280,21 @@ export default function BlogEditorClient({
             </h1>
             <div className="flex gap-3">
               <PreviewDialog
-                post={{
+                getPost={() => ({
                   title,
                   excerpt,
                   cover_image: coverImage,
-                  content: currentContent,
+                  // Read on open, not on every keystroke: keeping the
+                  // document in state re-rendered the whole form per key.
+                  content: readEditorContent(
+                    editorRef.current,
+                    initialEditorContent
+                  ),
                   author: {
-                    display_name: user.name,
-                    avatar_url: user.avatar,
+                    display_name: user?.name ?? "",
+                    avatar_url: user?.avatar,
                   },
-                }}
+                })}
               />
               <Button
                 disabled={saving || isUploadingCover}
@@ -377,7 +362,7 @@ export default function BlogEditorClient({
               }}
               onUploadError={(error: Error) => {
                 setIsUploadingCover(false);
-                toast.error(`Upload failed: ${error.message}`);
+                toast.error(uploadErrorMessage(error));
               }}
               onUploadStart={() => setIsUploadingCover(true)}
               value={coverImage}
@@ -389,11 +374,7 @@ export default function BlogEditorClient({
                 Content
               </p>
               <Suspense fallback={<EditorSkeleton />}>
-                <NovelEditor
-                  content={initialEditorContent}
-                  onChange={handleEditorChange}
-                  ref={editorRef}
-                />
+                <NovelEditor content={initialEditorContent} ref={editorRef} />
               </Suspense>
             </div>
           </div>

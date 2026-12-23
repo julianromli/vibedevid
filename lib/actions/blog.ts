@@ -1,17 +1,15 @@
-import { getRequest } from "@tanstack/react-start/server";
-import { and, count, desc, eq, ilike, like, sql } from "drizzle-orm";
+import { and, count, desc, eq, ilike, sql } from "drizzle-orm";
 import { USER_ROLE } from "@/lib/auth/permissions";
-import { isBotUserAgent } from "@/lib/bot-user-agent";
 import { getDb } from "@/lib/db";
 import { containsPattern } from "@/lib/db/like-pattern";
 import { toPostDto } from "@/lib/db/mappers";
 import { blogPostTags, posts, postTags, users, views } from "@/lib/db/schema";
 import { mutationBlockReason } from "@/lib/server/account-status";
 import { getServerSession } from "@/lib/server/auth";
-import { isPgUniqueViolation, slugifyTitle } from "@/lib/slug";
+import { recordView } from "@/lib/server/views";
+import { insertWithUniqueSlug, slugifyTitle } from "@/lib/slug";
 import { syncTagsForPost } from "@/lib/tags";
 
-const SESSION_ID_PATTERN = /^[A-Za-z0-9-]{8,80}$/u;
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 
@@ -73,46 +71,36 @@ export async function createBlogPost(data: {
   }
 
   const db = getDb();
-  const baseSlug = slugifyTitle(data.title);
-  const existing = await db
-    .select({ slug: posts.slug })
-    .from(posts)
-    .where(like(posts.slug, `${baseSlug}%`));
-
-  let slug = baseSlug;
-  if (existing.some((p) => p.slug === slug)) {
-    slug = `${baseSlug}-${Date.now().toString(36)}`;
-  }
-
   const readTime = Math.ceil(contentStr.split(" ").length / 200);
 
-  console.log(
-    "[createBlogPost] Content to save:",
-    JSON.stringify(normalizedContent, null, 2)
-  );
-
   try {
-    const post = await db.transaction(async (tx) => {
-      const [created] = await tx
-        .insert(posts)
-        .values({
-          title: data.title,
-          slug,
-          content: normalizedContent,
-          excerpt: data.excerpt,
-          coverImage: data.cover_image,
-          authorId: session.user.id,
-          readTimeMinutes: readTime,
-          status: data.status || "published",
-          publishedAt: data.status === "published" ? new Date() : null,
-        })
-        .returning({ id: posts.id, slug: posts.slug });
+    // One transaction per slug candidate: a unique violation aborts the
+    // transaction, so the retry needs a fresh one.
+    const { slug, result: post } = await insertWithUniqueSlug(
+      slugifyTitle(data.title),
+      (candidateSlug) =>
+        db.transaction(async (tx) => {
+          const [created] = await tx
+            .insert(posts)
+            .values({
+              title: data.title,
+              slug: candidateSlug,
+              content: normalizedContent,
+              excerpt: data.excerpt,
+              coverImage: data.cover_image,
+              authorId: session.user.id,
+              readTimeMinutes: readTime,
+              status: data.status || "published",
+              publishedAt: data.status === "published" ? new Date() : null,
+            })
+            .returning({ id: posts.id });
 
-      if (created && data.tags && data.tags.length > 0) {
-        await syncTagsForPost(tx, created.id, data.tags);
-      }
-      return created;
-    });
+          if (created && data.tags && data.tags.length > 0) {
+            await syncTagsForPost(tx, created.id, data.tags);
+          }
+          return created;
+        })
+    );
 
     if (!post) {
       return { success: false, error: "Failed to create post" };
@@ -170,7 +158,6 @@ export async function updateBlogPost(
   const { tags, ...updateDataRaw } = data;
   const updateData: {
     title?: string;
-    slug?: string;
     content?: Record<string, unknown>;
     excerpt?: string;
     coverImage?: string;
@@ -180,27 +167,13 @@ export async function updateBlogPost(
     updatedAt: Date;
   } = { updatedAt: new Date() };
 
-  if (updateDataRaw.title) {
-    updateData.title = updateDataRaw.title;
-
-    // Only regenerate the slug when the title actually changed. Comparing
-    // slugs instead would misfire for posts created with a unique suffix
-    // (`foo-mtf56oe1` never equals `foo`), so every save of such a post
-    // (the editor always sends the title) changed its URL and broke links.
-    const newSlug = slugifyTitle(updateDataRaw.title);
-    if (updateDataRaw.title.trim() !== post.title.trim()) {
-      // Title changed → regenerate a unique slug (re-use the same
-      // suffix strategy as createBlogPost to avoid collisions).
-      const existing = await db
-        .select({ slug: posts.slug })
-        .from(posts)
-        .where(like(posts.slug, `${newSlug}%`));
-      if (existing.some((p: { slug: string }) => p.slug === newSlug)) {
-        updateData.slug = `${newSlug}-${Date.now().toString(36)}`;
-      } else {
-        updateData.slug = newSlug;
-      }
-    }
+  // Only regenerate the slug when the title actually changed. Comparing
+  // slugs instead would misfire for posts created with a unique suffix
+  // (`foo-2` never equals `foo`), so every save of such a post (the editor
+  // always sends the title) changed its URL and broke links.
+  const newTitle = updateDataRaw.title;
+  if (newTitle) {
+    updateData.title = newTitle;
   }
 
   if (data.excerpt !== undefined) {
@@ -227,21 +200,33 @@ export async function updateBlogPost(
     updateData.publishedAt = new Date();
   }
 
-  try {
-    await db.transaction(async (tx) => {
-      await tx.update(posts).set(updateData).where(eq(posts.id, id));
+  const saveUpdate = (slug?: string) =>
+    db.transaction(async (tx) => {
+      await tx
+        .update(posts)
+        .set(slug ? { ...updateData, slug } : updateData)
+        .where(eq(posts.id, id));
       if (tags) {
         await syncTagsForPost(tx, id, tags);
       }
     });
+
+  try {
+    if (newTitle && newTitle.trim() !== post.title.trim()) {
+      // New title → new slug, suffixed (`-2`, `-3`, …) while it collides.
+      const { slug } = await insertWithUniqueSlug(
+        slugifyTitle(newTitle),
+        saveUpdate
+      );
+      return { success: true, slug };
+    }
+    await saveUpdate();
   } catch (error) {
     console.error("Update post error:", error);
     return { success: false, error: "Failed to update post" };
   }
 
-  const finalSlug = updateData.slug || post.slug;
-
-  return { success: true, slug: finalSlug };
+  return { success: true, slug: post.slug };
 }
 
 export async function getTags(query = "") {
@@ -261,18 +246,26 @@ export async function getTags(query = "") {
   return rows;
 }
 
+const AUTHOR_POSTS_PAGE_SIZE = 10;
+
 export async function getAuthorPosts(
   page = 1,
   status: "published" | "draft" | "archived" | "all" = "all"
 ) {
+  const pageSize = AUTHOR_POSTS_PAGE_SIZE;
   const session = await getServerSession();
 
   if (!session?.user) {
-    return { success: false, error: "Unauthorized", data: [], total: 0 };
+    return {
+      success: false,
+      error: "Unauthorized",
+      data: [],
+      total: 0,
+      pageSize,
+    };
   }
 
   const db = getDb();
-  const pageSize = 10;
   const offset = (page - 1) * pageSize;
 
   const whereClause =
@@ -280,28 +273,26 @@ export async function getAuthorPosts(
       ? eq(posts.authorId, session.user.id)
       : and(eq(posts.authorId, session.user.id), eq(posts.status, status));
 
-  const [{ value: totalPosts }] = await db
-    .select({ value: count() })
-    .from(posts)
-    .where(whereClause);
-
-  const data = await db
-    .select({
-      id: posts.id,
-      title: posts.title,
-      slug: posts.slug,
-      status: posts.status,
-      createdAt: posts.createdAt,
-      publishedAt: posts.publishedAt,
-      viewCount: postViewCountSql,
-      excerpt: posts.excerpt,
-      coverImage: posts.coverImage,
-    })
-    .from(posts)
-    .where(whereClause)
-    .orderBy(desc(posts.createdAt))
-    .limit(pageSize)
-    .offset(offset);
+  const [[{ value: totalPosts }], data] = await Promise.all([
+    db.select({ value: count() }).from(posts).where(whereClause),
+    db
+      .select({
+        id: posts.id,
+        title: posts.title,
+        slug: posts.slug,
+        status: posts.status,
+        createdAt: posts.createdAt,
+        publishedAt: posts.publishedAt,
+        viewCount: postViewCountSql,
+        excerpt: posts.excerpt,
+        coverImage: posts.coverImage,
+      })
+      .from(posts)
+      .where(whereClause)
+      .orderBy(desc(posts.createdAt))
+      .limit(pageSize)
+      .offset(offset),
+  ]);
 
   return {
     success: true,
@@ -317,6 +308,7 @@ export async function getAuthorPosts(
       cover_image: row.coverImage ?? undefined,
     })),
     total: totalPosts,
+    pageSize,
   };
 }
 
@@ -429,45 +421,8 @@ export async function incrementBlogPostViews(
   sessionId: string
 ): Promise<void> {
   const normalizedPostId = postId.trim();
-  const normalizedSession = sessionId.trim();
-  if (
-    !(
-      UUID_PATTERN.test(normalizedPostId) &&
-      SESSION_ID_PATTERN.test(normalizedSession)
-    )
-  ) {
-    return;
-  }
-
-  let userAgent: string | null = null;
-  try {
-    userAgent = getRequest().headers.get("user-agent");
-  } catch {
-    userAgent = null;
-  }
-  if (isBotUserAgent(userAgent)) {
-    return;
-  }
-
-  const session = await getServerSession();
-  const db = getDb();
-  const viewDate = new Date().toISOString().slice(0, 10);
-
-  try {
-    await db
-      .insert(views)
-      .values({
-        postId: normalizedPostId,
-        userId: session?.user?.id ?? null,
-        sessionId: normalizedSession,
-        viewDate,
-      })
-      .onConflictDoNothing();
-  } catch (error) {
-    // A post id that does not exist fails the foreign key; a concurrent
-    // duplicate may still surface as a unique violation.
-    if (!isPgUniqueViolation(error)) {
-      console.error("[Server] Increment blog views error:", error);
-    }
+  if (UUID_PATTERN.test(normalizedPostId)) {
+    // Inserts with onConflictDoNothing: one row per session per day.
+    await recordView({ postId: normalizedPostId }, sessionId);
   }
 }

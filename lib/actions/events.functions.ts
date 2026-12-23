@@ -18,14 +18,12 @@ const httpUrl = z
   .regex(HTTP_URL_PATTERN, "Must be an http(s) URL");
 
 /**
- * Shape of the event submission payload. `status`, `approved` and
- * `submittedBy` are accepted for compatibility with the client form but are
- * ignored: submitEvent always stores status "upcoming", approved false and
- * the signed-in user as submitter.
+ * Shape of the event submission payload, the only validation it gets. The
+ * server sets everything else: the slug (from the name), status "upcoming",
+ * approved false and the signed-in user as submitter. Extra keys are dropped.
  */
 export const EventSubmissionSchema = z.object({
   name: z.string().trim().min(1).max(200),
-  slug: z.string().trim().max(100).default(""),
   date: z.string().regex(DATE_PATTERN, "Date must be YYYY-MM-DD"),
   time: z.string().regex(TIME_PATTERN, "Time must be HH:MM"),
   locationType: z.enum(["online", "offline", "hybrid"]),
@@ -35,14 +33,11 @@ export const EventSubmissionSchema = z.object({
   registrationUrl: httpUrl,
   coverImage: httpUrl,
   category: z.enum(["workshop", "meetup", "conference", "hackathon"]),
-  status: z.enum(["upcoming", "ongoing", "past"]).default("upcoming"),
-  approved: z.boolean().default(false),
-  submittedBy: z.string().max(100).default(""),
 });
 
 /**
  * Submit a new event for moderation. The payload is schema-checked here; the
- * underlying action re-validates and performs the auth checks.
+ * underlying action performs the auth checks.
  */
 export const submitEventFn = createServerFn({ method: "POST" })
   .validator(EventSubmissionSchema)

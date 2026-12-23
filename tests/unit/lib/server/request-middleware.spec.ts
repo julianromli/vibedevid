@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
-vi.mock("@/lib/auth/server", () => ({ getAuth: vi.fn() }));
+vi.mock("@/lib/server/auth", () => ({
+  getServerSession: vi.fn(async () => null),
+}));
 vi.mock("@/lib/db", () => ({ getDb: vi.fn() }));
 
-const { getAuth } = await import("@/lib/auth/server");
+const { getServerSession } = await import("@/lib/server/auth");
 const {
   applyAuthMiddleware,
   applyLocaleMiddleware,
@@ -31,8 +33,7 @@ describe("shouldSkipRequestMiddleware", () => {
 });
 
 describe("applyAuthMiddleware", () => {
-  const getSession = vi.fn(async () => null);
-  vi.mocked(getAuth).mockReturnValue({ api: { getSession } } as never);
+  const getSession = vi.mocked(getServerSession);
   const request = (path: string) =>
     new Request(`https://vibedeveloper.id${path}`);
 
@@ -55,44 +56,38 @@ describe("applyAuthMiddleware", () => {
 });
 
 describe("applyLocaleMiddleware on the homepage", () => {
-  const homeLocale = async (cookie?: string) => {
-    const result = await applyLocaleMiddleware(
+  const homeCookies = (cookie?: string) =>
+    applyLocaleMiddleware(
       new Request("https://vibedeveloper.id/", {
         headers: cookie ? { cookie } : {},
       }),
       "/"
     );
-    if (result instanceof Response) {
-      throw new Error("unexpected response");
-    }
-    return result.localeCookies[0]?.value;
-  };
 
-  it("defaults to Indonesian", async () => {
-    expect(await homeLocale()).toBe("id");
+  it("defaults to Indonesian", () => {
+    expect(homeCookies()[0]?.value).toBe("id");
   });
 
-  it("keeps a locale the visitor chose (/en redirects here with the cookie set)", async () => {
-    expect(await homeLocale("vibedev_locale=en")).toBe("en");
+  it("keeps a locale the visitor chose without rewriting the cookie", () => {
+    expect(homeCookies("vibedev_locale=en")).toEqual([]);
   });
 
-  it("ignores unknown cookie values", async () => {
-    expect(await homeLocale("vibedev_locale=fr")).toBe("id");
+  it("replaces unknown cookie values with the default", () => {
+    expect(homeCookies("vibedev_locale=fr")).toEqual([
+      expect.objectContaining({ name: "vibedev_locale", value: "id" }),
+    ]);
   });
 });
 
 describe("legacy locale cookie migration", () => {
-  it("carries NEXT_LOCALE over to the new cookie and expires the old one", async () => {
-    const result = await applyLocaleMiddleware(
+  it("carries NEXT_LOCALE over to the new cookie and expires the old one", () => {
+    const cookies = applyLocaleMiddleware(
       new Request("https://vibedeveloper.id/blog", {
         headers: { cookie: "NEXT_LOCALE=en" },
       }),
       "/blog"
     );
-    if (result instanceof Response) {
-      throw new Error("unexpected response");
-    }
-    expect(result.localeCookies).toEqual([
+    expect(cookies).toEqual([
       expect.objectContaining({ name: "vibedev_locale", value: "en" }),
       expect.objectContaining({
         name: "NEXT_LOCALE",
@@ -104,31 +99,26 @@ describe("legacy locale cookie migration", () => {
 });
 
 describe("first visit locale", () => {
-  const firstVisitLocale = async (headers: Record<string, string>) => {
-    const result = await applyLocaleMiddleware(
+  const firstVisitCookies = (headers: Record<string, string>) =>
+    applyLocaleMiddleware(
       new Request("https://vibedeveloper.id/blog", { headers }),
       "/blog"
     );
-    if (result instanceof Response) {
-      throw new Error("unexpected response");
-    }
-    return result.localeCookies[0]?.value;
-  };
 
   // SSR renders from the cookie only, so the cookie must match what the first
   // page rendered (the default) instead of the browser language.
-  it("ignores Accept-Language so the next page does not switch language", async () => {
+  it("ignores Accept-Language so the next page does not switch language", () => {
     expect(
-      await firstVisitLocale({ "accept-language": "en-US,en;q=0.9" })
+      firstVisitCookies({ "accept-language": "en-US,en;q=0.9" })[0]?.value
     ).toBe("id");
   });
 
-  it("still keeps a chosen locale", async () => {
+  it("still keeps a chosen locale", () => {
     expect(
-      await firstVisitLocale({
+      firstVisitCookies({
         "accept-language": "en-US",
         cookie: "vibedev_locale=en",
       })
-    ).toBe("en");
+    ).toEqual([]);
   });
 });

@@ -22,41 +22,17 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  *
- * Coordinates supplied to drop() are CSS pixels relative to the canvas.
  * A visual reconstruction from a reference clip, not Claude's original code.
+ * Trimmed to what the hero uses: the looping 10s drop sequence, play/pause.
  */
 
-export type DigitalWaveMode = "sequence" | "random" | "manual";
-
-export interface DigitalWavesOptions {
-  cellHeight?: number;
-  cellWidth?: number;
-  fontFamily?: string;
-  fontSize?: number;
-  interactive?: boolean;
-  maxPixelRatio?: number;
-  mode?: DigitalWaveMode;
-  paused?: boolean;
-  scale?: number;
-  seed?: number;
-  time?: number;
-}
-
-export interface DigitalWaves {
-  capture: () => string;
+interface DigitalWaves {
   destroy: () => void;
-  drop: (x: number, y: number, strength?: number) => void;
-  readonly mode: DigitalWaveMode;
   pause: () => void;
-  readonly paused: boolean;
   play: () => void;
-  render: () => void;
-  seek: (seconds: number) => void;
-  setMode: (value: DigitalWaveMode) => void;
-  readonly time: number;
 }
 
-// [x, y, start time, strength]. Sequence drops use CSS pixels, manual drops use 0–1 canvas fractions.
+// [x, y, start time, strength], in CSS pixels and seconds.
 type Drop = [number, number, number, number];
 
 interface Resources {
@@ -69,6 +45,15 @@ interface Resources {
 }
 
 const CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+// Loaded by @fontsource-variable/geist-mono (app/globals.css); components/ui/digital-water.tsx waits for it.
+const FONT_FAMILY =
+  '"Geist Mono Variable", ui-monospace, Menlo, Consolas, monospace';
+const FONT_SIZE = 12.5;
+const CELL: [number, number] = [8.5, 17];
+const SEED = 7;
+const MAX_PIXEL_RATIO = 2;
+// Seconds before the drop sequence starts over.
+const LOOP = 10;
 const SEQUENCE: [number, number, number, number][] = [
   [1.18, 0.087, 0.765, 1],
   [2.36, 0.887, 0.125, 1],
@@ -90,12 +75,12 @@ precision mediump float;
 #endif
 `;
 const field = (maxDrops: number) => `${PRECISION}
-    uniform vec2 size, cell; uniform float time, scale, seed, flowOffset;
+    uniform vec2 size, cell; uniform float time, scale, seed;
     uniform vec4 drops[${maxDrops}]; uniform int count;
     ${NOISE}
     void main(){
       vec2 p=(floor(gl_FragCoord.xy)+.5)*cell;
-      float flow=time*.035+flowOffset;
+      float flow=time*.035;
       for(int i=0;i<${maxDrops};i++){if(i<count){float a=time-drops[i].z; if(a>0.){
         flow+=.36*(1.-exp(-min(a,4.)*1.4));
       }}}
@@ -171,7 +156,7 @@ function required<T>(value: T | null, what: string): T {
 
 export function createDigitalWaves(
   canvas: HTMLCanvasElement,
-  options: DigitalWavesOptions = {}
+  options: { paused?: boolean } = {}
 ): DigitalWaves {
   const context = canvas.getContext("webgl", {
     alpha: false,
@@ -185,19 +170,12 @@ export function createDigitalWaves(
     );
   }
   const gl: WebGLRenderingContext = context;
-  // WebGL 1 only promises 16 fragment uniform vectors; the field shader needs ~8 besides the drops.
-  const maxDrops = Math.max(
-    4,
-    Math.min(
-      24,
-      (gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) as number) - 8
-    )
-  );
+  // Only the sequence drops exist, so the shader needs a slot for each and no more.
+  const maxDrops = SEQUENCE.length;
 
-  let mode: DigitalWaveMode = options.mode || "sequence";
   let disposed = false;
   let lost = false;
-  let time = Number.isFinite(options.time) ? (options.time as number) : 0;
+  let time = 0;
   let paused = !!options.paused;
   let last = performance.now();
   let raf = 0;
@@ -206,15 +184,7 @@ export function createDigitalWaves(
   let cols = 1;
   let rows = 1;
   let dpr = 1;
-  let nextDrip = 0;
-  let manual: Drop[] = [];
   let resources: Resources;
-  let flowOffset = 0;
-  const cell: [number, number] = [
-    options.cellWidth || 8.5,
-    options.cellHeight || 17,
-  ];
-  const seed = options.seed ?? 7;
   const programs: WebGLProgram[] = [];
   const locations = new Map<
     WebGLProgram,
@@ -270,8 +240,8 @@ export function createDigitalWaves(
 
   function buildAtlas() {
     const atlasRatio = Math.max(2, dpr);
-    const tw = Math.ceil(cell[0] * atlasRatio);
-    const th = Math.ceil(cell[1] * atlasRatio);
+    const tw = Math.ceil(CELL[0] * atlasRatio);
+    const th = Math.ceil(CELL[1] * atlasRatio);
     const atlasCanvas = document.createElement("canvas");
     atlasCanvas.width = tw * 16;
     atlasCanvas.height = th * 4;
@@ -279,7 +249,7 @@ export function createDigitalWaves(
     ctx.fillStyle = "white";
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
-    ctx.font = `${(options.fontSize || 12.5) * atlasRatio}px ${options.fontFamily || "Digital Mono, ui-monospace, Menlo, Consolas, monospace"}`;
+    ctx.font = `${FONT_SIZE * atlasRatio}px ${FONT_FAMILY}`;
     for (let i = 0; i < CHARS.length; i += 1) {
       ctx.fillText(
         CHARS[i],
@@ -327,10 +297,7 @@ export function createDigitalWaves(
     const rect = canvas.getBoundingClientRect();
     const w = Math.max(1, rect.width);
     const h = Math.max(1, rect.height);
-    const ratio = Math.min(
-      options.maxPixelRatio || 2,
-      window.devicePixelRatio || 1
-    );
+    const ratio = Math.min(MAX_PIXEL_RATIO, window.devicePixelRatio || 1);
     if (!force && w === width && h === height && dpr === ratio) {
       return;
     }
@@ -339,8 +306,8 @@ export function createDigitalWaves(
     dpr = ratio;
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
-    cols = Math.ceil(w / cell[0]);
-    rows = Math.ceil(h / cell[1]);
+    cols = Math.ceil(w / CELL[0]);
+    rows = Math.ceil(h / CELL[1]);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, resources.texture);
     gl.texImage2D(
@@ -382,23 +349,10 @@ export function createDigitalWaves(
       return;
     }
     resize();
-    const t = mode === "sequence" ? ((time % 10) + 10) % 10 : time;
-    const active: Drop[] =
-      mode === "sequence"
-        ? SEQUENCE.filter((d) => d[0] <= t).map(
-            (d): Drop => [d[1] * width, d[2] * height, d[0], d[3]]
-          )
-        : [];
-    manual = manual.filter((d) => {
-      if (time - d[2] < 3.4) {
-        return true;
-      }
-      flowOffset += 0.36;
-      return false;
-    });
-    for (const d of manual) {
-      active.push([d[0] * width, d[1] * height, t - (time - d[2]), d[3]]);
-    }
+    const t = time % LOOP;
+    const active = SEQUENCE.filter((d) => d[0] <= t).map(
+      (d): Drop => [d[1] * width, d[2] * height, d[0], d[3]]
+    );
     const data = new Float32Array(maxDrops * 4);
     active.slice(-maxDrops).forEach((d, i) => {
       data.set(d, i * 4);
@@ -409,14 +363,10 @@ export function createDigitalWaves(
     gl.bindFramebuffer(gl.FRAMEBUFFER, resources.framebuffer);
     gl.viewport(0, 0, cols, rows);
     gl.uniform2f(loc(p, "size"), width, height);
-    gl.uniform2f(loc(p, "cell"), cell[0], cell[1]);
+    gl.uniform2f(loc(p, "cell"), CELL[0], CELL[1]);
     gl.uniform1f(loc(p, "time"), t);
-    gl.uniform1f(loc(p, "seed"), seed);
-    gl.uniform1f(loc(p, "flowOffset"), flowOffset);
-    gl.uniform1f(
-      loc(p, "scale"),
-      options.scale || Math.min(width / 866, height / 734)
-    );
+    gl.uniform1f(loc(p, "seed"), SEED);
+    gl.uniform1f(loc(p, "scale"), Math.min(width / 866, height / 734));
     gl.uniform1i(loc(p, "count"), Math.min(maxDrops, active.length));
     gl.uniform4fv(loc(p, "drops[0]"), data);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
@@ -434,9 +384,9 @@ export function createDigitalWaves(
     gl.uniform2f(loc(q, "resolution"), canvas.width, canvas.height);
     gl.uniform2f(loc(q, "size"), width, height);
     gl.uniform2f(loc(q, "grid"), cols, rows);
-    gl.uniform2f(loc(q, "cell"), cell[0], cell[1]);
+    gl.uniform2f(loc(q, "cell"), CELL[0], CELL[1]);
     gl.uniform1f(loc(q, "time"), t);
-    gl.uniform1f(loc(q, "seed"), seed);
+    gl.uniform1f(loc(q, "seed"), SEED);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   }
 
@@ -448,59 +398,9 @@ export function createDigitalWaves(
     last = now;
     if (!(paused || document.hidden || lost)) {
       time += dt;
-      if (mode === "random" && time >= nextDrip) {
-        drop(
-          width * (0.08 + Math.random() * 0.84),
-          height * (0.08 + Math.random() * 0.84)
-        );
-        nextDrip = time + 1.1 + Math.random() * 2.4;
-      }
       draw();
     }
     raf = requestAnimationFrame(loop);
-  }
-
-  function drop(x: number, y: number, strength = 1) {
-    if (
-      !(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(strength))
-    ) {
-      return;
-    }
-    manual.push([
-      x / width,
-      y / height,
-      time - 0.016,
-      Math.max(0, Math.min(2, strength)),
-    ]);
-    if (manual.length > 24) {
-      const old = manual.shift();
-      if (old) {
-        flowOffset += 0.36 * (1 - Math.exp(-Math.max(0, time - old[2]) * 1.4));
-      }
-    }
-    if (paused) {
-      draw();
-    }
-  }
-
-  function seek(t: number) {
-    if (!Number.isFinite(t)) {
-      return;
-    }
-    time = Math.max(0, t);
-    manual = [];
-    flowOffset = 0;
-    nextDrip = time;
-    last = performance.now();
-    draw();
-  }
-
-  function pointer(e: PointerEvent) {
-    if (options.interactive === false) {
-      return;
-    }
-    const r = canvas.getBoundingClientRect();
-    drop(e.clientX - r.left, e.clientY - r.top);
   }
 
   function onLost(e: Event) {
@@ -523,19 +423,11 @@ export function createDigitalWaves(
   init();
   draw();
   observer.observe(canvas);
-  canvas.addEventListener("pointerdown", pointer);
   canvas.addEventListener("webglcontextlost", onLost);
   canvas.addEventListener("webglcontextrestored", onRestored);
   raf = requestAnimationFrame(loop);
 
   return {
-    drop,
-    seek,
-    render: draw,
-    capture() {
-      draw();
-      return canvas.toDataURL("image/png");
-    },
     pause() {
       paused = true;
     },
@@ -543,27 +435,10 @@ export function createDigitalWaves(
       paused = false;
       last = performance.now();
     },
-    setMode(value: DigitalWaveMode) {
-      if (!["sequence", "random", "manual"].includes(value)) {
-        throw new Error("Unknown wave mode");
-      }
-      mode = value;
-      seek(0);
-    },
-    get time() {
-      return mode === "sequence" ? time % 10 : time;
-    },
-    get paused() {
-      return paused;
-    },
-    get mode() {
-      return mode;
-    },
     destroy() {
       disposed = true;
       cancelAnimationFrame(raf);
       observer.disconnect();
-      canvas.removeEventListener("pointerdown", pointer);
       canvas.removeEventListener("webglcontextlost", onLost);
       canvas.removeEventListener("webglcontextrestored", onRestored);
       for (const p of programs) {

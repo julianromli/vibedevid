@@ -3,8 +3,6 @@ const FALLBACK_VIDEO_ID_PATTERNS = [
   /[&?]v=(?<id>[a-zA-Z0-9_-]{11})/u,
 ];
 const VIDEO_ID_PATTERN = /^[a-zA-Z0-9_-]{11}$/u;
-const ISO_DURATION_PATTERN =
-  /PT(?:(?<hours>\d+)H)?(?:(?<minutes>\d+)M)?(?:(?<seconds>\d+)S)?/u;
 
 /**
  * Extract YouTube video ID from berbagai format URL
@@ -84,71 +82,6 @@ export function generateYouTubeUrl(videoId: string): string {
 }
 
 /**
- * Extract JSON dari HTML response (untuk scraping YouTube page)
- */
-export function extractJsonFromHtml(html: string, key: string): unknown | null {
-  try {
-    // Cari pattern: var YOUTUBE_KEY = {...}; atau window.YOUTUBE_KEY = {...};
-    const patterns = [
-      new RegExp(`var\\s+${key}\\s*=\\s*(\\{.+?\\});`, "su"),
-      new RegExp(`window\\["${key}"\\]\\s*=\\s*(\\{.+?\\});`, "su"),
-      new RegExp(`"${key}"\\s*:\\s*(\\{.+?\\})`, "su"),
-    ];
-
-    for (const pattern of patterns) {
-      const match = html.match(pattern);
-      if (match?.[1]) {
-        return JSON.parse(match[1]);
-      }
-    }
-
-    return null;
-  } catch (error) {
-    console.error(`Error parsing ${key} from HTML:`, error);
-    return null;
-  }
-}
-
-/**
- * Format number untuk views count (1.2M, 45K, etc)
- */
-export function formatViewCount(views: number): string {
-  if (views >= 1_000_000_000) {
-    return `${(views / 1_000_000_000).toFixed(1)}B`;
-  }
-  if (views >= 1_000_000) {
-    return `${(views / 1_000_000).toFixed(1)}M`;
-  }
-  if (views >= 1000) {
-    return `${(views / 1000).toFixed(1)}K`;
-  }
-  return views.toString();
-}
-
-/**
- * Parse duration dari ISO 8601 format (PT4M13S -> "4:13")
- */
-export function parseDuration(duration: string): string {
-  try {
-    const match = duration.match(ISO_DURATION_PATTERN);
-    if (!match) {
-      return "0:00";
-    }
-
-    const hours = Number.parseInt(match.groups?.hours || "0", 10);
-    const minutes = Number.parseInt(match.groups?.minutes || "0", 10);
-    const seconds = Number.parseInt(match.groups?.seconds || "0", 10);
-
-    if (hours > 0) {
-      return `${hours}:${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
-    }
-    return `${minutes}:${seconds.toString().padStart(2, "0")}`;
-  } catch {
-    return "0:00";
-  }
-}
-
-/**
  * Clean dan truncate description untuk preview
  */
 export function cleanDescription(description: string, maxLength = 200): string {
@@ -157,10 +90,7 @@ export function cleanDescription(description: string, maxLength = 200): string {
   }
 
   // Remove excessive whitespace dan newlines
-  const cleaned = description
-    .replace(/\s+/gu, " ")
-    .replace(/\n+/gu, " ")
-    .trim();
+  const cleaned = description.replace(/\s+/gu, " ").trim();
 
   if (cleaned.length <= maxLength) {
     return cleaned;

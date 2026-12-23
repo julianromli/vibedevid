@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { format } from "date-fns";
 import { Calendar, Clock, Edit } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/hooks/use-locale";
+import { formatDisplayDate } from "@/lib/date-format";
 
 interface BlogCardProps {
   /** Whether the current user is the owner of this post */
@@ -21,25 +22,26 @@ interface BlogCardProps {
 }
 
 export function BlogCard({ post, isOwner = false }: BlogCardProps) {
+  const locale = useLocale();
   return (
     <div className="group bg-card hover:shadow-primary/5 relative block overflow-hidden rounded-xl border transition-all duration-300 hover:shadow-lg">
       {/* Edit button for post owner - positioned top-right */}
       {isOwner ? (
-        <Link
-          className="absolute top-3 right-3 z-10"
-          onClick={(e) => e.stopPropagation()}
-          params={{ slug: post.slug }}
-          to="/blog/editor/$slug"
+        <Button
+          asChild
+          className="absolute top-3 right-3 z-10 h-8 gap-1.5 shadow-md backdrop-blur-sm"
+          size="sm"
+          variant="secondary"
         >
-          <Button
-            className="h-8 gap-1.5 shadow-md backdrop-blur-sm"
-            size="sm"
-            variant="secondary"
+          <Link
+            onClick={(e) => e.stopPropagation()}
+            params={{ slug: post.slug }}
+            to="/blog/editor/$slug"
           >
             <Edit className="h-3.5 w-3.5" />
             Edit
-          </Button>
-        </Link>
+          </Link>
+        </Button>
       ) : null}
 
       <Link
@@ -94,7 +96,7 @@ export function BlogCard({ post, isOwner = false }: BlogCardProps) {
               {post.published_at ? (
                 <span className="flex items-center gap-1">
                   <Calendar className="h-3.5 w-3.5" />
-                  {format(new Date(post.published_at), "MMM d, yyyy")}
+                  {formatDisplayDate(post.published_at, locale, "medium")}
                 </span>
               ) : null}
             </div>

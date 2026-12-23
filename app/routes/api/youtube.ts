@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { requireAdminOrModeratorUser } from "@/lib/server/auth";
+import { requireStaffUser } from "@/lib/server/auth";
 import {
   cleanDescription,
   extractYouTubeVideoId,
@@ -76,23 +76,17 @@ const SCRAPE_HEADERS = {
   "Upgrade-Insecure-Requests": "1",
 };
 
+/** `YYYY-MM-DD` for anything `Date.parse` understands, else null. */
+function toIsoDate(value: string): string | null {
+  const time = Date.parse(value);
+  return Number.isNaN(time) ? null : new Date(time).toISOString().slice(0, 10);
+}
+
 function matchValue(html: string, pattern: RegExp): string | undefined {
   return html.match(pattern)?.groups?.value;
 }
 
-function logPatternDebug(
-  html: string,
-  patterns: RegExp[],
-  label: string
-): void {
-  for (const [i, pattern] of patterns.slice(0, 3).entries()) {
-    console.log(
-      `[YouTube Debug] ${label} ${i + 1}: ${pattern.source} - Match: ${matchValue(html, pattern) ?? "none"}`
-    );
-  }
-}
-
-function scrapeViews(html: string, videoId: string): number {
+function scrapeViews(html: string): number {
   for (const pattern of VIEW_PATTERNS) {
     const value = matchValue(html, pattern);
     if (value) {
@@ -101,34 +95,20 @@ function scrapeViews(html: string, videoId: string): number {
         10
       );
       if (!Number.isNaN(parsedViews) && parsedViews > 0) {
-        console.log(
-          `[YouTube Debug] Views found using pattern: ${pattern.source}, value: ${parsedViews}`
-        );
         return parsedViews;
       }
     }
   }
-
-  console.warn(
-    `[YouTube Debug] No views found for video ${videoId}. HTML length: ${html.length}`
-  );
-  logPatternDebug(html, VIEW_PATTERNS, "Pattern");
   return 0;
 }
 
-function scrapePublishedAt(html: string, videoId: string): string {
+function scrapePublishedAt(html: string): string {
   for (const pattern of PUBLISH_PATTERNS) {
     const value = matchValue(html, pattern);
     if (value) {
-      console.log(
-        `[YouTube Debug] Publish date found using pattern: ${pattern.source}, value: ${value}`
-      );
       return value;
     }
   }
-
-  console.warn(`[YouTube Debug] No publish date found for video ${videoId}`);
-  logPatternDebug(html, PUBLISH_PATTERNS, "Publish pattern");
   return "";
 }
 
@@ -202,8 +182,8 @@ async function fetchYouTubeMetadata(url: string): Promise<Response> {
 
     if (watchResponse.ok) {
       const html = await watchResponse.text();
-      views = scrapeViews(html, videoId);
-      publishedAt = scrapePublishedAt(html, videoId);
+      views = scrapeViews(html);
+      publishedAt = scrapePublishedAt(html);
       description = scrapeDescription(html);
     }
   } catch (error) {
@@ -218,7 +198,11 @@ async function fetchYouTubeMetadata(url: string): Promise<Response> {
     ),
     thumbnail: oembedData.thumbnail_url.replace("hqdefault", "maxresdefault"),
     views,
-    publishedAt: publishedAt || "Date not available",
+    // YouTube often hides the date or only gives relative text ("3 years
+    // ago"). Fall back to today so the video can still be added; the date is
+    // editable in the dashboard.
+    publishedAt:
+      toIsoDate(publishedAt) ?? new Date().toISOString().slice(0, 10),
     channelTitle: oembedData.author_name,
     videoId,
     url: watchUrl,
@@ -234,7 +218,7 @@ export const Route = createFileRoute("/api/youtube")({
       // scraping proxy (each call makes two outbound fetches).
       POST: async ({ request }) => {
         try {
-          await requireAdminOrModeratorUser();
+          await requireStaffUser();
         } catch {
           return Response.json({ error: "Unauthorized" }, { status: 401 });
         }

@@ -1,8 +1,7 @@
 import { isReservedUsername } from "@/lib/reserved-profile-slugs";
 
-export const USERNAME_MIN_LENGTH = 3;
+const USERNAME_MIN_LENGTH = 3;
 export const USERNAME_MAX_LENGTH = 30;
-export const USERNAME_PATTERN = /^[a-z0-9_]{3,30}$/u;
 const USERNAME_CHARS_PATTERN = /^[a-z0-9_]+$/u;
 const INVALID_USERNAME_CHARS_PATTERN = /[^a-z0-9_]+/gu;
 const EDGE_UNDERSCORES_PATTERN = /^_+|_+$/gu;

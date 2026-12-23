@@ -13,20 +13,11 @@ import {
 } from "drizzle-orm";
 import type { PostUpdateInput } from "@/lib/actions/admin/schemas";
 import { DEFAULT_PAGE_SIZE } from "@/lib/actions/admin/schemas";
-import { requireAdmin } from "@/lib/auth/permissions";
 import { getDb } from "@/lib/db";
 import { containsPattern } from "@/lib/db/like-pattern";
 import { toPostDto } from "@/lib/db/mappers";
-import {
-  blogPostTags,
-  comments,
-  likes,
-  posts,
-  postTags,
-  users,
-  views,
-} from "@/lib/db/schema";
-import { requireUser } from "@/lib/server/auth";
+import { blogPostTags, posts, postTags, users, views } from "@/lib/db/schema";
+import { requireAdminUser } from "@/lib/server/auth";
 import { isPgUniqueViolation } from "@/lib/slug";
 import { syncTagsForPost, tagSlug } from "@/lib/tags";
 
@@ -78,19 +69,13 @@ export interface Tag {
   slug: string;
 }
 
-async function checkAdminAccess() {
-  const user = await requireUser();
-  await requireAdmin(user.id);
-  return user;
-}
-
 export async function getAllPosts(
   filters: PostFilters = {},
   page = 1,
   pageSize: number = DEFAULT_PAGE_SIZE
 ): Promise<GetAllPostsResult> {
   try {
-    await checkAdminAccess();
+    await requireAdminUser();
 
     const db = getDb();
     const conditions: (SQL | undefined)[] = [];
@@ -203,7 +188,7 @@ export async function adminUpdatePost(
   updates: PostUpdateInput
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    await checkAdminAccess();
+    await requireAdminUser();
 
     const db = getDb();
     const updateData: {
@@ -289,7 +274,7 @@ export async function adminDeletePost(
   postId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    await checkAdminAccess();
+    await requireAdminUser();
 
     const db = getDb();
 
@@ -298,16 +283,10 @@ export async function adminDeletePost(
       .where(eq(posts.id, postId))
       .returning({ id: posts.id });
 
+    // Comments, likes, views and tag links go with it (ON DELETE CASCADE).
     if (!deletedRows.length) {
       return { success: false, error: "Post could not be deleted" };
     }
-
-    await Promise.all([
-      db.delete(comments).where(eq(comments.postId, postId)),
-      db.delete(likes).where(eq(likes.postId, postId)),
-      db.delete(views).where(eq(views.postId, postId)),
-      db.delete(blogPostTags).where(eq(blogPostTags.postId, postId)),
-    ]);
 
     return { success: true };
   } catch (error) {
@@ -324,7 +303,7 @@ export async function togglePostFeatured(
   featured: boolean
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    await checkAdminAccess();
+    await requireAdminUser();
 
     const db = getDb();
     const updatedRows = await db
@@ -352,7 +331,7 @@ export async function togglePostFeatured(
 
 export async function getAllTags(): Promise<{ tags: Tag[]; error?: string }> {
   try {
-    await checkAdminAccess();
+    await requireAdminUser();
 
     const db = getDb();
     const tagRows = await db.select().from(postTags).orderBy(postTags.name);
@@ -377,7 +356,7 @@ export async function createTag(
   name: string
 ): Promise<{ success: boolean; tag?: Tag; error?: string }> {
   try {
-    await checkAdminAccess();
+    await requireAdminUser();
 
     const db = getDb();
     const trimmedName = name.trim();
@@ -427,12 +406,11 @@ export async function deleteTag(
   tagId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    await checkAdminAccess();
+    await requireAdminUser();
 
     const db = getDb();
 
-    await db.delete(blogPostTags).where(eq(blogPostTags.tagId, tagId));
-
+    // Post links go with it (blog_post_tags.tag_id ON DELETE CASCADE).
     const deletedRows = await db
       .delete(postTags)
       .where(eq(postTags.id, tagId))

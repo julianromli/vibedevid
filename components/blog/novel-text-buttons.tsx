@@ -2,6 +2,7 @@ import { Bold, Code, Italic, Strikethrough } from "lucide-react";
 import { EditorBubbleItem, useEditor } from "novel";
 import { Toggle } from "@/components/ui/toggle";
 import { cn } from "@/lib/utils";
+import { useEditorSelector } from "./use-editor-selector";
 
 interface TextButton {
   action: (editor: ReturnType<typeof useEditor>["editor"]) => void;
@@ -47,6 +48,16 @@ interface NovelTextButtonsProps {
  */
 export function NovelTextButtons({ className }: NovelTextButtonsProps) {
   const { editor } = useEditor();
+  // Names of the active marks, re-read on every transaction so the toggles
+  // follow the selection and their own clicks.
+  const activeMarks = useEditorSelector(
+    editor,
+    (current) =>
+      TEXT_BUTTONS.filter((button) => button.isActive(current))
+        .map((button) => button.name)
+        .join(","),
+    ""
+  );
 
   if (!editor) {
     return null;
@@ -62,7 +73,7 @@ export function NovelTextButtons({ className }: NovelTextButtonsProps) {
           <Toggle
             aria-label={button.name}
             className="rounded-none border-none"
-            pressed={button.isActive(editor)}
+            pressed={activeMarks.split(",").includes(button.name)}
             size="sm"
           >
             {button.icon}

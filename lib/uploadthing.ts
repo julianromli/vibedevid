@@ -10,7 +10,6 @@ import { requireUser } from "@/lib/server/auth";
 import { recordProjectUpload } from "@/lib/server/project-uploads";
 import { getServerRuntimeSecrets } from "@/lib/server/runtime-secrets";
 import { isUploadthingTokenShape } from "@/lib/uploadthing-token";
-import type { OurFileRouter, UploadedFileMetadata } from "./uploadthing-router";
 
 const ANONYMOUS_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
 const PROJECT_IMAGE_LIMITS = { maxFileSize: "4MB", maxFileCount: 10 } as const;
@@ -31,8 +30,6 @@ function sniffableImageRoute<T extends ImageRouteLimits>(limits: T) {
     "image/webp": limits,
   };
 }
-
-export type { OurFileRouter } from "./uploadthing-router";
 
 const f = createUploadthing();
 
@@ -71,9 +68,14 @@ function getUtApi() {
   return utapiInstance;
 }
 
-export type { UploadedFileMetadata } from "./uploadthing-router";
+interface UploadedFileMetadata {
+  key: string;
+  name: string;
+  uploadedBy: string;
+  url: string;
+}
 
-export interface UploadCleanupResult {
+interface UploadCleanupResult {
   deletedCount: number;
   success: boolean;
 }
@@ -93,7 +95,10 @@ async function authorizeImageUpload(
   tooManyMessage: string
 ): Promise<{ userId: string }> {
   if (files.length > limits.maxFileCount) {
-    throw new UploadThingError(tooManyMessage);
+    throw new UploadThingError({
+      code: "TOO_MANY_FILES",
+      message: tooManyMessage,
+    });
   }
   const userId = await requireAuthenticatedUserId();
   const blocked = await mutationBlockReason(userId);
@@ -257,7 +262,8 @@ export const ourFileRouter = {
     }),
 } satisfies FileRouter;
 
-// Keep the runtime router in sync with the client-safe `OurFileRouter` type
-// declared in `./uploadthing-router`. If this assertion fails, the endpoint
-// names or shapes have drifted and the type must be updated.
-ourFileRouter satisfies OurFileRouter;
+/**
+ * Client code may `import type` this (type imports are erased, so the server
+ * module never reaches the browser bundle).
+ */
+export type OurFileRouter = typeof ourFileRouter;

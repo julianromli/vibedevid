@@ -1,171 +1,37 @@
-import React from "react";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
-} from "@/components/ui/drawer";
-import { useIsMobile } from "@/hooks/use-media-query";
+import type * as React from "react";
+import { DialogContent } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-const ModalContext = React.createContext<{ isMobile: boolean } | null>(null);
+export {
+  Dialog as Modal,
+  DialogDescription as ModalDescription,
+  DialogFooter as ModalFooter,
+  DialogHeader as ModalHeader,
+  DialogTitle as ModalTitle,
+  DialogTrigger as ModalTrigger,
+} from "@/components/ui/dialog";
 
-function useModalContext() {
-  const context = React.use(ModalContext);
-  if (!context) {
-    throw new Error("Modal sub-components must be used within <Modal>");
-  }
-  return context;
-}
-
-interface ModalProps {
-  children: React.ReactNode;
-  defaultOpen?: boolean;
-  drawerDismissible?: boolean;
-  onOpenChange: (open: boolean) => void;
-  open: boolean;
-}
-
-function Modal({
-  open,
-  onOpenChange,
-  defaultOpen,
-  drawerDismissible,
-  children,
-}: ModalProps) {
-  const isMobile = useIsMobile();
-  const Component = isMobile ? Drawer : Dialog;
-
-  return (
-    <ModalContext.Provider value={{ isMobile }}>
-      <Component
-        defaultOpen={defaultOpen}
-        onOpenChange={onOpenChange}
-        open={open}
-        {...(isMobile && { dismissible: drawerDismissible })}
-      >
-        {children}
-      </Component>
-    </ModalContext.Provider>
-  );
-}
-
-function ModalTrigger({
-  className,
-  children,
-  asChild,
-}: {
-  className?: string;
-  children: React.ReactNode;
-  asChild?: boolean;
-}) {
-  const { isMobile } = useModalContext();
-  const Component = isMobile ? DrawerTrigger : DialogTrigger;
-
-  return (
-    <Component asChild={asChild} className={className}>
-      {children}
-    </Component>
-  );
-}
-
-function ModalClose({
-  className,
-  children,
-  asChild,
-}: {
-  className?: string;
-  children?: React.ReactNode;
-  asChild?: boolean;
-}) {
-  const { isMobile } = useModalContext();
-  const Component = isMobile ? DrawerClose : DialogClose;
-
-  return (
-    <Component asChild={asChild} className={className}>
-      {children}
-    </Component>
-  );
-}
-
+/**
+ * A Dialog that becomes a bottom sheet below the md breakpoint, in CSS only,
+ * so the first render already matches the screen.
+ */
 function ModalContent({
   className,
-  children,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
-  const { isMobile } = useModalContext();
-  const Component = isMobile ? DrawerContent : DialogContent;
-
-  return <Component className={className}>{children}</Component>;
-}
-
-function ModalHeader({ className, ...props }: React.ComponentProps<"div">) {
-  const { isMobile } = useModalContext();
-  const Component = isMobile ? DrawerHeader : DialogHeader;
-
-  return <Component className={className} {...props} />;
-}
-
-function ModalTitle({
-  className,
-  children,
-}: {
-  className?: string;
-  children: React.ReactNode;
-}) {
-  const { isMobile } = useModalContext();
-  const Component = isMobile ? DrawerTitle : DialogTitle;
-
-  return <Component className={className}>{children}</Component>;
-}
-
-function ModalDescription({
-  className,
-  children,
-}: {
-  className?: string;
-  children: React.ReactNode;
-}) {
-  const { isMobile } = useModalContext();
-  const Component = isMobile ? DrawerDescription : DialogDescription;
-
-  return <Component className={className}>{children}</Component>;
+  ...props
+}: React.ComponentProps<typeof DialogContent>) {
+  return (
+    <DialogContent
+      className={cn(
+        "max-md:data-[state=closed]:zoom-out-100 max-md:data-[state=open]:zoom-in-100 max-md:data-[state=closed]:slide-out-to-bottom max-md:data-[state=open]:slide-in-from-bottom max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:max-w-none! max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-t-xl max-md:rounded-b-none max-md:border-b-0",
+        className
+      )}
+      {...props}
+    />
+  );
 }
 
 function ModalBody({ className, ...props }: React.ComponentProps<"div">) {
   return <div className={cn("px-4 py-6", className)} {...props} />;
 }
 
-function ModalFooter({ className, ...props }: React.ComponentProps<"div">) {
-  const { isMobile } = useModalContext();
-  const Component = isMobile ? DrawerFooter : DialogFooter;
-  return <Component className={className} {...props} />;
-}
-
-export {
-  Modal,
-  ModalBody,
-  ModalClose,
-  ModalContent,
-  ModalDescription,
-  ModalFooter,
-  ModalHeader,
-  ModalTitle,
-  ModalTrigger,
-};
+export { ModalBody, ModalContent };

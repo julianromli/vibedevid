@@ -1,20 +1,45 @@
 import { Link } from "@tanstack/react-router";
 import { Flag, Loader2, MessageCircle, Send } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { OptimizedAvatar } from "@/components/ui/optimized-avatar";
 import { Textarea } from "@/components/ui/textarea";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { UserDisplayName } from "@/components/ui/user-display-name";
 import {
   createCommentFn,
-  getCommentsFn,
   reportCommentFn,
 } from "@/lib/actions/comments.functions";
 import type { Comment, CommentSectionProps } from "@/types/comments";
+
+const MINUTE = 60;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+/** "now", "5 minutes ago", "yesterday", … in the app locale; a date after a week. */
+function formatTimestamp(dateString: string, locale: string): string {
+  const date = new Date(dateString);
+  const ageSeconds = (Date.now() - date.getTime()) / 1000;
+  const relative = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+
+  if (ageSeconds < MINUTE) {
+    return relative.format(0, "second");
+  }
+  if (ageSeconds < HOUR) {
+    return relative.format(-Math.floor(ageSeconds / MINUTE), "minute");
+  }
+  if (ageSeconds < DAY) {
+    return relative.format(-Math.floor(ageSeconds / HOUR), "hour");
+  }
+  if (ageSeconds < 7 * DAY) {
+    return relative.format(-Math.floor(ageSeconds / DAY), "day");
+  }
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(date);
+}
 
 /**
  * Unified CommentSection component for both Blog and Project pages
@@ -37,6 +62,8 @@ export function CommentSection({
   currentUser,
   allowGuest = false,
 }: CommentSectionProps) {
+  const { i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage ?? i18n.language;
   const [comments, setComments] = useState<Comment[]>(initialComments);
   const [newComment, setNewComment] = useState("");
   const [guestName, setGuestName] = useState("");
@@ -73,10 +100,10 @@ export function CommentSection({
           setGuestName("");
         }
         toast.success("Comment posted successfully");
-        const { comments: updatedComments } = await getCommentsFn({
-          data: { entityType, entityId },
-        });
-        setComments(updatedComments);
+        const { comment } = result;
+        if (comment) {
+          setComments((current) => [comment, ...current]);
+        }
       } else {
         toast.error(result.error ?? "Failed to post comment");
       }
@@ -108,30 +135,6 @@ export function CommentSection({
     } finally {
       setReportingId(null);
     }
-  };
-
-  const formatTimestamp = (dateString: string): string => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-
-    if (diffDays === 0) {
-      const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-      if (diffHours === 0) {
-        const diffMinutes = Math.floor(diffMs / (1000 * 60));
-        return diffMinutes <= 1 ? "Just now" : `${diffMinutes}m ago`;
-      }
-      return `${diffHours}h ago`;
-    }
-    if (diffDays === 1) {
-      return "Yesterday";
-    }
-    if (diffDays < 7) {
-      return `${diffDays}d ago`;
-    }
-
-    return date.toLocaleDateString();
   };
 
   let commentPlaceholder = "Sign in to leave a comment";
@@ -238,12 +241,14 @@ export function CommentSection({
             <Card key={comment.id}>
               <CardContent className="p-4">
                 <div className="flex items-start gap-3">
-                  <OptimizedAvatar
-                    alt={comment.author?.displayName ?? "Anonymous"}
-                    isGuest={comment.isGuest}
-                    showSkeleton={true}
+                  <UserAvatar
                     size="sm"
-                    src={comment.author?.avatarUrl}
+                    user={{
+                      name: comment.author?.displayName ?? "Anonymous",
+                      avatar: comment.isGuest
+                        ? undefined
+                        : (comment.author?.avatarUrl ?? undefined),
+                    }}
                   />
 
                   <div className="min-w-0 flex-1">
@@ -259,9 +264,14 @@ export function CommentSection({
                             Guest
                           </span>
                         ) : null}
-                        <span className="text-muted-foreground text-xs">
-                          {formatTimestamp(comment.createdAt)}
-                        </span>
+                        {/* Relative to "now", which differs between SSR and hydration. */}
+                        <time
+                          className="text-muted-foreground text-xs"
+                          dateTime={comment.createdAt}
+                          suppressHydrationWarning
+                        >
+                          {formatTimestamp(comment.createdAt, locale)}
+                        </time>
                       </div>
 
                       {/* Report button (only for logged in users) */}

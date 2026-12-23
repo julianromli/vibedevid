@@ -1,103 +1,73 @@
 import { Share2 } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface ShareButtonProps {
+  projectSlug: string;
   projectTitle: string;
 }
 
-export function ShareButton({ projectTitle }: ShareButtonProps) {
-  const [showShareMenu, setShowShareMenu] = useState(false);
-  const prefersReducedMotion = useReducedMotion();
+/**
+ * The menu items. Rendered only while the menu is open (always in the
+ * browser), so reading `window` here is safe.
+ */
+function ShareMenuItems({ projectSlug, projectTitle }: ShareButtonProps) {
+  const url = `${window.location.origin}/project/${projectSlug}`;
+  const title = projectTitle || "Check out this project";
 
-  const handleShare = (platform: string) => {
-    const url = window.location.href;
-    const title = projectTitle || "Check out this project";
-
-    switch (platform) {
-      case "twitter":
-        window.open(
-          `https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(url)}`,
-          "_blank"
-        );
-        break;
-      case "linkedin":
-        window.open(
-          `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`,
-          "_blank"
-        );
-        break;
-      case "copy":
-        navigator.clipboard.writeText(url).then(
-          () => toast.success("Link copied to clipboard"),
-          () => toast.error("Could not copy the link")
-        );
-        break;
-      default:
-        break;
-    }
-    setShowShareMenu(false);
+  const copyLink = () => {
+    navigator.clipboard.writeText(url).then(
+      () => toast.success("Link copied to clipboard"),
+      () => toast.error("Could not copy the link")
+    );
   };
 
   return (
-    <div className="relative">
-      <Button
-        className="w-full bg-transparent"
-        onClick={() => setShowShareMenu(!showShareMenu)}
-        variant="outline"
-      >
-        <Share2 className="mr-2 h-4 w-4" />
-        Share Project
-      </Button>
+    <>
+      <DropdownMenuItem asChild>
+        <a
+          href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(url)}`}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          Share on Twitter
+        </a>
+      </DropdownMenuItem>
+      <DropdownMenuItem asChild>
+        <a
+          href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          Share on LinkedIn
+        </a>
+      </DropdownMenuItem>
+      <DropdownMenuItem onSelect={copyLink}>Copy Link</DropdownMenuItem>
+    </>
+  );
+}
 
-      <AnimatePresence>
-        {showShareMenu ? (
-          <motion.div
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            className="bg-background border-border absolute top-full right-0 left-0 z-10 mt-2 origin-top rounded-lg border shadow-lg"
-            exit={
-              prefersReducedMotion
-                ? { opacity: 0 }
-                : { opacity: 0, y: -4, scale: 0.99 }
-            }
-            initial={
-              prefersReducedMotion
-                ? { opacity: 0 }
-                : { opacity: 0, y: -6, scale: 0.98 }
-            }
-            transition={{
-              duration: prefersReducedMotion ? 0.08 : 0.14,
-              ease: [0.2, 0, 0, 1],
-            }}
-          >
-            <div className="space-y-1 p-2">
-              <button
-                className="hover:bg-muted w-full rounded-md px-3 py-2 text-left text-sm transition-colors motion-reduce:transition-none"
-                onClick={() => handleShare("twitter")}
-                type="button"
-              >
-                Share on Twitter
-              </button>
-              <button
-                className="hover:bg-muted w-full rounded-md px-3 py-2 text-left text-sm transition-colors motion-reduce:transition-none"
-                onClick={() => handleShare("linkedin")}
-                type="button"
-              >
-                Share on LinkedIn
-              </button>
-              <button
-                className="hover:bg-muted w-full rounded-md px-3 py-2 text-left text-sm transition-colors motion-reduce:transition-none"
-                onClick={() => handleShare("copy")}
-                type="button"
-              >
-                Copy Link
-              </button>
-            </div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-    </div>
+export function ShareButton({ projectSlug, projectTitle }: ShareButtonProps) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button className="w-full bg-transparent" variant="outline">
+          <Share2 className="mr-2 h-4 w-4" />
+          Share Project
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        className="w-(--radix-dropdown-menu-trigger-width)"
+      >
+        <ShareMenuItems projectSlug={projectSlug} projectTitle={projectTitle} />
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

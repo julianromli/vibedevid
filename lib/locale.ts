@@ -7,6 +7,8 @@
  * module, never the reverse, to avoid a circular import).
  */
 
+import { parse } from "cookie-es";
+
 export const LOCALES = ["id", "en"] as const;
 
 export type Locale = (typeof LOCALES)[number];
@@ -44,50 +46,17 @@ function readDocumentCookie(): string {
   }
 }
 
-function parseCookieValue(
-  cookieHeader: string,
-  name: string
-): string | undefined {
-  if (!cookieHeader) {
-    return undefined;
-  }
-
-  const parts = cookieHeader.split(";");
-  for (const part of parts) {
-    const trimmed = part.trim();
-    if (!trimmed) {
-      continue;
-    }
-    const separator = trimmed.indexOf("=");
-    if (separator === -1) {
-      continue;
-    }
-    const key = trimmed.slice(0, separator);
-    if (key !== name) {
-      continue;
-    }
-    const raw = trimmed.slice(separator + 1);
-    try {
-      return decodeURIComponent(raw);
-    } catch {
-      return raw;
-    }
-  }
-  return undefined;
-}
-
 /**
  * Raw locale cookie value from a Cookie header: the current name first, then
  * the legacy name. Not validated; callers decide how to treat bad values.
+ * `parse` keeps the first value per name and falls back to the raw value
+ * when it is not valid URI encoding.
  */
 export function readLocaleCookieValue(
   cookieHeader: string | null | undefined
 ): string | undefined {
-  const source = cookieHeader ?? "";
-  return (
-    parseCookieValue(source, LOCALE_COOKIE_NAME) ??
-    parseCookieValue(source, LEGACY_LOCALE_COOKIE_NAME)
-  );
+  const cookies = parse(cookieHeader ?? "");
+  return cookies[LOCALE_COOKIE_NAME] ?? cookies[LEGACY_LOCALE_COOKIE_NAME];
 }
 
 /**
@@ -117,9 +86,10 @@ export function readSsrLocaleMarker(): Locale | undefined {
 }
 
 /**
- * Locale for the first client i18n init. Prefers the SSR HTML marker so
- * hydration does not depend on root `beforeLoad` (TanStack skips that on
- * dehydrated matches). Falls back to the cookie, then the default locale.
+ * Locale for the first client i18n init and for the root `beforeLoad` on
+ * client navigations. Prefers the SSR HTML marker so hydration does not
+ * depend on root `beforeLoad` (TanStack skips that on dehydrated matches).
+ * Falls back to the cookie, then the default locale.
  */
 export function getBrowserInitialLocale(): Locale {
   return readSsrLocaleMarker() ?? readLocaleCookie();

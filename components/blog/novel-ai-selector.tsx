@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { EditorBubbleItem, useEditor } from "novel";
 import { useCallback, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -52,7 +53,34 @@ const AI_COMMANDS: AICommand[] = [
   },
 ];
 
+const GENERIC_AI_ERROR =
+  "AI couldn't write a suggestion right now. Please try again in a moment.";
+
+/**
+ * The completion endpoint answers errors with `{ error }` JSON (not signed in,
+ * suspended, rate limited); show that text, and a plain sentence for anything
+ * else (network failure, an unexpected body).
+ */
+function aiErrorMessage(error: Error): string {
+  try {
+    const body: unknown = JSON.parse(error.message);
+    if (
+      body &&
+      typeof body === "object" &&
+      "error" in body &&
+      typeof body.error === "string" &&
+      body.error
+    ) {
+      return body.error;
+    }
+  } catch {
+    // Not JSON: fall through to the generic message.
+  }
+  return GENERIC_AI_ERROR;
+}
+
 interface AIResponsePanelProps {
+  error: string | null;
   isLoading: boolean;
   onAccept: () => void;
   onReject: () => void;
@@ -61,6 +89,7 @@ interface AIResponsePanelProps {
 }
 
 function AIResponsePanel({
+  error,
   response,
   isLoading,
   onAccept,
@@ -68,28 +97,41 @@ function AIResponsePanel({
   onRetry,
 }: AIResponsePanelProps) {
   return (
-    <div className="border-muted flex flex-col gap-2 border-t p-2">
-      <div className="bg-muted/50 max-h-32 overflow-y-auto rounded p-2 text-sm">
+    // w-0 + min-w-full: span the toolbar's width without letting a long
+    // completion widen the bubble.
+    <div className="border-muted flex w-0 min-w-full flex-col gap-2 border-t p-2">
+      <div
+        aria-live="polite"
+        className="bg-muted/50 max-h-32 overflow-y-auto rounded p-2 text-sm"
+      >
         {isLoading ? (
           <div className="text-muted-foreground flex items-center gap-2">
             <Loader2 className="h-4 w-4 animate-spin" />
             <span>Generating...</span>
           </div>
-        ) : (
+        ) : null}
+        {!isLoading && error ? (
+          <p className="text-destructive" role="alert">
+            {error}
+          </p>
+        ) : null}
+        {isLoading || error ? null : (
           <p className="whitespace-pre-wrap">{response}</p>
         )}
       </div>
-      {!isLoading && response && (
+      {!isLoading && (error || response) ? (
         <div className="flex items-center gap-1">
-          <Button
-            className="h-7 gap-1 px-2 text-xs"
-            onClick={onAccept}
-            size="sm"
-            variant="ghost"
-          >
-            <Check className="h-3 w-3" />
-            Accept
-          </Button>
+          {error ? null : (
+            <Button
+              className="h-7 gap-1 px-2 text-xs"
+              onClick={onAccept}
+              size="sm"
+              variant="ghost"
+            >
+              <Check className="h-3 w-3" />
+              Accept
+            </Button>
+          )}
           <Button
             className="h-7 gap-1 px-2 text-xs"
             onClick={onReject}
@@ -97,7 +139,7 @@ function AIResponsePanel({
             variant="ghost"
           >
             <X className="h-3 w-3" />
-            Reject
+            {error ? "Dismiss" : "Reject"}
           </Button>
           <Button
             className="h-7 gap-1 px-2 text-xs"
@@ -109,12 +151,20 @@ function AIResponsePanel({
             Retry
           </Button>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
 
-export function NovelAISelector() {
+interface NovelAISelectorProps {
+  /**
+   * Element below the toolbar row that the response panel renders into, so
+   * the panel stacks under the whole toolbar instead of beside it.
+   */
+  panelContainer: HTMLElement | null;
+}
+
+export function NovelAISelector({ panelContainer }: NovelAISelectorProps) {
   const { editor } = useEditor();
   const [isOpen, setIsOpen] = useState(false);
   const [showResponse, setShowResponse] = useState(false);
@@ -123,18 +173,18 @@ export function NovelAISelector() {
   // Container ref to render dropdown within bubble menu
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const { completion, isLoading, complete, setCompletion } = useCompletion({
-    api: "/api/ai/completion",
-    streamProtocol: "text",
-    onFinish: () => {
-      setShowResponse(true);
-    },
-    onError: (error) => {
-      console.error("[AI Selector] onError:", error);
-      setCompletion("Failed to generate. Please try again.");
-      setShowResponse(true);
-    },
-  });
+  const { completion, error, isLoading, complete, setCompletion } =
+    useCompletion({
+      api: "/api/ai/completion",
+      streamProtocol: "text",
+      onFinish: () => {
+        setShowResponse(true);
+      },
+      onError: (completionError) => {
+        console.error("[AI Selector] onError:", completionError);
+        setShowResponse(true);
+      },
+    });
 
   const handleCommand = useCallback(
     async (command: AICommand) => {
@@ -240,15 +290,19 @@ export function NovelAISelector() {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      {showResponse ? (
-        <AIResponsePanel
-          isLoading={isLoading}
-          onAccept={handleAccept}
-          onReject={handleReject}
-          onRetry={handleRetry}
-          response={completion}
-        />
-      ) : null}
+      {showResponse && panelContainer
+        ? createPortal(
+            <AIResponsePanel
+              error={error ? aiErrorMessage(error) : null}
+              isLoading={isLoading}
+              onAccept={handleAccept}
+              onReject={handleReject}
+              onRetry={handleRetry}
+              response={completion}
+            />,
+            panelContainer
+          )
+        : null}
     </div>
   );
 }

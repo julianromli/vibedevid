@@ -47,7 +47,8 @@ export const incrementBlogPostViewsFn = createServerFn({ method: "POST" })
   .validator(
     z.object({
       postId: z.string().uuid(),
-      sessionId: z.string().regex(/^[A-Za-z0-9-]{8,80}$/u),
+      // The session id format is checked in recordView (lib/server/views.ts).
+      sessionId: z.string().min(8).max(80),
     })
   )
   .handler(async ({ data }) =>

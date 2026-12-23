@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { EventCard } from "@/components/event/event-card";
 import { EventFilterControls } from "@/components/event/event-filter-controls";
@@ -15,80 +15,42 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { applyFilters } from "@/lib/events-utils";
 import type { AIEvent, EventCategory, EventLocationType } from "@/types/events";
 
-type ViewMode = "grid" | "list";
-const EVENT_VIEW_MODE_STORAGE_KEY = "eventViewMode";
-
-function getStoredViewMode(): ViewMode | null {
-  if (typeof window === "undefined") {
-    return null;
-  }
-
-  try {
-    const saved = window.localStorage.getItem(EVENT_VIEW_MODE_STORAGE_KEY);
-    if (saved === "grid" || saved === "list") {
-      return saved;
-    }
-  } catch {
-    return null;
-  }
-
-  return null;
-}
-
-function persistViewMode(mode: ViewMode): void {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  try {
-    window.localStorage.setItem(EVENT_VIEW_MODE_STORAGE_KEY, mode);
-  } catch {
-    // Storage can be unavailable (private mode, quota); the preference is optional.
-  }
+export interface EventListSearch {
+  category: EventCategory | "All";
+  location: EventLocationType | "All";
+  sort: "nearest" | "latest";
+  view: "grid" | "list";
 }
 
 interface EventListClientProps {
   initialEvents: AIEvent[];
+  /** Filters, sort and view mode, kept in the URL (see routes/event.list.tsx). */
+  search: EventListSearch;
 }
 
 export default function EventListClient({
   initialEvents,
+  search,
 }: EventListClientProps) {
   const user = useCurrentUser();
   const isLoggedIn = Boolean(user);
   const { t } = useTranslation("common");
+  const { t: tEvents } = useTranslation("eventList");
 
-  // Filter and sort state
-  const [selectedCategory, setSelectedCategory] = useState<
-    EventCategory | "All"
-  >("All");
-  const [selectedLocation, setSelectedLocation] = useState<
-    EventLocationType | "All"
-  >("All");
-  const [selectedSort, setSelectedSort] = useState<"nearest" | "latest">(
-    "nearest"
-  );
+  const navigate = useNavigate({ from: "/event/list" });
+  const viewMode = search.view;
 
-  // View mode state with localStorage persistence
-  const [viewMode, setViewMode] = useState<ViewMode>("grid");
+  const updateSearch = (patch: Partial<EventListSearch>) =>
+    navigate({
+      search: (prev) => ({ ...prev, ...patch }),
+      replace: true,
+      resetScroll: false,
+    });
 
-  useEffect(() => {
-    const saved = getStoredViewMode();
-    if (saved) {
-      setViewMode(saved);
-    }
-  }, []);
-
-  const handleViewModeChange = (mode: ViewMode) => {
-    setViewMode(mode);
-    persistViewMode(mode);
-  };
-
-  // Apply filters and sort to mock data
   const filteredEvents = applyFilters(initialEvents, {
-    category: selectedCategory,
-    locationType: selectedLocation,
-    sort: selectedSort,
+    category: search.category,
+    locationType: search.location,
+    sort: search.sort,
   });
 
   return (
@@ -98,14 +60,13 @@ export default function EventListClient({
         {/* Background Gradient Overlay */}
         <div className="from-background/80 via-background/60 to-background/80 absolute inset-0 bg-gradient-to-b" />
 
-        <Navbar
-          isLoggedIn={isLoggedIn}
-          showNavigation={true}
-          user={user ?? undefined}
-        />
+        <Navbar showNavigation={true} />
 
-        {/* Main Content */}
-        <section className="relative bg-transparent py-12 pt-24">
+        <main
+          className="relative bg-transparent py-12 pt-24 outline-none"
+          id="main-content"
+          tabIndex={-1}
+        >
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             {/* Header */}
             <PageBreadcrumbs
@@ -126,13 +87,13 @@ export default function EventListClient({
             {/* Filter Controls */}
             <div className="mb-8 flex justify-center">
               <EventFilterControls
-                selectedCategory={selectedCategory}
-                selectedLocation={selectedLocation}
-                selectedSort={selectedSort}
-                setSelectedCategory={setSelectedCategory}
-                setSelectedLocation={setSelectedLocation}
-                setSelectedSort={setSelectedSort}
-                setViewMode={handleViewModeChange}
+                selectedCategory={search.category}
+                selectedLocation={search.location}
+                selectedSort={search.sort}
+                setSelectedCategory={(category) => updateSearch({ category })}
+                setSelectedLocation={(location) => updateSearch({ location })}
+                setSelectedSort={(sort) => updateSearch({ sort })}
+                setViewMode={(view) => updateSearch({ view })}
                 viewMode={viewMode}
               />
             </div>
@@ -157,18 +118,20 @@ export default function EventListClient({
             {filteredEvents.length === 0 && (
               <div className="py-12 text-center">
                 <p className="text-muted-foreground mb-4 text-xl">
-                  Tidak ada event yang sesuai dengan filter
+                  {tEvents("empty")}
                 </p>
                 <button
                   className="text-primary hover:underline"
-                  onClick={() => {
-                    setSelectedCategory("All");
-                    setSelectedLocation("All");
-                    setSelectedSort("nearest");
-                  }}
+                  onClick={() =>
+                    updateSearch({
+                      category: "All",
+                      location: "All",
+                      sort: "nearest",
+                    })
+                  }
                   type="button"
                 >
-                  Reset filter
+                  {tEvents("resetFilters")}
                 </button>
               </div>
             )}
@@ -177,12 +140,12 @@ export default function EventListClient({
             {filteredEvents.length > 0 && (
               <div className="mt-8 text-center">
                 <p className="text-muted-foreground">
-                  Menampilkan {filteredEvents.length} event AI di Indonesia
+                  {tEvents("showing", { count: filteredEvents.length })}
                 </p>
               </div>
             )}
           </div>
-        </section>
+        </main>
 
         {/* Submit Event Section */}
         <SubmitEventSection isLoggedIn={isLoggedIn} user={user} />

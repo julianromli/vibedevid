@@ -22,9 +22,9 @@ import { ProjectImageCarousel } from "@/components/ui/project-image-carousel";
 import { ProminentLikeButton } from "@/components/ui/prominent-like-button";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { UserDisplayName } from "@/components/ui/user-display-name";
+import { useCurrentUser } from "@/hooks/use-current-user";
 import type { getComments } from "@/lib/actions/comments";
 import type { getCategories } from "@/lib/categories";
-import type { getCurrentUser } from "@/lib/server/auth";
 import type { ProjectDetail } from "@/lib/server/project-public";
 
 const CRLF = /\r\n/gu;
@@ -145,14 +145,15 @@ function renderDescription(text: string): ReactNode {
 }
 
 type ProjectData = ProjectDetail;
-type CurrentUser = Awaited<ReturnType<typeof getCurrentUser>>;
 type Categories = Awaited<ReturnType<typeof getCategories>>;
 type InitialComments = Awaited<ReturnType<typeof getComments>>["comments"];
 
 export interface ProjectDetailsData {
+  /** Only loaded for the owner (the edit form); empty otherwise. */
   categories: Categories;
-  currentUser: CurrentUser;
   initialComments: InitialComments;
+  /** Whether the signed-in viewer has liked the project. */
+  isLiked: boolean;
   isOwner: boolean;
   ownerImageKeys: string[];
   project: ProjectData;
@@ -167,13 +168,15 @@ export default function ProjectDetailsPage({
   const {
     slug,
     project,
-    currentUser,
     categories,
     initialComments,
+    isLiked,
     isOwner,
     ownerImageKeys,
   } = data;
+  const currentUser = useCurrentUser();
   const { t, i18n } = useTranslation("common");
+  const locale = i18n.resolvedLanguage ?? i18n.language;
   // Loader data is deserialized at runtime; treat these fields as optional so
   // the fallbacks below stay even though the declared type is stricter.
   const loaded: Partial<
@@ -184,15 +187,15 @@ export default function ProjectDetailsPage({
       {/* Background Gradient Overlay */}
       <div className="from-background/80 via-background/60 to-background/80 absolute inset-0 bg-gradient-to-b" />
 
-      <Navbar
-        isLoggedIn={!!currentUser}
-        showNavigation={true}
-        user={currentUser || undefined}
-      />
+      <Navbar showNavigation={true} />
       <ProjectViewTracker slug={slug} />
 
       {/* Content Container */}
-      <div className="relative mx-auto max-w-6xl px-4 pt-24 pb-8 sm:px-6 lg:px-8">
+      <main
+        className="relative mx-auto max-w-6xl px-4 pt-24 pb-8 outline-none sm:px-6 lg:px-8"
+        id="main-content"
+        tabIndex={-1}
+      >
         <PageBreadcrumbs
           items={[
             { name: t("breadcrumbs.home"), href: "/" },
@@ -227,14 +230,11 @@ export default function ProjectDetailsPage({
                   <Calendar className="h-3 w-3" />
                   {project.createdAt ? (
                     <time dateTime={new Date(project.createdAt).toISOString()}>
-                      {new Date(project.createdAt).toLocaleDateString(
-                        i18n.resolvedLanguage ?? i18n.language,
-                        {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        }
-                      )}
+                      {new Date(project.createdAt).toLocaleDateString(locale, {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}
                     </time>
                   ) : (
                     "—"
@@ -277,8 +277,10 @@ export default function ProjectDetailsPage({
                 {/* Like Button - Client Component */}
                 <div className="flex-shrink-0 self-start">
                   <ProminentLikeButton
+                    initialIsLiked={isLiked}
                     initialLikes={project.likes}
                     isLoggedIn={!!currentUser}
+                    key={project.slug}
                     projectId={project.slug}
                   />
                 </div>
@@ -368,7 +370,7 @@ export default function ProjectDetailsPage({
               <CommentSection
                 allowGuest={true}
                 currentUser={
-                  currentUser
+                  currentUser?.id
                     ? {
                         id: currentUser.id,
                         name: currentUser.name,
@@ -418,17 +420,18 @@ export default function ProjectDetailsPage({
                         {project.author.location}
                       </p>
                     </div>
-                    <Link
-                      params={{ username: project.author.username }}
-                      to="/$username"
+                    <Button
+                      asChild
+                      className="w-full bg-transparent"
+                      variant="outline"
                     >
-                      <Button
-                        className="w-full bg-transparent"
-                        variant="outline"
+                      <Link
+                        params={{ username: project.author.username }}
+                        to="/$username"
                       >
                         View Profile
-                      </Button>
-                    </Link>
+                      </Link>
+                    </Button>
                   </div>
                 </CardContent>
               </Card>
@@ -443,7 +446,7 @@ export default function ProjectDetailsPage({
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground">Total Views</span>
                       <span className="font-medium">
-                        {project.views.toLocaleString()}
+                        {project.views.toLocaleString(locale)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
@@ -451,7 +454,7 @@ export default function ProjectDetailsPage({
                         Unique Visitors
                       </span>
                       <span className="font-medium">
-                        {project.uniqueViews.toLocaleString()}
+                        {project.uniqueViews.toLocaleString(locale)}
                       </span>
                     </div>
                     <div className="flex items-center justify-between">
@@ -495,13 +498,16 @@ export default function ProjectDetailsPage({
             <ScrollReveal delay={isOwner ? 0.28 : 0.22} duration={0.32}>
               <Card>
                 <CardContent className="p-6">
-                  <ShareButton projectTitle={project.title} />
+                  <ShareButton
+                    projectSlug={project.slug}
+                    projectTitle={project.title}
+                  />
                 </CardContent>
               </Card>
             </ScrollReveal>
           </div>
         </div>
-      </div>
+      </main>
 
       <Footer />
     </div>

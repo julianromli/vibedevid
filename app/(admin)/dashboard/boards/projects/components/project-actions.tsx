@@ -1,12 +1,12 @@
-import {
-  IconDotsVertical,
-  IconEdit,
-  IconExternalLink,
-  IconStar,
-  IconStarOff,
-  IconTrash,
-} from "@tabler/icons-react";
 import { Link, useRouter } from "@tanstack/react-router";
+import {
+  EllipsisVertical,
+  ExternalLink,
+  SquarePen,
+  Star,
+  StarOff,
+  Trash2,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -53,7 +53,7 @@ export function ProjectActions({ project, onEdit }: ProjectActionsProps) {
         toast.success(
           project.featured ? "Project unfeatured" : "Project featured"
         );
-        router.invalidate();
+        await router.invalidate();
       } else {
         toast.error(result.error || "Failed to update project");
       }
@@ -72,7 +72,7 @@ export function ProjectActions({ project, onEdit }: ProjectActionsProps) {
       });
       if (result.success) {
         toast.success("Project deleted successfully");
-        router.invalidate();
+        await router.invalidate();
       } else {
         toast.error(result.error || "Failed to delete project");
       }
@@ -88,8 +88,13 @@ export function ProjectActions({ project, onEdit }: ProjectActionsProps) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button disabled={isLoading} size="sm" variant="ghost">
-            <IconDotsVertical className="h-4 w-4" />
+          <Button
+            aria-label={`Actions for ${project.title}`}
+            disabled={isLoading}
+            size="sm"
+            variant="ghost"
+          >
+            <EllipsisVertical aria-hidden="true" className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
@@ -100,25 +105,25 @@ export function ProjectActions({ project, onEdit }: ProjectActionsProps) {
               target="_blank"
               to="/project/$slug"
             >
-              <IconExternalLink className="mr-2 h-4 w-4" />
+              <ExternalLink className="mr-2 h-4 w-4" />
               View Project
             </Link>
           </DropdownMenuItem>
 
           <DropdownMenuItem onClick={onEdit}>
-            <IconEdit className="mr-2 h-4 w-4" />
+            <SquarePen className="mr-2 h-4 w-4" />
             Edit
           </DropdownMenuItem>
 
           <DropdownMenuItem onClick={handleToggleFeatured}>
             {project.featured ? (
               <>
-                <IconStarOff className="mr-2 h-4 w-4" />
+                <StarOff className="mr-2 h-4 w-4" />
                 Unfeature
               </>
             ) : (
               <>
-                <IconStar className="mr-2 h-4 w-4" />
+                <Star className="mr-2 h-4 w-4" />
                 Feature
               </>
             )}
@@ -130,7 +135,7 @@ export function ProjectActions({ project, onEdit }: ProjectActionsProps) {
             className="text-destructive focus:text-destructive"
             onClick={() => setShowDeleteDialog(true)}
           >
-            <IconTrash className="mr-2 h-4 w-4" />
+            <Trash2 className="mr-2 h-4 w-4" />
             Delete
           </DropdownMenuItem>
         </DropdownMenuContent>

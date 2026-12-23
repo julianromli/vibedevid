@@ -1,4 +1,4 @@
-import { IconSearch } from "@tabler/icons-react";
+import { SearchIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSearch } from "./search-provider";
 import { Button } from "./ui/button";
@@ -20,7 +20,7 @@ export function Search({ className = "", placeholder = "Search" }: Props) {
       onClick={() => setOpen(true)}
       variant="outline"
     >
-      <IconSearch
+      <SearchIcon
         aria-hidden="true"
         className="absolute top-1/2 left-1.5 -translate-y-1/2"
       />

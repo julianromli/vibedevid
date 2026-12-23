@@ -1,20 +1,30 @@
-import { motion, useInView, useReducedMotion } from "motion/react";
-import type { ReactNode } from "react";
-import { useRef } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { cn } from "@/lib/utils";
 
-type MarginValue = `${number}${"px" | "%"}`;
-type RevealMargin =
-  | MarginValue
-  | `${MarginValue} ${MarginValue}`
-  | `${MarginValue} ${MarginValue} ${MarginValue} ${MarginValue}`;
+/*
+ * Entrance animations in CSS only, so server-rendered content is never stuck
+ * hidden waiting for JS. The tw-animate-css entrance plays at first paint;
+ * `.scroll-reveal` (app/globals.css) ties it to scrolling where the browser
+ * supports scroll-driven animations. Reduced motion shows content at once.
+ */
+const ENTER =
+  "animate-in fade-in fill-mode-backwards ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:animate-none scroll-reveal";
+
+/** Delays are capped so late content never waits long. */
+function delayStyle(delay: number): CSSProperties | undefined {
+  return delay > 0 ? { animationDelay: `${Math.min(delay, 0.5)}s` } : undefined;
+}
 
 interface ScrollRevealProps {
   children: ReactNode;
   className?: string;
+  /** Seconds. */
   delay?: number;
+  /** Seconds. */
   duration?: number;
-  /** IntersectionObserver root margin. Defaults to '-100px'. Use a smaller value for short elements near the page bottom (e.g. footers) that may never reach the default trigger zone. */
-  margin?: RevealMargin;
+  /** No longer used: kept so call sites need not change. */
+  margin?: string;
+  /** No longer used: kept so call sites need not change. */
   once?: boolean;
 }
 
@@ -23,66 +33,41 @@ export function ScrollReveal({
   delay = 0,
   duration = 0.5,
   className,
-  once = true,
-  margin = "-100px",
 }: ScrollRevealProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const isInView = useInView(ref, { once, margin });
-  const prefersReducedMotion = useReducedMotion();
-
   return (
-    <motion.div
-      animate={
-        prefersReducedMotion || isInView
-          ? { opacity: 1, y: 0 }
-          : { opacity: 0, y: 30 }
-      }
-      className={className}
-      initial={prefersReducedMotion ? false : { opacity: 0, y: 30 }}
-      ref={ref}
-      transition={
-        prefersReducedMotion
-          ? { duration: 0 }
-          : { duration, delay: Math.min(delay, 0.5), ease: [0.2, 0, 0, 1] }
-      }
+    <div
+      className={cn(ENTER, "slide-in-from-bottom-4", className)}
+      style={{ animationDuration: `${duration}s`, ...delayStyle(delay) }}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }
 
 interface StaggerContainerProps {
   children: ReactNode;
   className?: string;
+  /** Seconds between items. */
   staggerDelay?: number;
 }
 
+/** Children must be `StaggerItem`s; each waits for its position in the list. */
 export function StaggerContainer({
   children,
   className,
-  staggerDelay = 0.08,
+  staggerDelay = 0.06,
 }: StaggerContainerProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const isInView = useInView(ref, { once: true, margin: "-50px" });
-  const prefersReducedMotion = useReducedMotion();
-
   return (
-    <motion.div
-      animate={prefersReducedMotion || isInView ? "visible" : "hidden"}
+    <div
       className={className}
-      initial={prefersReducedMotion ? false : "hidden"}
-      ref={ref}
-      variants={{
-        visible: {
-          transition: {
-            staggerChildren: Math.min(staggerDelay, 0.06),
-            delayChildren: 0,
-          },
-        },
-      }}
+      style={
+        {
+          "--stagger-delay": `${Math.min(staggerDelay, 0.06)}s`,
+        } as CSSProperties
+      }
     >
       {children}
-    </motion.div>
+    </div>
   );
 }
 
@@ -92,63 +77,37 @@ interface StaggerItemProps {
 }
 
 export function StaggerItem({ children, className }: StaggerItemProps) {
-  const prefersReducedMotion = useReducedMotion();
-
-  if (prefersReducedMotion) {
-    return <div className={className}>{children}</div>;
-  }
-
   return (
-    <motion.div
-      className={className}
-      variants={{
-        hidden: { opacity: 0, y: 30 },
-        visible: {
-          opacity: 1,
-          y: 0,
-          transition: { duration: 0.32, ease: [0.2, 0, 0, 1] },
-        },
-      }}
+    <div
+      className={cn(
+        ENTER,
+        "slide-in-from-bottom-4 stagger-item duration-300",
+        className
+      )}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }
 
 interface ScaleInProps {
   children: ReactNode;
   className?: string;
+  /** Seconds. */
   delay?: number;
 }
 
 export function ScaleIn({ children, delay = 0, className }: ScaleInProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const isInView = useInView(ref, { once: true, margin: "-100px" });
-  const prefersReducedMotion = useReducedMotion();
-
   return (
-    <motion.div
-      animate={
-        prefersReducedMotion || isInView
-          ? { opacity: 1, scale: 1, y: 0 }
-          : { opacity: 0, scale: 0.97, y: 16 }
-      }
-      className={className}
-      initial={
-        prefersReducedMotion ? false : { opacity: 0, scale: 0.97, y: 16 }
-      }
-      ref={ref}
-      transition={
-        prefersReducedMotion
-          ? { duration: 0 }
-          : {
-              duration: 0.36,
-              delay: Math.min(delay, 0.5),
-              ease: [0.2, 0, 0, 1],
-            }
-      }
+    <div
+      className={cn(
+        ENTER,
+        "zoom-in-97 slide-in-from-bottom-4 duration-350",
+        className
+      )}
+      style={delayStyle(delay)}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }

@@ -5,7 +5,6 @@ import {
   absoluteUrl,
   CANONICAL_SITE_ORIGIN,
   canonicalHostRedirectResponse,
-  getCanonicalHostRedirect,
   getSiteUrl,
   JOIN_COMMUNITY_URL,
 } from "@/lib/seo/site-url";
@@ -14,6 +13,13 @@ import {
   sitemapUnavailableResponse,
   timestampToLastmod,
 } from "@/lib/seo/sitemap-xml";
+
+/** Location of the canonical redirect, or null when none is needed. */
+function redirectLocation(request: Request): string | null {
+  return (
+    canonicalHostRedirectResponse(request)?.headers.get("Location") ?? null
+  );
+}
 
 const ORIGIN_ONLY_RE = /^https?:\/\/[^/]+$/u;
 const DISALLOW_ALL_RE = /^Disallow: \/$/mu;
@@ -81,12 +87,12 @@ describe("absoluteUrl", () => {
   });
 });
 
-describe("getCanonicalHostRedirect", () => {
+describe("canonicalHostRedirectResponse", () => {
   it("301s alias hosts to the same path on the apex", () => {
     const request = new Request(
       "https://www.vibedeveloper.id/blog/hello?ref=nav"
     );
-    expect(getCanonicalHostRedirect(request)).toBe(
+    expect(redirectLocation(request)).toBe(
       `${CANONICAL_SITE_ORIGIN}/blog/hello?ref=nav`
     );
   });
@@ -95,37 +101,35 @@ describe("getCanonicalHostRedirect", () => {
     const request = new Request("https://example.workers.dev/robots.txt", {
       headers: { host: "vibedevid.com" },
     });
-    expect(getCanonicalHostRedirect(request)).toBe(
+    expect(redirectLocation(request)).toBe(
       `${CANONICAL_SITE_ORIGIN}/robots.txt`
     );
   });
 
   it("does not redirect the canonical host or localhost", () => {
     expect(
-      getCanonicalHostRedirect(new Request("https://vibedeveloper.id/blog"))
+      redirectLocation(new Request("https://vibedeveloper.id/blog"))
     ).toBeNull();
-    expect(
-      getCanonicalHostRedirect(new Request("http://localhost:3000/"))
-    ).toBeNull();
+    expect(redirectLocation(new Request("http://localhost:3000/"))).toBeNull();
   });
 
   it("collapses host, locale prefix, trailing slash, and path aliases into one hop", () => {
     expect(
-      getCanonicalHostRedirect(
+      redirectLocation(
         new Request("https://www.vibedeveloper.id/en/calendar/?ref=nav")
       )
     ).toBe(`${CANONICAL_SITE_ORIGIN}/event/list?ref=nav`);
     expect(
-      getCanonicalHostRedirect(new Request("https://vibedeveloper.id/blog/"))
+      redirectLocation(new Request("https://vibedeveloper.id/blog/"))
     ).toBe(`${CANONICAL_SITE_ORIGIN}/blog`);
     expect(
-      getCanonicalHostRedirect(new Request("https://vibedeveloper.id/terms"))
+      redirectLocation(new Request("https://vibedeveloper.id/terms"))
     ).toBe(`${CANONICAL_SITE_ORIGIN}/terms-of-service`);
     expect(
-      getCanonicalHostRedirect(new Request("https://vibedevid.com/en/blog/"))
+      redirectLocation(new Request("https://vibedevid.com/en/blog/"))
     ).toBe(`${CANONICAL_SITE_ORIGIN}/blog`);
     expect(
-      getCanonicalHostRedirect(
+      redirectLocation(
         new Request("https://vibedeveloper.id/api/auth/sign-in/")
       )
     ).toBeNull();
@@ -199,20 +203,18 @@ describe("getCanonicalHostRedirect", () => {
   });
 
   it("redirects DNS trailing-dot alias and canonical hosts", () => {
+    expect(redirectLocation(new Request("https://vibedevid.com./blog"))).toBe(
+      `${CANONICAL_SITE_ORIGIN}/blog`
+    );
     expect(
-      getCanonicalHostRedirect(new Request("https://vibedevid.com./blog"))
-    ).toBe(`${CANONICAL_SITE_ORIGIN}/blog`);
-    expect(
-      getCanonicalHostRedirect(
+      redirectLocation(
         new Request("https://example.workers.dev/robots.txt", {
           headers: { host: "www.vibedeveloper.id." },
         })
       )
     ).toBe(`${CANONICAL_SITE_ORIGIN}/robots.txt`);
     expect(
-      getCanonicalHostRedirect(
-        new Request("https://vibedeveloper.id./event/list")
-      )
+      redirectLocation(new Request("https://vibedeveloper.id./event/list"))
     ).toBe(`${CANONICAL_SITE_ORIGIN}/event/list`);
   });
 });

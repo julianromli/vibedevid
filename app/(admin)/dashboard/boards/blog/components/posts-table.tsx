@@ -1,9 +1,9 @@
-import { IconClock, IconEye } from "@tabler/icons-react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
+import { Clock, Eye } from "lucide-react";
 import { useState } from "react";
+import { TablePagination } from "@/app/(admin)/dashboard/components/table-pagination";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -13,7 +13,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { AdminPost } from "@/lib/actions/admin/posts";
-import { DEFAULT_PAGE_SIZE } from "@/lib/actions/admin/schemas";
 import { PostActions } from "./post-actions";
 import { PostEditDialog } from "./post-edit-dialog";
 
@@ -28,15 +27,6 @@ export function PostsTable({
   totalCount,
   currentPage,
 }: PostsTableProps) {
-  const navigate = useNavigate();
-  const firstRow = (currentPage - 1) * DEFAULT_PAGE_SIZE + 1;
-  const lastRow = Math.min(firstRow + posts.length - 1, totalCount);
-  const goToPage = (page: number) => {
-    navigate({
-      to: "/dashboard",
-      search: (prev) => ({ ...prev, page: String(page) }),
-    });
-  };
   const [editingPost, setEditingPost] = useState<AdminPost | null>(null);
 
   if (posts.length === 0) {
@@ -127,12 +117,12 @@ export function PostsTable({
                 <TableCell>
                   <div className="text-muted-foreground flex items-center gap-3 text-sm">
                     <span className="flex items-center gap-1">
-                      <IconEye className="h-3.5 w-3.5" />
+                      <Eye className="h-3.5 w-3.5" />
                       {post.view_count}
                     </span>
                     {post.read_time_minutes ? (
                       <span className="flex items-center gap-1">
-                        <IconClock className="h-3.5 w-3.5" />
+                        <Clock className="h-3.5 w-3.5" />
                         {post.read_time_minutes}m
                       </span>
                     ) : null}
@@ -169,31 +159,12 @@ export function PostsTable({
         </Table>
       </div>
 
-      <div className="flex items-center justify-between py-4">
-        <div className="text-muted-foreground text-sm">
-          {totalCount === 0
-            ? "No posts"
-            : `Showing ${firstRow}–${lastRow} of ${totalCount} posts`}
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            disabled={currentPage <= 1}
-            onClick={() => goToPage(currentPage - 1)}
-            size="sm"
-            variant="outline"
-          >
-            Previous
-          </Button>
-          <Button
-            disabled={currentPage * DEFAULT_PAGE_SIZE >= totalCount}
-            onClick={() => goToPage(currentPage + 1)}
-            size="sm"
-            variant="outline"
-          >
-            Next
-          </Button>
-        </div>
-      </div>
+      <TablePagination
+        currentPage={currentPage}
+        noun="posts"
+        rowCount={posts.length}
+        totalCount={totalCount}
+      />
 
       {editingPost ? (
         <PostEditDialog

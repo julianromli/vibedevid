@@ -1,11 +1,10 @@
+import { Calendar, Edit, Globe, MapPin } from "lucide-react";
 import {
-  IconBrandGithub,
-  IconBrandInstagram,
-  IconBrandThreads,
-  IconBrandX,
-  IconWorld,
-} from "@tabler/icons-react";
-import { Calendar, Edit, MapPin } from "lucide-react";
+  BrandGithub,
+  BrandInstagram,
+  BrandThreads,
+  BrandX,
+} from "@/components/icons/brand-icons";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { UserDisplayName } from "@/components/ui/user-display-name";
@@ -41,11 +40,11 @@ export function ProfileHeader({ user, isOwner, onEdit }: ProfileHeaderProps) {
   }
 
   const socialLinks = [
-    { label: "Website", href: user.website, Icon: IconWorld },
-    { label: "GitHub", href: user.github_url, Icon: IconBrandGithub },
-    { label: "X", href: user.x_url || user.twitter_url, Icon: IconBrandX },
-    { label: "Instagram", href: user.instagram_url, Icon: IconBrandInstagram },
-    { label: "Threads", href: user.threads_url, Icon: IconBrandThreads },
+    { label: "Website", href: user.website, Icon: Globe },
+    { label: "GitHub", href: user.github_url, Icon: BrandGithub },
+    { label: "X", href: user.x_url || user.twitter_url, Icon: BrandX },
+    { label: "Instagram", href: user.instagram_url, Icon: BrandInstagram },
+    { label: "Threads", href: user.threads_url, Icon: BrandThreads },
   ].flatMap((link) => (link.href ? [{ ...link, href: link.href }] : []));
   const displayName = user.display_name || user.username || "User";
   const avatarUser = {

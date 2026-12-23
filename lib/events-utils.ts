@@ -1,184 +1,108 @@
+import { DISPLAY_TIME_ZONE } from "@/lib/date-format";
 import type { AIEvent, EventCategory, EventLocationType } from "@/types/events";
 
 /**
- * Format event date for display (e.g., "15 Feb 2025")
+ * Event date and time columns hold Jakarta wall-clock values. Jakarta has no
+ * daylight saving, so the offset is fixed.
  */
-export function formatEventDate(dateString: string): string {
-  const date = new Date(dateString);
-  return date.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+function toEventInstant(date: string, time: string): Date {
+  return new Date(`${date}T${time}+07:00`);
+}
+
+const CLOCK_TIME_PATTERN =
+  /^(?<hours>\d{1,2}):(?<minutes>\d{2})(?::\d{2}(?:\.\d+)?)?$/u;
+
+/**
+ * An event time column for display, without seconds: "18:30:00" → "18:30".
+ * Older rows may hold "09:00 - 1 Mar 2025": only the time before " - " is
+ * shown. Text that is not a clock time is shown as it is.
+ */
+export function formatEventTime(time: string): string {
+  const [timePart = ""] = time.split(" - ");
+  const trimmed = timePart.trim();
+  const clock = CLOCK_TIME_PATTERN.exec(trimmed)?.groups;
+  return clock?.hours && clock.minutes
+    ? `${clock.hours.padStart(2, "0")}:${clock.minutes}`
+    : trimmed;
 }
 
 /**
- * Format event time for display (e.g., "09:00")
- */
-export function formatEventTime(timeString: string): string {
-  return timeString;
-}
-
-/**
- * Format event date range for multi-day events
+ * Event date and time for display, e.g. "15 Feb 2025, 09.00" or, when the
+ * event has an end, "15 Feb 2025, 09.00–18.00" or "15 Feb 2025, 09.00 – 16
+ * Feb 2025, 18.00". Falls back to the raw values when they do not parse.
  */
 export function formatEventDateRange(
-  startDate: string,
-  startTime: string,
-  endDate?: string,
-  endTime?: string
+  event: Pick<AIEvent, "date" | "time" | "endDate" | "endTime">,
+  locale: string
 ): string {
-  const formattedStartDate = formatEventDate(startDate);
-  const formattedStartTime = formatEventTime(startTime);
-
-  if (!endDate) {
-    return `${formattedStartDate}, ${formattedStartTime}`;
+  const start = toEventInstant(event.date, event.time);
+  if (Number.isNaN(start.getTime())) {
+    return `${event.date}, ${event.time}`;
   }
 
-  const formattedEndDate = formatEventDate(endDate);
-  const formattedEndTime = endTime ? formatEventTime(endTime) : "";
-
-  if (startDate === endDate) {
-    // Same day event with end time
-    return `${formattedStartDate}, ${formattedStartTime} - ${formattedEndTime}`;
-  }
-
-  // Multi-day event
-  return `${formattedStartDate}, ${formattedStartTime} - ${formattedEndDate}, ${formattedEndTime}`;
-}
-
-/**
- * Filter events by category
- */
-export function filterByCategory(
-  events: AIEvent[],
-  category: EventCategory | "All"
-): AIEvent[] {
-  if (category === "All") {
-    return events;
-  }
-  return events.filter((event) => event.category === category);
-}
-
-/**
- * Filter events by location type
- */
-export function filterByLocation(
-  events: AIEvent[],
-  locationType: EventLocationType | "All"
-): AIEvent[] {
-  if (locationType === "All") {
-    return events;
-  }
-  return events.filter((event) => event.locationType === locationType);
-}
-
-/**
- * Filter events by date range (inclusive)
- */
-export function filterByDateRange(
-  events: AIEvent[],
-  startDate?: string,
-  endDate?: string
-): AIEvent[] {
-  if (!(startDate || endDate)) {
-    return events;
-  }
-
-  return events.filter((event) => {
-    const eventDate = new Date(event.date);
-
-    if (startDate && endDate) {
-      const start = new Date(startDate);
-      const end = new Date(endDate);
-      return eventDate >= start && eventDate <= end;
-    }
-
-    if (startDate) {
-      const start = new Date(startDate);
-      return eventDate >= start;
-    }
-
-    if (endDate) {
-      const end = new Date(endDate);
-      return eventDate <= end;
-    }
-
-    return true;
+  const format = new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: DISPLAY_TIME_ZONE,
   });
+  const end =
+    event.endDate || event.endTime
+      ? toEventInstant(event.endDate ?? event.date, event.endTime ?? event.time)
+      : null;
+
+  if (!end || Number.isNaN(end.getTime()) || end <= start) {
+    return format.format(start);
+  }
+  return format.formatRange(start, end);
 }
 
-/**
- * Sort events by nearest date (upcoming events first, then past events)
- */
-export function sortByNearestDate(events: AIEvent[]): AIEvent[] {
-  const now = new Date();
-
-  return [...events].sort((a, b) => {
-    const dateA = new Date(a.date);
-    const dateB = new Date(b.date);
-
-    // Prioritize upcoming/ongoing over past
-    const isAPast = a.status === "past";
-    const isBPast = b.status === "past";
-
-    if (isAPast !== isBPast) {
-      return isAPast ? 1 : -1;
-    }
-
-    // For events with same status category, sort by nearest date
-    const diffA = Math.abs(dateA.getTime() - now.getTime());
-    const diffB = Math.abs(dateB.getTime() - now.getTime());
-
-    return diffA - diffB;
-  });
-}
-
-/**
- * Sort events by latest calendar date, then latest time
- */
-export function sortByLatestDate(events: AIEvent[]): AIEvent[] {
-  return [...events].sort((a, b) => {
-    const dateCompare = b.date.localeCompare(a.date);
-    if (dateCompare !== 0) {
-      return dateCompare;
-    }
-    return b.time.localeCompare(a.time);
-  });
-}
-
-/**
- * Apply multiple filters to events
- */
 export interface EventFilters {
   category?: EventCategory | "All";
-  endDate?: string;
   locationType?: EventLocationType | "All";
   sort?: "nearest" | "latest";
-  startDate?: string;
 }
 
+function matchesFilters(event: AIEvent, filters: EventFilters): boolean {
+  const { category, locationType } = filters;
+  return (
+    (!category || category === "All" || event.category === category) &&
+    (!locationType ||
+      locationType === "All" ||
+      event.locationType === locationType)
+  );
+}
+
+/**
+ * "latest": newest calendar date first, then latest time.
+ * "nearest": upcoming and ongoing events before past ones, each group ordered
+ * by distance from now.
+ */
+function compareEvents(
+  sort: EventFilters["sort"],
+  now: number
+): (a: AIEvent, b: AIEvent) => number {
+  if (sort === "latest") {
+    return (a, b) =>
+      b.date.localeCompare(a.date) || b.time.localeCompare(a.time);
+  }
+  return (a, b) => {
+    const aPast = a.status === "past";
+    const bPast = b.status === "past";
+    if (aPast !== bPast) {
+      return aPast ? 1 : -1;
+    }
+    const distanceA = Math.abs(new Date(a.date).getTime() - now);
+    const distanceB = Math.abs(new Date(b.date).getTime() - now);
+    return distanceA - distanceB;
+  };
+}
+
+/** Filter by category and location, then sort ("nearest" by default). */
 export function applyFilters(
   events: AIEvent[],
   filters: EventFilters
 ): AIEvent[] {
-  let filtered = events;
-
-  if (filters.category) {
-    filtered = filterByCategory(filtered, filters.category);
-  }
-
-  if (filters.locationType) {
-    filtered = filterByLocation(filtered, filters.locationType);
-  }
-
-  if (filters.startDate || filters.endDate) {
-    filtered = filterByDateRange(filtered, filters.startDate, filters.endDate);
-  }
-
-  if (filters.sort === "latest") {
-    return sortByLatestDate(filtered);
-  }
-
-  return sortByNearestDate(filtered);
+  return events
+    .filter((event) => matchesFilters(event, filters))
+    .sort(compareEvents(filters.sort, Date.now()));
 }

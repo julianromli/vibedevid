@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import AuthPage from "@/app/user/auth/page";
+import { metaT } from "@/lib/seo/page-meta";
 import { NOINDEX_META } from "@/lib/seo/site-url";
 
 export interface AuthSearch {
@@ -13,8 +14,11 @@ export const Route = createFileRoute("/user/auth")({
       typeof search.redirectTo === "string" ? search.redirectTo : undefined,
     step: search.step === "code" ? "code" : undefined,
   }),
-  head: () => ({
-    meta: [{ title: "Masuk | VibeDev ID" }, NOINDEX_META],
+  head: ({ match }) => ({
+    meta: [
+      { title: metaT(match.context.locale)("pages.auth.title") },
+      NOINDEX_META,
+    ],
   }),
   component: UserAuthRoute,
 });

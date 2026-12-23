@@ -19,15 +19,19 @@ function importError(code: GitHubImportErrorCode, error: string): Response {
 
 interface GitHubRepo {
   description: string | null;
-  full_name: string;
   homepage: string | null;
-  html_url: string;
   name: string;
-  owner?: {
-    login?: string | null;
-  } | null;
   private?: boolean;
+  topics?: string[];
 }
+
+/** Common short names, mapped to the values the tech-stack picker uses. */
+const TAG_ALIASES = new Map([
+  ["js", "javascript"],
+  ["ts", "typescript"],
+  ["node", "nodejs"],
+  ["next", "next.js"],
+]);
 
 const LEADING_SLASHES_OR_GIT_SUFFIX = /^\/+|\.git$/gu;
 const MD_CODE_BLOCK = /```[\s\S]*?```/gu;
@@ -97,18 +101,6 @@ function normalizeText(value: string | null | undefined): string {
 
 function buildOgImage(owner: string, repo: string): string {
   return `https://opengraph.githubassets.com/1/${owner}/${repo}`;
-}
-
-function getDomainFromUrl(url?: string | null): string | null {
-  if (!url) {
-    return null;
-  }
-  try {
-    const u = new URL(url.startsWith("http") ? url : `https://${url}`);
-    return u.hostname;
-  } catch {
-    return null;
-  }
 }
 
 async function fetchReadmeSummary(
@@ -244,21 +236,13 @@ export const Route = createFileRoute("/api/github-import")({
             return importError("notFound", "Repository not found");
           }
 
-          const [topicsRes, langsRes, readmeSummary] = await Promise.all([
-            fetch(`https://api.github.com/repos/${owner}/${repo}/topics`, {
-              headers: { ...headers, Accept: "application/vnd.github+json" },
-            }),
+          const [langsRes, readmeSummary] = await Promise.all([
             fetch(`https://api.github.com/repos/${owner}/${repo}/languages`, {
               headers,
             }),
             fetchReadmeSummary(owner, repo, headers),
           ]);
-          const topicsJson = topicsRes.ok
-            ? await topicsRes.json()
-            : { names: [] as string[] };
-          const topics: string[] = Array.isArray(topicsJson.names)
-            ? topicsJson.names
-            : [];
+          const topics = Array.isArray(repoData.topics) ? repoData.topics : [];
 
           const langsJson = langsRes.ok
             ? await langsRes.json()
@@ -280,51 +264,14 @@ export const Route = createFileRoute("/api/github-import")({
           ).slice(0, 120);
           const website_url = normalizeText(repoData.homepage);
           const preview_image_url = buildOgImage(owner, repo);
-          const image_url = preview_image_url;
-          const domain = getDomainFromUrl(website_url) || "github.com";
-          const favicon_url = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32`;
 
-          const tagSet = new Set<string>();
-          for (const t of topics) {
-            if (t) {
-              tagSet.add(String(t).toLowerCase());
+          const tags = new Set<string>();
+          for (const raw of [...topics, ...languages]) {
+            const tag = String(raw).toLowerCase();
+            if (tag) {
+              tags.add(TAG_ALIASES.get(tag) ?? tag);
             }
           }
-          for (const l of languages) {
-            if (l) {
-              tagSet.add(String(l).toLowerCase());
-            }
-          }
-          const normalized = Array.from(
-            new Set(
-              Array.from(tagSet)
-                .map((t) => {
-                  if (t === "js") {
-                    return "javascript";
-                  }
-                  if (t === "ts") {
-                    return "typescript";
-                  }
-                  if (t === "node") {
-                    return "nodejs";
-                  }
-                  if (t === "next") {
-                    return "next.js";
-                  }
-                  return t;
-                })
-                .filter(Boolean)
-            )
-          );
-
-          const repoMetadata = {
-            name: normalizeText(repoData.name) || repo,
-            full_name: normalizeText(repoData.full_name) || `${owner}/${repo}`,
-            html_url:
-              normalizeText(repoData.html_url) ||
-              `https://github.com/${owner}/${repo}`,
-            owner: normalizeText(repoData.owner?.login) || owner,
-          };
 
           return Response.json({
             title,
@@ -332,10 +279,7 @@ export const Route = createFileRoute("/api/github-import")({
             description,
             website_url,
             preview_image_url,
-            image_url,
-            favicon_url,
-            tags: normalized,
-            repo: repoMetadata,
+            tags: Array.from(tags),
           });
         } catch (error) {
           console.error("GitHub import error:", error);

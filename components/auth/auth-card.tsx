@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { cn } from "@/lib/utils";
 
 /** Shared shell for /user/auth and /user/onboarding. */
 export function AuthCard({
@@ -20,7 +19,11 @@ export function AuthCard({
 }) {
   const { t } = useTranslation("auth");
   return (
-    <div className="bg-grid-pattern relative grid min-h-dvh place-items-center px-4 py-8">
+    <main
+      className="bg-grid-pattern relative grid min-h-dvh place-items-center px-4 py-8 outline-none"
+      id="main-content"
+      tabIndex={-1}
+    >
       <div className="from-background/80 via-background/60 to-background/80 absolute inset-0 bg-gradient-to-b" />
       <div className="bg-background/80 relative w-full max-w-[400px] rounded-3xl border p-6 backdrop-blur-xl sm:p-8">
         <div className="-mx-2 -mt-2 mb-4 flex items-center justify-between">
@@ -56,7 +59,7 @@ export function AuthCard({
         </div>
         {children}
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -81,26 +84,9 @@ export function AuthLogo() {
   );
 }
 
-export function AuthHeading({
-  id,
-  children,
-  focusOnMount = false,
-}: {
-  id?: string;
-  children: ReactNode;
-  focusOnMount?: boolean;
-}) {
+export function AuthHeading({ children }: { children: ReactNode }) {
   return (
-    <h1
-      className="text-2xl leading-8 font-semibold tracking-[-0.035em] outline-none"
-      id={id}
-      ref={(node) => {
-        if (node && focusOnMount) {
-          node.focus();
-        }
-      }}
-      tabIndex={-1}
-    >
+    <h1 className="text-2xl leading-8 font-semibold tracking-[-0.035em]">
       {children}
     </h1>
   );
@@ -122,7 +108,3 @@ export {
 /** Primary button while a countdown runs: focusable, `aria-disabled`, visibly waiting. */
 export const authWaitingButtonClassName =
   "bg-muted text-muted-foreground tabular-nums hover:bg-muted active:scale-100";
-
-export function stepClassName(className?: string) {
-  return cn("animate-auth-step-in", className);
-}

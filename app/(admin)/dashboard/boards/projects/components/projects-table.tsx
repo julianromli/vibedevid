@@ -1,9 +1,9 @@
-import { IconEye, IconHeart, IconMessageCircle } from "@tabler/icons-react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
+import { Eye, Heart, MessageCircle } from "lucide-react";
 import { useState } from "react";
+import { TablePagination } from "@/app/(admin)/dashboard/components/table-pagination";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -13,7 +13,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { AdminProject } from "@/lib/actions/admin/projects";
-import { DEFAULT_PAGE_SIZE } from "@/lib/actions/admin/schemas";
 import { ProjectActions } from "./project-actions";
 import { ProjectEditDialog } from "./project-edit-dialog";
 
@@ -28,15 +27,6 @@ export function ProjectsTable({
   totalCount,
   currentPage,
 }: ProjectsTableProps) {
-  const navigate = useNavigate();
-  const firstRow = (currentPage - 1) * DEFAULT_PAGE_SIZE + 1;
-  const lastRow = Math.min(firstRow + projects.length - 1, totalCount);
-  const goToPage = (page: number) => {
-    navigate({
-      to: "/dashboard",
-      search: (prev) => ({ ...prev, page: String(page) }),
-    });
-  };
   const [editingProject, setEditingProject] = useState<AdminProject | null>(
     null
   );
@@ -109,15 +99,15 @@ export function ProjectsTable({
                 <TableCell>
                   <div className="text-muted-foreground flex items-center gap-3 text-sm">
                     <span className="flex items-center gap-1">
-                      <IconEye className="h-3.5 w-3.5" />
+                      <Eye className="h-3.5 w-3.5" />
                       {project.views_count}
                     </span>
                     <span className="flex items-center gap-1">
-                      <IconHeart className="h-3.5 w-3.5" />
+                      <Heart className="h-3.5 w-3.5" />
                       {project.likes_count}
                     </span>
                     <span className="flex items-center gap-1">
-                      <IconMessageCircle className="h-3.5 w-3.5" />
+                      <MessageCircle className="h-3.5 w-3.5" />
                       {project.comments_count}
                     </span>
                   </div>
@@ -148,31 +138,12 @@ export function ProjectsTable({
         </Table>
       </div>
 
-      <div className="flex items-center justify-between py-4">
-        <div className="text-muted-foreground text-sm">
-          {totalCount === 0
-            ? "No projects"
-            : `Showing ${firstRow}–${lastRow} of ${totalCount} projects`}
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            disabled={currentPage <= 1}
-            onClick={() => goToPage(currentPage - 1)}
-            size="sm"
-            variant="outline"
-          >
-            Previous
-          </Button>
-          <Button
-            disabled={currentPage * DEFAULT_PAGE_SIZE >= totalCount}
-            onClick={() => goToPage(currentPage + 1)}
-            size="sm"
-            variant="outline"
-          >
-            Next
-          </Button>
-        </div>
-      </div>
+      <TablePagination
+        currentPage={currentPage}
+        noun="projects"
+        rowCount={projects.length}
+        totalCount={totalCount}
+      />
 
       {editingProject ? (
         <ProjectEditDialog

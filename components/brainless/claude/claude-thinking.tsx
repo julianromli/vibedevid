@@ -1,127 +1,58 @@
-"use client";
-
-import * as React from "react";
+import { cn } from "@/lib/utils";
 
 /**
  * ClaudeThinking — Claude Code's "working" line.
  *
- * A pulsing sparkle glyph, a whimsical verb, and a live elapsed / interrupt
- * hint. The verb carries Claude's understated shimmer: a lighter highlight
- * drifts across the terracotta word like a gradient wave (done with
- * background-clip: text so the DOM text stays selectable and announced). The
- * whole line is a polite live region for screen readers.
+ * A pulsing sparkle glyph, a whimsical verb, and an elapsed / interrupt hint.
+ * The verb carries Claude's understated shimmer: a lighter highlight drifts
+ * across the terracotta word like a gradient wave (background-clip: text, so
+ * the DOM text stays selectable). All motion is CSS (keyframes in
+ * app/globals.css), so the line never re-renders; the counters are a still
+ * frame. Decorative: the caller hides it from assistive tech.
  */
-// Captured cycle from claude/thinking frames: · ✢ ✳ ✶ ✻ ✽ ✻ ✶ ✳ ✢
-const GLYPHS = ["·", "✢", "✳", "✶", "✻", "✽", "✻", "✶", "✳", "✢"];
-const VERBS = [
-  "Thinking",
-  "Levitating",
-  "Schlepping",
-  "Herding",
-  "Percolating",
-  "Noodling",
-  "Conjuring",
-];
+// Captured cycle from claude/thinking frames, started at ✳ so the reduced-motion
+// still frame shows the full sparkle: ✳ ✶ ✻ ✽ ✻ ✶ ✳ ✢ · ✢
+const GLYPHS = ["✳", "✶", "✻", "✽", "✻", "✶", "✳", "✢", "·", "✢"];
 
+// Tailwind needs literal class names, so the verb's classes spell these out.
 const CLAUDE = "#cd694a"; // terracotta base
-const HILITE = "#e79475"; // the highlight the wave carries
+// HILITE #e79475: the highlight the wave carries
 const DIM = "#7d7d7d";
 
 export function ClaudeThinking({
   running = true,
-  verbs = VERBS,
+  verb = "Thinking",
+  seconds = 12,
   showTokens = true,
   className,
 }: {
   running?: boolean;
-  verbs?: string[];
+  verb?: string;
+  seconds?: number;
   showTokens?: boolean;
   className?: string;
 }) {
-  const prefersReduced = usePrefersReducedMotion();
-  const [glyph, setGlyph] = React.useState(0);
-  const [verbIdx, setVerbIdx] = React.useState(0);
-  const [secs, setSecs] = React.useState(0);
-
-  React.useEffect(() => {
-    if (!running || prefersReduced) return;
-    const id = setInterval(() => setGlyph((g) => (g + 1) % GLYPHS.length), 110);
-    return () => clearInterval(id);
-  }, [running, prefersReduced]);
-
-  React.useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => setSecs((s) => s + 1), 1000);
-    return () => clearInterval(id);
-  }, [running]);
-
-  React.useEffect(() => {
-    if (!running) return;
-    // Verbs change slowly, like the real thing — not every second.
-    const id = setInterval(() => setVerbIdx((v) => (v + 1) % verbs.length), 5200);
-    return () => clearInterval(id);
-  }, [running, verbs.length]);
-
   if (!running) return null;
 
-  const verb = verbs[verbIdx % verbs.length];
-  const tokens = showTokens ? ` · ↑ ${Math.max(0, secs * 137)} tokens` : "";
+  const tokens = showTokens ? ` · ↑ ${seconds * 137} tokens` : "";
 
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className={className}
-      style={{
-        fontFamily: "var(--font-geist-mono, ui-monospace, monospace)",
-        fontSize: 13,
-        display: "flex",
-        alignItems: "center",
-        gap: 8,
-      }}
-    >
-      <style>{`
-        .cw-verb {
-          background-image: linear-gradient(100deg, ${CLAUDE} 43%, ${HILITE} 50%, ${CLAUDE} 57%);
-          background-size: 200% 100%;
-          -webkit-background-clip: text;
-          background-clip: text;
-          color: transparent;
-          -webkit-text-fill-color: transparent;
-          animation: cw-shine 2.8s linear infinite;
-        }
-        @keyframes cw-shine {
-          from { background-position: 100% 0; }
-          to   { background-position: -100% 0; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .cw-verb {
-            animation: none;
-            background-image: none;
-            color: ${CLAUDE};
-            -webkit-text-fill-color: ${CLAUDE};
-          }
-        }
-      `}</style>
-      <span aria-hidden style={{ color: CLAUDE, width: "1ch", display: "inline-block" }}>
-        {prefersReduced ? "✳" : GLYPHS[glyph]}
+    <div className={cn("flex items-center gap-2 font-mono text-[13px]", className)}>
+      {/* One line tall; the strip of glyphs steps up through it (110ms a frame). */}
+      <span aria-hidden className="inline-block h-[1lh] w-[1ch] overflow-hidden" style={{ color: CLAUDE }}>
+        <span className="flex flex-col animate-[cw-glyph_1.1s_steps(10)_infinite] motion-reduce:animate-none">
+          {GLYPHS.map((glyph, i) => (
+            <span key={i}>{glyph}</span>
+          ))}
+        </span>
       </span>
-      <span className="cw-verb">{verb}…</span>
+      {/* Gradient stops: CLAUDE 43%, HILITE 50%, CLAUDE 57%. */}
+      <span className="bg-[linear-gradient(100deg,#cd694a_43%,#e79475_50%,#cd694a_57%)] bg-[length:200%_100%] bg-clip-text text-transparent animate-[cw-shine_2.8s_linear_infinite] motion-reduce:animate-none motion-reduce:bg-none motion-reduce:text-[#cd694a]">
+        {verb}…
+      </span>
       <span style={{ color: DIM }}>
-        ({secs}s{tokens} · esc to interrupt)
+        ({seconds}s{tokens} · esc to interrupt)
       </span>
     </div>
   );
-}
-
-function usePrefersReducedMotion() {
-  const [reduced, setReduced] = React.useState(false);
-  React.useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReduced(mq.matches);
-    const on = () => setReduced(mq.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
-  return reduced;
 }

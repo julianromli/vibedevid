@@ -1,5 +1,5 @@
 import { Globe } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -22,22 +22,10 @@ const localeLabels: Record<Locale, { label: string; flag: string }> = {
 };
 
 export function LanguageSwitcher() {
+  // SSR and the client agree on the locale (the SSR HTML carries it, see
+  // lib/locale.ts), so the menu renders the same on both without a guard.
   const locale = useLocale();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  // Prevent hydration mismatch - render placeholder during SSR
-  if (!mounted) {
-    return (
-      <Button className="h-9 w-9" disabled size="icon" variant="ghost">
-        <Globe className="h-4 w-4" />
-        <span className="sr-only">Switch language</span>
-      </Button>
-    );
-  }
+  const { t } = useTranslation();
 
   const handleLocaleChange = (newLocale: Locale) => {
     if (newLocale === locale) {
@@ -60,7 +48,7 @@ export function LanguageSwitcher() {
       <DropdownMenuTrigger asChild>
         <Button className="h-9 w-9" size="icon" variant="ghost">
           <Globe className="h-4 w-4" />
-          <span className="sr-only">Switch language</span>
+          <span className="sr-only">{t("settings.switchLanguage")}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

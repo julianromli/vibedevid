@@ -104,7 +104,6 @@ describe("design token rules", () => {
       "components/ui/dialog.tsx",
       "components/ui/alert-dialog.tsx",
       "components/ui/sheet.tsx",
-      "components/ui/drawer.tsx",
     ]) {
       expect(readRepoFile(file), file).toMatch(MODAL_BACKDROP);
     }

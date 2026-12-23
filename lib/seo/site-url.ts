@@ -9,7 +9,7 @@ const TRAILING_SLASH_PATTERN = /\/$/u;
 const TRAILING_SLASHES_PATTERN = /\/+$/u;
 
 /** Apex host Google should index. No `www`, no legacy `vibedevid.com`. */
-export const CANONICAL_SITE_HOST = "vibedeveloper.id";
+const CANONICAL_SITE_HOST = "vibedeveloper.id";
 export const CANONICAL_SITE_ORIGIN = `https://${CANONICAL_SITE_HOST}`;
 export const JOIN_COMMUNITY_URL = "https://wa.vibedeveloper.id";
 
@@ -19,18 +19,13 @@ export const JOIN_COMMUNITY_URL = "https://wa.vibedeveloper.id";
  * `getSiteUrl()` also rewrites them so robots, sitemap, and canonical tags stay
  * on the apex even if an env var still holds the old domain.
  */
-export const SITE_HOST_ALIASES = new Set([
+const SITE_HOST_ALIASES = new Set([
   "www.vibedeveloper.id",
   "vibedevid.com",
   "www.vibedevid.com",
 ]);
 
 type EnvRecord = Record<string, string | undefined>;
-
-function isLikelySupabaseUrl(url: URL): boolean {
-  const host = normalizeHostname(url.hostname);
-  return host.endsWith(".supabase.co") || host.endsWith(".supabase.in");
-}
 
 function readWorkerEnv(name: string): string | undefined {
   const cfEnv = (globalThis as { __env__?: EnvRecord }).__env__;
@@ -60,7 +55,7 @@ function normalizeUrl(input: string | undefined | null): URL | null {
     return null;
   }
 
-  // Vercel commonly provides host-only env vars (no scheme)
+  // Accept host-only values (no scheme).
   const withScheme = URL_SCHEME_PATTERN.test(trimmed)
     ? trimmed
     : `https://${trimmed}`;
@@ -128,13 +123,9 @@ export function getSiteUrl(): string {
 
   for (const candidate of candidates) {
     const url = normalizeUrl(candidate);
-    if (!url) {
-      continue;
+    if (url) {
+      return originString(toCanonicalOrigin(url));
     }
-    if (isLikelySupabaseUrl(url)) {
-      continue;
-    }
-    return originString(toCanonicalOrigin(url));
   }
 
   return isDevelopmentRuntime()
@@ -157,7 +148,7 @@ const PATH_ALIASES: Record<string, string> = {
  * Collapse locale prefix, trailing slash, and known path aliases into one path.
  * Leaves API and asset paths unchanged.
  */
-export function canonicalizePublicPath(pathname: string): {
+function canonicalizePublicPath(pathname: string): {
   pathname: string;
   locale: "en" | null;
 } {
@@ -191,24 +182,7 @@ export function canonicalizePublicPath(pathname: string): {
   return { pathname: path, locale };
 }
 
-/** True when the path change is only the `/en` prefix, with no slash or alias change. */
-function isLocaleOnlyPathChange(pathname: string): boolean {
-  if (!(pathname === "/en" || pathname.startsWith("/en/"))) {
-    return false;
-  }
-
-  const rest = pathname.slice("/en".length);
-  const path = rest === "" ? "/" : rest;
-  if (path.length > 1 && path.endsWith("/")) {
-    return false;
-  }
-  if (PATH_ALIASES[path]) {
-    return false;
-  }
-  return true;
-}
-
-export interface IndexableRedirect {
+interface IndexableRedirect {
   locale: "en" | null;
   location: string;
   /**
@@ -224,9 +198,7 @@ export interface IndexableRedirect {
  * not have to follow a chain.
  * Returns null when the request is already canonical.
  */
-export function getIndexableRedirect(
-  request: Request
-): IndexableRedirect | null {
+function getIndexableRedirect(request: Request): IndexableRedirect | null {
   let requestUrl: URL;
   try {
     requestUrl = new URL(request.url);
@@ -247,10 +219,11 @@ export function getIndexableRedirect(
   }
 
   const origin = hostNeedsRedirect ? CANONICAL_SITE_ORIGIN : requestUrl.origin;
+  // Locale-only when stripping `/en` alone already gives the canonical path.
   const localeOnly =
     nextPath.locale === "en" &&
     !hostNeedsRedirect &&
-    isLocaleOnlyPathChange(requestUrl.pathname);
+    (requestUrl.pathname.slice("/en".length) || "/") === nextPath.pathname;
   return {
     location: `${origin}${nextPath.pathname}${requestUrl.search}`,
     locale: nextPath.locale,
@@ -258,11 +231,11 @@ export function getIndexableRedirect(
   };
 }
 
-/** @see getIndexableRedirect */
-export function getCanonicalHostRedirect(request: Request): string | null {
-  return getIndexableRedirect(request)?.location ?? null;
-}
-
+/**
+ * Redirect alias hosts (`www`, legacy `vibedevid.com`) and public path aliases
+ * to the canonical URL. GET/HEAD use 301; other methods use 308 so POST bodies
+ * stay intact. Runs for every path, including `/robots.txt` and `/sitemap.xml`.
+ */
 export function canonicalHostRedirectResponse(
   request: Request
 ): Response | null {

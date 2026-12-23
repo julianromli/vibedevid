@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
-import { applyFilters } from "@/lib/events-utils";
+import {
+  applyFilters,
+  formatEventDateRange,
+  formatEventTime,
+} from "@/lib/events-utils";
 import type { AIEvent } from "@/types/events";
 
 function makeEvent(
@@ -75,5 +79,73 @@ describe("applyFilters — sort", () => {
       "earlier-upcoming",
       "past-event",
     ]);
+  });
+});
+
+describe("applyFilters — filters", () => {
+  const online = makeEvent({
+    id: "online-meetup",
+    date: "2030-03-01",
+    time: "19:00",
+    category: "meetup",
+    locationType: "online",
+  });
+
+  it("keeps only events matching category and location", () => {
+    const events = [earlierUpcoming, online, laterUpcoming];
+
+    expect(
+      applyFilters(events, { category: "meetup" }).map((e) => e.id)
+    ).toEqual(["online-meetup"]);
+    expect(
+      applyFilters(events, { locationType: "offline", sort: "latest" }).map(
+        (e) => e.id
+      )
+    ).toEqual(["later-upcoming", "earlier-upcoming"]);
+    expect(
+      applyFilters(events, { category: "All", locationType: "All" })
+    ).toHaveLength(3);
+  });
+});
+
+describe("formatEventDateRange", () => {
+  it("formats a single start in the given locale", () => {
+    const text = formatEventDateRange(
+      { date: "2030-01-15", time: "09:00" },
+      "en"
+    );
+    expect(text).toContain("Jan 15, 2030");
+    expect(text).toContain("9:00");
+  });
+
+  it("formats a same-day range once with both times", () => {
+    const text = formatEventDateRange(
+      { date: "2030-01-15", time: "09:00", endTime: "17:30:00" },
+      "en"
+    );
+    expect(text.match(/2030/gu)).toHaveLength(1);
+    expect(text).toContain("5:30");
+  });
+
+  it("falls back to the raw values when they do not parse", () => {
+    expect(
+      formatEventDateRange({ date: "soon", time: "09:00 - 1 Mar" }, "id")
+    ).toBe("soon, 09:00 - 1 Mar");
+  });
+});
+
+describe("formatEventTime", () => {
+  it("drops the seconds from a database time", () => {
+    expect(formatEventTime("18:30:00")).toBe("18:30");
+    expect(formatEventTime("9:05:00.000")).toBe("09:05");
+    expect(formatEventTime("18:30")).toBe("18:30");
+  });
+
+  it("shows only the time from an older 'time - date' value", () => {
+    expect(formatEventTime("09:00:00 - 1 Mar 2025")).toBe("09:00");
+  });
+
+  it("shows text that is not a clock time as it is", () => {
+    expect(formatEventTime(" TBA ")).toBe("TBA");
   });
 });

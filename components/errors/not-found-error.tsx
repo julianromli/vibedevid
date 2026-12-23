@@ -4,7 +4,7 @@ import { Button } from "../ui/button";
 
 export default function NotFoundError() {
   return (
-    <div className="h-svh">
+    <main className="h-svh outline-none" id="main-content" tabIndex={-1}>
       <title>Halaman tidak ditemukan | VibeDev ID</title>
       <meta content="noindex, nofollow" name="robots" />
       <meta
@@ -25,6 +25,6 @@ export default function NotFoundError() {
           </Button>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

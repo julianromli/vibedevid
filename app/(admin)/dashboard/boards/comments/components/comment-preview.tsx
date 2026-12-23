@@ -1,5 +1,5 @@
-import { IconFileText, IconTrash, IconX } from "@tabler/icons-react";
 import { Link, useRouter } from "@tanstack/react-router";
+import { FileText, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -38,7 +38,7 @@ export function CommentPreview({
             : "Report dismissed"
         );
         onOpenChange(false);
-        router.invalidate();
+        await router.invalidate();
       } else {
         toast.error(result.error || "Failed to process report");
       }
@@ -115,7 +115,7 @@ export function CommentPreview({
               <div>
                 <p className="text-muted-foreground">Entity</p>
                 <div className="flex items-center gap-1">
-                  <IconFileText className="h-3.5 w-3.5" />
+                  <FileText className="h-3.5 w-3.5" />
                   {entityUrl ? (
                     <Link
                       className="text-primary max-w-[150px] truncate hover:underline"
@@ -152,7 +152,7 @@ export function CommentPreview({
               onClick={() => handleAction("delete")}
               variant="destructive"
             >
-              <IconTrash className="mr-1 h-4 w-4" />
+              <Trash2 className="mr-1 h-4 w-4" />
               Delete Comment
             </Button>
             <Button
@@ -160,7 +160,7 @@ export function CommentPreview({
               onClick={() => handleAction("dismiss")}
               variant="outline"
             >
-              <IconX className="mr-1 h-4 w-4" />
+              <X className="mr-1 h-4 w-4" />
               Dismiss Report
             </Button>
           </div>

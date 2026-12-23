@@ -15,7 +15,6 @@ import {
   DEFAULT_PAGE_SIZE,
   ProjectUpdateSchema,
 } from "@/lib/actions/admin/schemas";
-import { requireAdmin } from "@/lib/auth/permissions";
 import { getDb } from "@/lib/db";
 import { containsPattern } from "@/lib/db/like-pattern";
 import { toProjectDto } from "@/lib/db/mappers";
@@ -27,7 +26,7 @@ import {
   users,
   views,
 } from "@/lib/db/schema";
-import { requireUser } from "@/lib/server/auth";
+import { requireAdminUser } from "@/lib/server/auth";
 
 export interface AdminProject {
   author: {
@@ -67,12 +66,6 @@ export interface ProjectFilters {
   status?: "all" | "featured" | "regular";
 }
 
-async function checkAdminAccess() {
-  const user = await requireUser();
-  await requireAdmin(user.id);
-  return user;
-}
-
 function countsByProjectId(
   rows: { projectId: number | null; total: number }[]
 ): Record<number, number> {
@@ -91,7 +84,7 @@ export async function getAllProjects(
   pageSize: number = DEFAULT_PAGE_SIZE
 ): Promise<GetAllProjectsResult> {
   try {
-    await checkAdminAccess();
+    await requireAdminUser();
 
     const db = getDb();
     const conditions: (SQL | undefined)[] = [];
@@ -218,7 +211,7 @@ export async function adminUpdateProject(
   updates: Partial<AdminProject>
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    await checkAdminAccess();
+    await requireAdminUser();
 
     const parsed = ProjectUpdateSchema.safeParse({
       title: updates.title,
@@ -278,35 +271,27 @@ export async function adminDeleteProject(
   projectId: number
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    await checkAdminAccess();
+    await requireAdminUser();
 
     const db = getDb();
 
-    const [existing] = await db
-      .select({ imageKeys: projects.imageKeys })
-      .from(projects)
-      .where(eq(projects.id, projectId))
-      .limit(1);
-
-    const deletedRows = await db
+    const [deleted] = await db
       .delete(projects)
       .where(eq(projects.id, projectId))
-      .returning({ id: projects.id });
+      .returning({ imageKeys: projects.imageKeys });
 
-    if (!deletedRows.length) {
+    if (!deleted) {
       return { success: false, error: "Project could not be deleted" };
     }
 
-    if (existing?.imageKeys?.length) {
+    if (deleted.imageKeys?.length) {
       try {
         const { deleteUploadthingFiles } = await import("@/lib/uploadthing");
-        const { forgetProjectUpload } = await import(
+        const { forgetProjectUploads } = await import(
           "@/lib/server/project-uploads"
         );
-        await deleteUploadthingFiles(existing.imageKeys);
-        await Promise.all(
-          existing.imageKeys.map((key) => forgetProjectUpload(key))
-        );
+        await deleteUploadthingFiles(deleted.imageKeys);
+        await forgetProjectUploads(deleted.imageKeys);
       } catch (cleanupError) {
         console.warn("Failed to delete admin project images:", cleanupError);
       }
@@ -328,7 +313,7 @@ export async function toggleProjectFeatured(
   featured: boolean
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    await checkAdminAccess();
+    await requireAdminUser();
 
     const db = getDb();
     const updatedRows = await db
@@ -359,7 +344,7 @@ export async function getProjectCategories(): Promise<{
   error?: string;
 }> {
   try {
-    await checkAdminAccess();
+    await requireAdminUser();
 
     const db = getDb();
     const data = await db

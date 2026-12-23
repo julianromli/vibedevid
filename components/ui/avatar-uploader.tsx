@@ -1,6 +1,7 @@
 import React from "react";
 import type { Area, Point } from "react-easy-crop";
 import Cropper from "react-easy-crop";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,17 +9,19 @@ import {
   Modal,
   ModalBody,
   ModalContent,
+  ModalDescription,
   ModalFooter,
   ModalHeader,
   ModalTitle,
   ModalTrigger,
 } from "@/components/ui/modal";
+import { uploadErrorMessage } from "@/lib/upload-error";
+
+const ACCEPTED_TYPES = ["jpeg", "jpg", "png", "webp"];
+const MAX_SIZE_MB = 20;
 
 interface Props {
-  acceptedTypes?: string[]; // default jpg, jpeg, png, webp
-  aspect?: number; // default 1 (square)
   children: React.ReactNode;
-  maxSizeMB?: number; // default 20
   /** Controlled open state. Lets a separate button open the uploader. */
   onOpenChange?: (open: boolean) => void;
   onUpload: (file: File) => Promise<{ success: boolean }>;
@@ -56,12 +59,10 @@ export function isAcceptedImage(file: File, acceptedTypes: string[]): boolean {
 export function AvatarUploader({
   children,
   onUpload,
-  aspect = 1,
-  maxSizeMB = 20,
-  acceptedTypes = ["jpeg", "jpg", "png", "webp"],
   open: controlledOpen,
   onOpenChange: controlledOnOpenChange,
 }: Props) {
+  const { t } = useTranslation("common");
   const [crop, setCrop] = React.useState<Point>({ x: 0, y: 0 });
   const [zoom, setZoom] = React.useState<number>(1);
 
@@ -111,12 +112,12 @@ export function AvatarUploader({
       return;
     }
 
-    if (!isAcceptedImage(file, acceptedTypes)) {
+    if (!isAcceptedImage(file, ACCEPTED_TYPES)) {
       toast.error("Selected file is not a supported image type");
       e.target.value = "";
       return;
     }
-    if (file.size / (1024 * 1024) >= maxSizeMB) {
+    if (file.size / (1024 * 1024) >= MAX_SIZE_MB) {
       toast.error("Selected image is too large");
       e.target.value = "";
       return;
@@ -157,24 +158,21 @@ export function AvatarUploader({
       }
       controlledOnOpenChange?.(false);
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Failed to update image"
-      );
+      toast.error(uploadErrorMessage(error));
     } finally {
       setIsPending(false);
     }
   };
 
   return (
-    <Modal
-      drawerDismissible={!photo.file}
-      onOpenChange={onOpenChange}
-      open={open}
-    >
+    <Modal onOpenChange={onOpenChange} open={open}>
       <ModalTrigger asChild>{children}</ModalTrigger>
       <ModalContent className="h-max md:max-w-md">
         <ModalHeader>
           <ModalTitle>Upload Image</ModalTitle>
+          <ModalDescription className="sr-only">
+            {t("uploadImageDescription")}
+          </ModalDescription>
         </ModalHeader>
         <ModalBody className="space-y-2">
           <Input
@@ -187,7 +185,7 @@ export function AvatarUploader({
           {photo.file ? (
             <div className="bg-accent relative aspect-square w-full overflow-hidden rounded-lg">
               <Cropper
-                aspect={aspect}
+                aspect={1}
                 classes={{
                   containerClassName: isPending
                     ? "opacity-80 pointer-events-none"
@@ -209,6 +207,7 @@ export function AvatarUploader({
             className="w-full"
             disabled={isPending}
             onClick={() => onOpenChange(false)}
+            type="button"
             variant="outline"
           >
             Cancel
@@ -237,39 +236,10 @@ const createImage = (url: string): Promise<HTMLImageElement> =>
     image.src = url;
   });
 
-function getRadianAngle(degreeValue: number): number {
-  return (degreeValue * Math.PI) / 180;
-}
-
-/**
- * Returns the new bounding area of a rotated rectangle.
- */
-function rotateSize(
-  width: number,
-  height: number,
-  rotation: number
-): { width: number; height: number } {
-  const rotRad = getRadianAngle(rotation);
-
-  return {
-    width:
-      Math.abs(Math.cos(rotRad) * width) + Math.abs(Math.sin(rotRad) * height),
-    height:
-      Math.abs(Math.sin(rotRad) * width) + Math.abs(Math.cos(rotRad) * height),
-  };
-}
-
-interface Flip {
-  horizontal: boolean;
-  vertical: boolean;
-}
-
 async function getCroppedImg(
   imageSrc: string,
   pixelCrop: Area,
-  mimeType: string,
-  rotation = 0,
-  flip: Flip = { horizontal: false, vertical: false }
+  mimeType: string
 ): Promise<Blob> {
   const image = await createImage(imageSrc);
   const canvas = document.createElement("canvas");
@@ -279,42 +249,19 @@ async function getCroppedImg(
     throw new Error("Failed to create 2D context");
   }
 
-  const rotRad = getRadianAngle(rotation);
-
-  // calculate bounding box of the rotated image
-  const { width: bBoxWidth, height: bBoxHeight } = rotateSize(
-    image.width,
-    image.height,
-    rotation
-  );
-
-  // set canvas size to match the bounding box
-  canvas.width = bBoxWidth;
-  canvas.height = bBoxHeight;
-
-  // translate canvas context to a central location to allow rotating and flipping around the center
-  ctx.translate(bBoxWidth / 2, bBoxHeight / 2);
-  ctx.rotate(rotRad);
-  ctx.scale(flip.horizontal ? -1 : 1, flip.vertical ? -1 : 1);
-  ctx.translate(-image.width / 2, -image.height / 2);
-
-  // draw rotated image
-  ctx.drawImage(image, 0, 0);
-
-  // extract cropped image
-  const data = ctx.getImageData(
+  canvas.width = pixelCrop.width;
+  canvas.height = pixelCrop.height;
+  ctx.drawImage(
+    image,
     pixelCrop.x,
     pixelCrop.y,
     pixelCrop.width,
+    pixelCrop.height,
+    0,
+    0,
+    pixelCrop.width,
     pixelCrop.height
   );
-
-  // set canvas width to final desired crop size - this clears context
-  canvas.width = pixelCrop.width;
-  canvas.height = pixelCrop.height;
-
-  // paste cropped image
-  ctx.putImageData(data, 0, 0);
 
   // Encode in the original format (browsers fall back to PNG if unsupported).
   return new Promise((resolve, reject) => {

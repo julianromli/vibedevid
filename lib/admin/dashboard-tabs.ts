@@ -10,6 +10,7 @@ export const DASHBOARD_TAB_VALUES = [
   "users",
   "admin-management",
   "comments",
+  "videos",
 ] as const;
 
 export type DashboardTabValue = (typeof DASHBOARD_TAB_VALUES)[number];
@@ -17,13 +18,15 @@ export type DashboardTabValue = (typeof DASHBOARD_TAB_VALUES)[number];
 export const DEFAULT_DASHBOARD_TAB: DashboardTabValue = "overview";
 
 /**
- * Boards a moderator may open: the moderation queues. Every other board is
- * admin-only (and its data actions also require admin server-side).
+ * Boards a moderator may open: the moderation queues and homepage videos.
+ * Every other board is admin-only (and its data actions also require admin
+ * server-side).
  */
 export const MODERATOR_DASHBOARD_TABS = [
   "events-approval",
   "testimonials",
   "comments",
+  "videos",
 ] as const satisfies readonly DashboardTabValue[];
 
 /** Landing board for moderators, who cannot open the overview. */

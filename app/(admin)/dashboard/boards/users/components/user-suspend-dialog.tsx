@@ -45,7 +45,7 @@ export function UserSuspendDialog({
             : "User suspended successfully"
         );
         onOpenChange(false);
-        router.invalidate();
+        await router.invalidate();
       } else {
         toast.error(result.error || "Failed to update suspension status");
       }

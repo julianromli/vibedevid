@@ -41,7 +41,7 @@ export function UserRoleDialog({
       if (result.success) {
         toast.success("User role updated successfully");
         onOpenChange(false);
-        router.invalidate();
+        await router.invalidate();
       } else {
         toast.error(result.error || "Failed to update role");
       }

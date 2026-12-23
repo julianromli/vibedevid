@@ -1,22 +1,9 @@
 import { getRequest, getRequestHeaders } from "@tanstack/react-start/server";
 import { eq, lt } from "drizzle-orm";
-import {
-  isAdminOrModerator,
-  requireAdmin,
-  requireAdminOrModerator,
-} from "@/lib/auth/permissions";
-import { createUserProfile } from "@/lib/auth/profile";
+import { requireAdmin, requireAdminOrModerator } from "@/lib/auth/permissions";
 import { getAuth } from "@/lib/auth/server";
 import { getDb } from "@/lib/db";
 import { authSession, authVerification, users } from "@/lib/db/schema";
-
-export interface SessionUser {
-  email: string;
-  emailVerified: boolean;
-  id: string;
-  image?: string | null;
-  name: string;
-}
 
 type ServerSession = Awaited<
   ReturnType<ReturnType<typeof getAuth>["api"]["getSession"]>
@@ -25,7 +12,7 @@ type ServerSession = Awaited<
 /**
  * Request-scoped cache for the resolved session. The homepage (and most pages)
  * resolve the session multiple times per request — root `beforeLoad`, route
- * loaders, and data helpers like `getBatchLikeStatus` all call
+ * loaders, and server functions all call
  * `getServerSession()`. Each call is an auth roundtrip, so on Cloudflare Workers
  * the duplicates add up to hundreds of ms of server response time.
  *
@@ -94,6 +81,12 @@ export async function getServerSession(requestHeaders?: Headers) {
   return pending;
 }
 
+/**
+ * The signed-in user's profile, or null when signed out. The `users` row is
+ * created by the `create_profile_for_auth_user` DB trigger
+ * (scripts/migrations/10_email_otp_signup_trigger.sql), so a missing row means
+ * there is no usable profile.
+ */
 export async function getCurrentUser() {
   const session = await getServerSession();
   if (!session?.user) {
@@ -101,38 +94,30 @@ export async function getCurrentUser() {
   }
 
   const db = getDb();
-  let [profile] = await db
-    .select()
+  const [profile] = await db
+    .select({
+      id: users.id,
+      username: users.username,
+      displayName: users.displayName,
+      avatarUrl: users.avatarUrl,
+      role: users.role,
+    })
     .from(users)
     .where(eq(users.id, session.user.id))
     .limit(1);
 
   if (!profile) {
-    await createUserProfile({
-      id: session.user.id,
-      email: session.user.email,
-      name: session.user.name,
-      image: session.user.image,
-    });
-    [profile] = await db
-      .select()
-      .from(users)
-      .where(eq(users.id, session.user.id))
-      .limit(1);
-
-    if (!profile) {
-      throw new Error(
-        `Missing profile for authenticated user ${session.user.id}`
-      );
-    }
+    return null;
   }
 
+  const avatar = profile.avatarUrl || "/placeholder.svg";
   return {
     id: profile.id,
     name: profile.displayName,
+    displayName: profile.displayName,
     email: session.user.email,
-    avatar: profile.avatarUrl || "/placeholder.svg",
-    avatar_url: profile.avatarUrl || "/placeholder.svg",
+    avatar,
+    avatar_url: avatar,
     username: profile.username,
     role: profile.role,
   };
@@ -144,14 +129,6 @@ export async function requireUser() {
     throw new Error("Unauthorized");
   }
   return session.user;
-}
-
-export async function requireCurrentUser() {
-  const user = await getCurrentUser();
-  if (!user) {
-    throw new Error("Unauthorized");
-  }
-  return user;
 }
 
 /** Signed-in admin, or throws. Returns the session user. */
@@ -166,34 +143,4 @@ export async function requireStaffUser() {
   const user = await requireUser();
   await requireAdminOrModerator(user.id);
   return user;
-}
-
-export async function requireAdminOrModeratorUser() {
-  const user = await requireUser();
-  const db = getDb();
-  const [profile] = await db
-    .select({ role: users.role })
-    .from(users)
-    .where(eq(users.id, user.id))
-    .limit(1);
-
-  if (!isAdminOrModerator(profile?.role)) {
-    throw new Error("Unauthorized: admin or moderator access required");
-  }
-
-  return user;
-}
-
-export async function checkProjectOwnership(
-  authorUsername: string,
-  userId: string
-) {
-  const db = getDb();
-  const [row] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.username, authorUsername))
-    .limit(1);
-
-  return row?.id === userId;
 }

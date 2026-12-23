@@ -95,10 +95,6 @@ function useOtpFocus({
   const primaryRef = useRef<HTMLButtonElement>(null);
   const shakeRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
-
   // Wrong code or a fresh code: focus slot 1. Blocked: focus the primary button.
   // The shake runs on the wrapper through the Web Animations API so the input is
   // never remounted (a remount drops the focus we just set).
@@ -323,6 +319,7 @@ export function OtpStep({
               aria-invalid={wrong || undefined}
               aria-label={t("code.label")}
               autoComplete="one-time-code"
+              autoFocus
               // Digits stay readable while the code is being checked.
               containerClassName={cn(
                 "justify-center",

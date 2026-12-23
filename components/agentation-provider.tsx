@@ -21,7 +21,9 @@ export function AgentationProvider() {
   const [Component, setComponent] = useState<ComponentType | null>(null);
 
   useEffect(() => {
-    if (process.env.NODE_ENV !== "development" || !canUseLocalStorage()) {
+    // import.meta.env.DEV is a build-time constant, so production builds drop
+    // the import below entirely (agentation is a devDependency).
+    if (!(import.meta.env.DEV && canUseLocalStorage())) {
       return;
     }
 

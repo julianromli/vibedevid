@@ -1,4 +1,4 @@
-import { redirect } from "@tanstack/react-router";
+import { z } from "zod";
 import { getPrivilegedUsers } from "@/lib/actions/admin/admins";
 import { getReportedComments } from "@/lib/actions/admin/comments";
 import { getAllPosts, getAllTags } from "@/lib/actions/admin/posts";
@@ -7,20 +7,35 @@ import {
   getProjectCategories,
 } from "@/lib/actions/admin/projects";
 import { getAllUsers } from "@/lib/actions/admin/users";
+import { listVibeVideos } from "@/lib/actions/admin/vibe-videos";
+import type {
+  CategoryCount,
+  CommunityHealthCounts,
+  ContentGrowthPoint,
+  PlatformStats,
+  RoleCount,
+  StatusCount,
+  TrendingItem,
+} from "@/lib/actions/analytics";
+import {
+  getAnalyticsTimeSeries,
+  getCommunityHealthCounts,
+  getContentGrowthTimeSeries,
+  getMostViewedPosts,
+  getMostViewedProjects,
+  getPeriodSignupStats,
+  getPlatformStats,
+  getPostsByStatus,
+  getProjectsByCategory,
+  getUsersByRole,
+} from "@/lib/actions/analytics";
 import { getPendingEvents } from "@/lib/actions/events";
 import type { AdminTestimonialsFilter } from "@/lib/actions/testimonials";
 import { listAdminTestimonials } from "@/lib/actions/testimonials";
 import type { DashboardTabValue } from "@/lib/admin/dashboard-tabs";
-import {
-  canAccessDashboard,
-  canAccessDashboardTab,
-  DEFAULT_DASHBOARD_TAB,
-  defaultDashboardTabForRole,
-  resolveDashboardTab,
-} from "@/lib/admin/dashboard-tabs";
-import { getUserRole } from "@/lib/auth/permissions";
-import { requireUser } from "@/lib/server/auth";
 import { isTestimonialStatus } from "@/lib/testimonial-form-utils";
+import type { DashboardSearch } from "./dashboard-search";
+import { DEFAULT_DASHBOARD_DAYS } from "./dashboard-search";
 
 type ProjectsResult = Awaited<ReturnType<typeof getAllProjects>>;
 type CategoriesResult = Awaited<ReturnType<typeof getProjectCategories>>;
@@ -31,16 +46,50 @@ type ReportsResult = Awaited<ReturnType<typeof getReportedComments>>;
 type PendingEventsResult = Awaited<ReturnType<typeof getPendingEvents>>;
 type TestimonialsResult = Awaited<ReturnType<typeof listAdminTestimonials>>;
 type PrivilegedResult = Awaited<ReturnType<typeof getPrivilegedUsers>>;
+type VideosResult = Awaited<ReturnType<typeof listVibeVideos>>;
+
+/** One day of views, likes and comments ("YYYY-MM-DD" date). */
+export interface EngagementPoint {
+  comments: number;
+  date: string;
+  likes: number;
+  views: number;
+}
 
 /**
  * One payload member per board tab. The `kind` discriminator lets the route's
  * panel exhaustively narrow without spreading `any`.
- *
- * `client-fetched` covers overview/analytics — those boards load their own
- * data client-side and receive no server payload.
  */
 export type DashboardBoardData =
-  | { kind: "client-fetched" }
+  | {
+      kind: "overview";
+      days: number;
+      stats: PlatformStats | null;
+      timeSeries: EngagementPoint[];
+      topProjects: TrendingItem[];
+      topPosts: TrendingItem[];
+    }
+  | {
+      kind: "analytics";
+      days: number;
+      periodStats: {
+        new_users: number;
+        new_projects: number;
+        new_posts: number;
+      };
+      contentGrowth: ContentGrowthPoint[];
+      engagement: EngagementPoint[];
+      categories: CategoryCount[];
+      roles: RoleCount[];
+      postStatuses: StatusCount[];
+      health: CommunityHealthCounts | null;
+      error?: string;
+    }
+  | {
+      kind: "videos";
+      videos: VideosResult["videos"];
+      error?: VideosResult["error"];
+    }
   | {
       kind: "projects";
       projects: ProjectsResult["projects"];
@@ -87,17 +136,95 @@ export type DashboardBoardData =
       result: PrivilegedResult;
     };
 
-export interface DashboardSearchParams {
-  category?: string;
-  page?: string;
-  role?: string;
-  search?: string;
-  status?: string;
-  tab?: string;
+// Each board reads `status` as its own enum; values for other boards are ignored.
+const projectStatusSchema = z
+  .enum(["featured", "regular"])
+  .optional()
+  .catch(undefined);
+const postStatusSchema = z
+  .enum(["draft", "published", "archived"])
+  .optional()
+  .catch(undefined);
+const userStatusSchema = z
+  .enum(["active", "suspended"])
+  .optional()
+  .catch(undefined);
+const reportStatusSchema = z
+  .enum(["pending", "reviewed", "dismissed"])
+  .optional()
+  .catch(undefined);
+
+function toEngagementPoints(
+  data: Awaited<ReturnType<typeof getAnalyticsTimeSeries>>["data"]
+): EngagementPoint[] {
+  if (!data) {
+    return [];
+  }
+  return data.dates.map((date, i) => ({
+    date,
+    views: data.views[i] || 0,
+    likes: data.likes[i] || 0,
+    comments: data.comments[i] || 0,
+  }));
 }
 
-function parsePage(page?: string): number {
-  return page ? Number.parseInt(page, 10) || 1 : 1;
+async function loadOverview(days: number): Promise<DashboardBoardData> {
+  const [statsResult, timeSeriesResult, projectsResult, postsResult] =
+    await Promise.all([
+      getPlatformStats(),
+      getAnalyticsTimeSeries(days),
+      getMostViewedProjects(10),
+      getMostViewedPosts(10),
+    ]);
+
+  return {
+    kind: "overview",
+    days,
+    stats: statsResult.stats ?? null,
+    timeSeries: toEngagementPoints(timeSeriesResult.data),
+    topProjects: projectsResult.projects ?? [],
+    topPosts: postsResult.posts ?? [],
+  };
+}
+
+async function loadAnalytics(days: number): Promise<DashboardBoardData> {
+  const [period, growth, engagement, categories, roles, statuses, health] =
+    await Promise.all([
+      getPeriodSignupStats(days),
+      getContentGrowthTimeSeries(days),
+      getAnalyticsTimeSeries(days),
+      getProjectsByCategory(8),
+      getUsersByRole(),
+      getPostsByStatus(),
+      getCommunityHealthCounts(),
+    ]);
+
+  const failed = [
+    period,
+    growth,
+    engagement,
+    categories,
+    roles,
+    statuses,
+    health,
+  ].find((result) => !result.success);
+
+  return {
+    kind: "analytics",
+    days,
+    periodStats: {
+      new_users: period.new_users || 0,
+      new_projects: period.new_projects || 0,
+      new_posts: period.new_posts || 0,
+    },
+    contentGrowth: growth.data ?? [],
+    engagement: toEngagementPoints(engagement.data),
+    categories: categories.categories ?? [],
+    roles: roles.roles ?? [],
+    postStatuses: statuses.statuses ?? [],
+    health: health.counts ?? null,
+    error: failed ? (failed.error ?? "Failed to load analytics") : undefined,
+  };
 }
 
 /**
@@ -107,21 +234,22 @@ function parsePage(page?: string): number {
  */
 export async function loadDashboardBoardData(
   tab: DashboardTabValue,
-  search: DashboardSearchParams
+  search: DashboardSearch
 ): Promise<DashboardBoardData> {
-  const page = parsePage(search.page);
+  const page = search.page ?? 1;
+  const days = search.days ?? DEFAULT_DASHBOARD_DAYS;
 
   switch (tab) {
+    case "overview":
+      return await loadOverview(days);
+    case "analytics":
+      return await loadAnalytics(days);
     case "projects": {
       const [{ projects, totalCount, error }, { categories }] =
         await Promise.all([
           getAllProjects(
             {
-              status: search.status as
-                | "all"
-                | "featured"
-                | "regular"
-                | undefined,
+              status: projectStatusSchema.parse(search.status),
               category: search.category,
               search: search.search,
             },
@@ -143,12 +271,7 @@ export async function loadDashboardBoardData(
       const [{ posts, totalCount, error }, { tags }] = await Promise.all([
         getAllPosts(
           {
-            status: search.status as
-              | "all"
-              | "draft"
-              | "published"
-              | "archived"
-              | undefined,
+            status: postStatusSchema.parse(search.status),
             search: search.search,
           },
           page,
@@ -162,13 +285,8 @@ export async function loadDashboardBoardData(
       const { users, totalCount, error } = await getAllUsers(
         {
           search: search.search,
-          role: search.role as
-            | "all"
-            | "admin"
-            | "moderator"
-            | "user"
-            | undefined,
-          status: search.status as "all" | "active" | "suspended" | undefined,
+          role: search.role,
+          status: userStatusSchema.parse(search.status),
         },
         page,
         20
@@ -178,12 +296,7 @@ export async function loadDashboardBoardData(
     case "comments": {
       const { reports, totalCount, error } = await getReportedComments(
         {
-          status: search.status as
-            | "all"
-            | "pending"
-            | "reviewed"
-            | "dismissed"
-            | undefined,
+          status: reportStatusSchema.parse(search.status),
         },
         page,
         20
@@ -206,36 +319,14 @@ export async function loadDashboardBoardData(
       const result = await getPrivilegedUsers();
       return { kind: "admin-management", result };
     }
-    default:
-      return { kind: "client-fetched" };
+    case "videos": {
+      const { videos, error } = await listVibeVideos();
+      return { kind: "videos", videos, error };
+    }
+    default: {
+      // Compile-time check: a new tab without a case fails tsc here.
+      const unhandled: never = tab;
+      return unhandled;
+    }
   }
-}
-
-/**
- * Resolve the board the signed-in viewer asked for and load its data.
- * Admins may open every board; moderators only the moderation boards. A
- * board the viewer cannot open redirects to their default board, and a
- * viewer who is neither admin nor moderator is sent home. This is a UI gate:
- * admin-only data actions also enforce requireAdmin themselves.
- */
-export async function loadDashboardForViewer(
-  search: DashboardSearchParams
-): Promise<{ activeTab: DashboardTabValue; boardData: DashboardBoardData }> {
-  const user = await requireUser();
-  const role = await getUserRole(user.id);
-  if (!canAccessDashboard(role)) {
-    throw redirect({ to: "/" });
-  }
-
-  const activeTab = resolveDashboardTab(search.tab);
-  if (!canAccessDashboardTab(role, activeTab)) {
-    const fallback = defaultDashboardTabForRole(role);
-    throw redirect({
-      to: "/dashboard",
-      search: fallback === DEFAULT_DASHBOARD_TAB ? {} : { tab: fallback },
-    });
-  }
-
-  const boardData = await loadDashboardBoardData(activeTab, search);
-  return { activeTab, boardData };
 }

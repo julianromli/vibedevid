@@ -1,13 +1,14 @@
 import {
-  IconCalendarEvent,
-  IconFolder,
-  IconLayoutDashboard,
-  IconMessageCircle,
-  IconNews,
-  IconQuote,
-  IconShield,
-  IconUsers,
-} from "@tabler/icons-react";
+  CalendarDays,
+  Folder,
+  LayoutDashboard,
+  MessageCircle,
+  Newspaper,
+  Quote,
+  Shield,
+  Users,
+} from "lucide-react";
+import { BrandYoutube } from "@/components/icons/brand-icons";
 import {
   canAccessDashboardTab,
   DEFAULT_DASHBOARD_TAB,
@@ -23,7 +24,7 @@ export const sidebarData: { navGroups: NavGroup[] } = {
       items: [
         {
           title: "Dashboard",
-          icon: IconLayoutDashboard,
+          icon: LayoutDashboard,
           items: [
             {
               title: "Overview",
@@ -43,22 +44,27 @@ export const sidebarData: { navGroups: NavGroup[] } = {
         {
           title: "Projects",
           url: "/dashboard?tab=projects",
-          icon: IconFolder,
+          icon: Folder,
         },
         {
           title: "Blog Posts",
           url: "/dashboard?tab=blog",
-          icon: IconNews,
+          icon: Newspaper,
         },
         {
           title: "Events",
           url: "/dashboard?tab=events-approval",
-          icon: IconCalendarEvent,
+          icon: CalendarDays,
         },
         {
           title: "Testimonials",
           url: "/dashboard?tab=testimonials",
-          icon: IconQuote,
+          icon: Quote,
+        },
+        {
+          title: "Homepage videos",
+          url: "/dashboard?tab=videos",
+          icon: BrandYoutube,
         },
       ],
     },
@@ -68,17 +74,17 @@ export const sidebarData: { navGroups: NavGroup[] } = {
         {
           title: "Users",
           url: "/dashboard?tab=users",
-          icon: IconUsers,
+          icon: Users,
         },
         {
           title: "Admin management",
           url: "/dashboard?tab=admin-management",
-          icon: IconShield,
+          icon: Shield,
         },
         {
           title: "Comments",
           url: "/dashboard?tab=comments",
-          icon: IconMessageCircle,
+          icon: MessageCircle,
         },
       ],
     },

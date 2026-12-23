@@ -1,11 +1,11 @@
-import {
-  IconBan,
-  IconChartBar,
-  IconDotsVertical,
-  IconShield,
-  IconUserCheck,
-} from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
+import {
+  Ban,
+  ChartColumn,
+  EllipsisVertical,
+  Shield,
+  UserCheck,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -32,8 +32,12 @@ export function UserActions({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button size="sm" variant="ghost">
-          <IconDotsVertical className="h-4 w-4" />
+        <Button
+          aria-label={`Actions for ${user.display_name}`}
+          size="sm"
+          variant="ghost"
+        >
+          <EllipsisVertical aria-hidden="true" className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
@@ -44,20 +48,20 @@ export function UserActions({
             target="_blank"
             to="/$username"
           >
-            <IconUserCheck className="mr-2 h-4 w-4" />
+            <UserCheck className="mr-2 h-4 w-4" />
             View Profile
           </Link>
         </DropdownMenuItem>
 
         <DropdownMenuItem onClick={onViewStats}>
-          <IconChartBar className="mr-2 h-4 w-4" />
+          <ChartColumn className="mr-2 h-4 w-4" />
           View Stats
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />
 
         <DropdownMenuItem onClick={onEditRole}>
-          <IconShield className="mr-2 h-4 w-4" />
+          <Shield className="mr-2 h-4 w-4" />
           Edit Role
         </DropdownMenuItem>
 
@@ -65,7 +69,7 @@ export function UserActions({
           className={user.is_suspended ? "text-green-600" : "text-destructive"}
           onClick={onSuspend}
         >
-          <IconBan className="mr-2 h-4 w-4" />
+          <Ban className="mr-2 h-4 w-4" />
           {user.is_suspended ? "Unsuspend User" : "Suspend User"}
         </DropdownMenuItem>
       </DropdownMenuContent>

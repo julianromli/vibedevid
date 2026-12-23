@@ -77,7 +77,10 @@ Use Markdown formatting when appropriate.`,
         } catch (error) {
           console.error("AI completion error:", error);
           return Response.json(
-            { error: "Failed to generate completion" },
+            {
+              error:
+                "AI couldn't write a suggestion right now. Please try again in a moment.",
+            },
             { status: 500 }
           );
         }

@@ -1,4 +1,4 @@
-import { IconPlus, IconTrash } from "@tabler/icons-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -89,7 +89,7 @@ export function TagsManager({ tags: initialTags }: TagsManagerProps) {
           disabled={isLoading || !newTagName.trim()}
           onClick={handleCreateTag}
         >
-          <IconPlus className="mr-1 h-4 w-4" />
+          <Plus className="mr-1 h-4 w-4" />
           Add Tag
         </Button>
       </div>
@@ -134,7 +134,7 @@ export function TagsManager({ tags: initialTags }: TagsManagerProps) {
                       size="sm"
                       variant="ghost"
                     >
-                      <IconTrash className="h-4 w-4" />
+                      <Trash2 className="h-4 w-4" />
                     </Button>
                   </TableCell>
                 </TableRow>

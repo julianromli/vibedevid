@@ -74,7 +74,7 @@ export function ProjectEditDialog({
       if (result.success) {
         toast.success("Project updated successfully");
         onOpenChange(false);
-        router.invalidate();
+        await router.invalidate();
       } else {
         toast.error(result.error || "Failed to update project");
       }

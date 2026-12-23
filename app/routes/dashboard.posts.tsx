@@ -1,28 +1,53 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  redirect,
+  stripSearchParams,
+} from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
-import { PostDashboardClient } from "@/app/dashboard/posts/post-dashboard-client";
+import { z } from "zod";
+import {
+  POST_STATUS_FILTERS,
+  PostDashboardClient,
+} from "@/app/dashboard/posts/post-dashboard-client";
 import { getAuthorPosts } from "@/lib/actions/blog";
 import { NOINDEX_META } from "@/lib/seo/site-url";
-import { getCurrentUser } from "@/lib/server/auth";
 
-const loadDashboardPosts = createServerFn({ method: "GET" }).handler(
-  async () => {
-    const user = await getCurrentUser();
+const dashboardPostsQuery = z.object({
+  status: z.enum(POST_STATUS_FILTERS),
+  page: z.coerce.number().int().min(1),
+});
 
-    if (!user) {
-      throw redirect({
-        to: "/user/auth",
-        search: { redirectTo: "/dashboard/posts" },
-      });
-    }
-
-    const result = await getAuthorPosts(1, "all");
-    return result.success ? result.data : [];
-  }
-);
+const loadDashboardPosts = createServerFn({ method: "GET" })
+  .validator(dashboardPostsQuery)
+  .handler(async ({ data: { status, page } }) => {
+    // getAuthorPosts reads the session and only returns the caller's posts.
+    const result = await getAuthorPosts(page, status);
+    return {
+      posts: result.data,
+      totalPages: Math.max(1, Math.ceil(result.total / result.pageSize)),
+    };
+  });
 
 export const Route = createFileRoute("/dashboard/posts")({
-  loader: async () => loadDashboardPosts(),
+  validateSearch: z.object({
+    status: dashboardPostsQuery.shape.status.default("all").catch("all"),
+    page: dashboardPostsQuery.shape.page.default(1).catch(1),
+  }),
+  // Keep defaults out of the URL: /dashboard/posts stays /dashboard/posts.
+  search: {
+    middlewares: [stripSearchParams({ status: "all", page: 1 })],
+  },
+  // UI gate from the user the root route already resolved.
+  beforeLoad: ({ context, location }) => {
+    if (!context.currentUser) {
+      throw redirect({
+        to: "/user/auth",
+        search: { redirectTo: location.href },
+      });
+    }
+  },
+  loaderDeps: ({ search }) => ({ status: search.status, page: search.page }),
+  loader: async ({ deps }) => loadDashboardPosts({ data: deps }),
   head: () => ({
     meta: [
       { title: "Blog Dashboard | VibeDev ID" },
@@ -34,7 +59,15 @@ export const Route = createFileRoute("/dashboard/posts")({
 });
 
 function DashboardPostsRoute() {
-  const initialPosts = Route.useLoaderData();
+  const { posts, totalPages } = Route.useLoaderData();
+  const { status, page } = Route.useSearch();
 
-  return <PostDashboardClient initialPosts={initialPosts} />;
+  return (
+    <PostDashboardClient
+      page={page}
+      posts={posts}
+      status={status}
+      totalPages={totalPages}
+    />
+  );
 }

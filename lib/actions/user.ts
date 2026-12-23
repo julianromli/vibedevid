@@ -1,15 +1,13 @@
 import { and, eq, ne } from "drizzle-orm";
 import { getDb } from "@/lib/db";
-import { toUserProfile } from "@/lib/db/mappers";
 import { users } from "@/lib/db/schema";
 import {
   normalizeProfileSocialUrl,
   normalizeProfileWebsiteUrl,
 } from "@/lib/profile-social-links";
 import { mutationBlockReason } from "@/lib/server/account-status";
-import { getServerSession, requireUser } from "@/lib/server/auth";
+import { requireUser } from "@/lib/server/auth";
 import { validateUsername } from "@/lib/username";
-import type { User } from "@/types/homepage";
 
 interface UpdateProfileData {
   avatar_url: string;
@@ -31,48 +29,6 @@ interface UpdateProfileResult {
   newUsername?: string;
   success: boolean;
   usernameChanged?: boolean;
-}
-
-export async function getCurrentUser(): Promise<{
-  user: User | null;
-  error?: string;
-}> {
-  try {
-    const session = await getServerSession();
-
-    if (!session?.user) {
-      return { user: null, error: "Not authenticated" };
-    }
-
-    const db = getDb();
-    const [userData] = await db
-      .select()
-      .from(users)
-      .where(eq(users.id, session.user.id))
-      .limit(1);
-
-    if (!userData) {
-      return { user: null, error: "User not found" };
-    }
-
-    const mapped = toUserProfile(userData);
-
-    return {
-      user: {
-        id: mapped.id,
-        username: mapped.username,
-        name: mapped.displayName,
-        displayName: mapped.displayName,
-        email: session.user.email || "",
-        avatar: mapped.avatarUrl,
-        avatar_url: mapped.avatarUrl,
-        role: mapped.role,
-      } as User,
-    };
-  } catch (error) {
-    console.error("Error fetching current user:", error);
-    return { user: null, error: "Failed to fetch user" };
-  }
 }
 
 export async function updateUserProfile(

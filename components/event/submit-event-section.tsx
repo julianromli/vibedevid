@@ -40,11 +40,7 @@ export function SubmitEventSection({
                 Submit Event
               </Button>
 
-              <SubmitEventModal
-                onOpenChange={setModalOpen}
-                open={modalOpen}
-                userId={user.id}
-              />
+              <SubmitEventModal onOpenChange={setModalOpen} open={modalOpen} />
             </>
           ) : (
             <div className="space-y-4">

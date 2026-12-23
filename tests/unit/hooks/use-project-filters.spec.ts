@@ -12,10 +12,6 @@ vi.mock("@/lib/actions/projects.functions", () => ({
   fetchProjectsWithSortingFn: (...args: unknown[]) =>
     fetchProjectsWithSortingFn(...args),
 }));
-vi.mock("@/lib/categories.functions", () => ({
-  getCategoriesFn: vi.fn().mockResolvedValue([]),
-}));
-
 const { useProjectFilters } = await import("@/hooks/use-project-filters");
 
 function project(id: number): Project {
@@ -39,14 +35,10 @@ interface LoaderProps {
   initialSort: SortBy;
 }
 
-const categories = [{ value: "web", label: "Web" }];
-
 function renderFilters(initialProps: LoaderProps) {
-  return renderHook(
-    (props: LoaderProps) =>
-      useProjectFilters({ ...props, initialCategories: categories }),
-    { initialProps }
-  );
+  return renderHook((props: LoaderProps) => useProjectFilters(props), {
+    initialProps,
+  });
 }
 
 describe("useProjectFilters", () => {
@@ -95,11 +87,14 @@ describe("useProjectFilters", () => {
     await waitFor(() =>
       expect(result.current.projects.map((p) => p.id)).toEqual([1, 2])
     );
-    expect(fetchProjectsWithSortingFn.mock.calls[0][0].data).toMatchObject({
+    const [{ data, signal }] = fetchProjectsWithSortingFn.mock.calls[0];
+    expect(data).toMatchObject({
       cursor: "cursor-1",
       sortBy: "newest",
       category: undefined,
     });
+    // The load-more request times out through an AbortSignal.
+    expect(signal).toBeInstanceOf(AbortSignal);
     expect(result.current.hasMore).toBe(false);
 
     act(() => result.current.setSelectedFilter("web"));

@@ -1,8 +1,6 @@
-import { IconFilter, IconSearch } from "@tabler/icons-react";
-import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { FilterSearch } from "@/app/(admin)/dashboard/components/filter-search";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -13,59 +11,45 @@ import {
 import type { DashboardTabValue } from "@/lib/admin/dashboard-tabs";
 
 const BOARD_TAB: DashboardTabValue = "users";
+const ROLE_FILTERS = ["admin", "moderator", "user"] as const;
+const STATUS_FILTERS = ["active", "suspended"] as const;
 
 export function UserSearch() {
   const navigate = useNavigate();
-  const searchParams = useSearch({ from: "/_admin/dashboard" });
+  const { search, role, status } = useSearch({ from: "/_admin/dashboard" });
 
-  const [search, setSearch] = useState(searchParams.search || "");
-  const [role, setRole] = useState(searchParams.role || "all");
-  const [status, setStatus] = useState(searchParams.status || "all");
-
-  // Sync state with URL params when they change
-  useEffect(() => {
-    setSearch(searchParams.search || "");
-    setRole(searchParams.role || "all");
-    setStatus(searchParams.status || "all");
-  }, [searchParams.search, searchParams.role, searchParams.status]);
-
-  const applyFilters = () => {
+  const applyFilters = (filters: {
+    search?: string;
+    role?: typeof role;
+    status?: typeof status;
+  }) =>
     navigate({
       to: "/dashboard",
-      search: {
+      search: (prev) => ({
+        ...prev,
+        ...filters,
         tab: BOARD_TAB,
-        search: search || undefined,
-        role: role === "all" ? undefined : role,
-        status: status === "all" ? undefined : status,
         page: undefined,
-      },
+      }),
     });
-  };
 
-  const clearFilters = () => {
-    setSearch("");
-    setRole("all");
-    setStatus("all");
-    navigate({ to: "/dashboard", search: { tab: BOARD_TAB } });
-  };
-
-  const hasFilters = search || role !== "all" || status !== "all";
+  const hasFilters = search || role || status;
 
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-      <div className="relative max-w-sm flex-1">
-        <IconSearch className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-        <Input
-          className="pl-10"
-          onChange={(e) => setSearch(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && applyFilters()}
-          placeholder="Search users..."
-          value={search}
-        />
-      </div>
+      <FilterSearch
+        label="Search users"
+        onSearch={(value) => applyFilters({ search: value })}
+        value={search}
+      />
 
       <div className="flex items-center gap-2">
-        <Select onValueChange={setRole} value={role}>
+        <Select
+          onValueChange={(value) =>
+            applyFilters({ role: ROLE_FILTERS.find((r) => r === value) })
+          }
+          value={role ?? "all"}
+        >
           <SelectTrigger className="w-[140px]">
             <SelectValue placeholder="Role" />
           </SelectTrigger>
@@ -77,7 +61,12 @@ export function UserSearch() {
           </SelectContent>
         </Select>
 
-        <Select onValueChange={setStatus} value={status}>
+        <Select
+          onValueChange={(value) =>
+            applyFilters({ status: STATUS_FILTERS.find((s) => s === value) })
+          }
+          value={status ?? "all"}
+        >
           <SelectTrigger className="w-[140px]">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
@@ -88,14 +77,11 @@ export function UserSearch() {
           </SelectContent>
         </Select>
 
-        <Button onClick={applyFilters} size="sm" variant="secondary">
-          <IconFilter className="mr-1 h-4 w-4" />
-          Filter
-        </Button>
-
         {hasFilters ? (
-          <Button onClick={clearFilters} size="sm" variant="ghost">
-            Clear
+          <Button asChild size="sm" variant="ghost">
+            <Link search={{ tab: BOARD_TAB }} to="/dashboard">
+              Clear
+            </Link>
           </Button>
         ) : null}
       </div>

@@ -23,11 +23,11 @@ export type UsernameState =
 const DEBOUNCE_MS = 400;
 
 /** Uppercase is lowered as you type. Other characters stay so the format error can explain them. */
-export function lowerUsernameInput(value: string): string {
+function lowerUsernameInput(value: string): string {
   return value.toLowerCase().slice(0, USERNAME_MAX_LENGTH);
 }
 
-export type UsernameCheckPlan =
+type UsernameCheckPlan =
   | { kind: "local"; state: UsernameState }
   | { kind: "remote"; username: string };
 

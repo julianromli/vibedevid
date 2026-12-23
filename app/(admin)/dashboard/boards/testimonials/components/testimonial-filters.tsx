@@ -27,11 +27,12 @@ export function TestimonialFilters({
     <div className="flex items-center gap-2">
       <Select
         onValueChange={(value) => {
+          const filter = FILTERS.find((f) => f.value === value)?.value;
           void navigate({
             to: "/dashboard",
             search: {
               tab: "testimonials",
-              status: value === "pending" ? undefined : value,
+              status: filter === "pending" ? undefined : filter,
             },
           });
         }}

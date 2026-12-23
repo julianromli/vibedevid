@@ -4,9 +4,8 @@ import { z } from "zod";
 import BlogEditorClient from "@/app/blog/editor/blog-editor-client";
 import { getPostForEdit } from "@/lib/actions/blog";
 import { NOINDEX_META } from "@/lib/seo/site-url";
-import { getCurrentUser } from "@/lib/server/auth";
-import type { User } from "@/types/homepage";
 
+// Auth gate lives in the parent layout, blog.editor.tsx.
 export const Route = createFileRoute("/blog/editor/$slug")({
   loader: async ({ params }) =>
     loadBlogEditorEditData({ data: { slug: params.slug } }),
@@ -19,45 +18,16 @@ export const Route = createFileRoute("/blog/editor/$slug")({
 const loadBlogEditorEditData = createServerFn({ method: "GET" })
   .validator(z.object({ slug: z.string().min(1) }))
   .handler(async ({ data: { slug } }) => {
-    const currentUser = await getCurrentUser();
-
-    if (!currentUser) {
-      throw redirect({
-        to: "/user/auth",
-        search: { redirectTo: `/blog/editor/${slug}` },
-      });
-    }
-
-    const [postResult] = await Promise.all([getPostForEdit(slug)]);
-
-    const userData: User = {
-      id: currentUser.id,
-      name: currentUser.name,
-      email: currentUser.email,
-      avatar: currentUser.avatar,
-      username: currentUser.username,
-      role: currentUser.role ?? null,
-    };
-
-    if (!userData.username) {
-      throw redirect({
-        to: "/user/auth",
-        search: { redirectTo: `/blog/editor/${slug}` },
-      });
-    }
-
+    // getPostForEdit checks the session and that the caller wrote the post.
+    const postResult = await getPostForEdit(slug);
     if (!(postResult.success && postResult.data)) {
       throw redirect({ to: "/dashboard/posts" });
     }
-
-    return {
-      user: userData,
-      initialData: postResult.data,
-    } as { user: User; initialData: NonNullable<typeof postResult.data> };
+    return { initialData: postResult.data };
   });
 
 function BlogEditorEditRoute() {
-  const { user, initialData } = Route.useLoaderData();
+  const { initialData } = Route.useLoaderData();
 
-  return <BlogEditorClient initialData={initialData} mode="edit" user={user} />;
+  return <BlogEditorClient initialData={initialData} mode="edit" />;
 }

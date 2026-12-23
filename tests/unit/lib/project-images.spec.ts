@@ -208,6 +208,97 @@ describe("screenshot keys follow their URL, not the array index", () => {
     });
   });
 
+  it("keeps the stored key when an unchanged project lists its cover twice", () => {
+    // QA: seed rows store the cover in image_url and image_urls, with one key.
+    // An edit that did not touch screenshots wiped the key and deleted the file.
+    const cover = "https://images.example.com/seed-cover.png";
+    const result = alignProjectImages({
+      submittedUrls: [cover],
+      submittedKeys: ["seed-cover"],
+      knownUploads: [],
+      actorUserId: OWNER,
+      projectId: 7,
+      existingUrls: [cover, cover],
+      existingKeys: ["seed-cover"],
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      imageUrls: [cover],
+      imageKeys: ["seed-cover"],
+    });
+  });
+
+  it("keeps a key it cannot pair with a URL, even when a screenshot is removed", () => {
+    const legacyA = "https://cdn.example.com/a.png";
+    const legacyB = "https://cdn.example.com/b.png";
+    const result = alignProjectImages({
+      submittedUrls: [preview, legacyB],
+      // The client may drop the key too: the server still keeps it.
+      submittedKeys: [],
+      knownUploads: [],
+      actorUserId: OWNER,
+      projectId: 7,
+      existingUrls: [preview, legacyA, legacyB],
+      existingKeys: ["legacy-key"],
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      imageUrls: [preview, legacyB],
+      imageKeys: ["legacy-key"],
+    });
+  });
+
+  it("does not pair a key with a GitHub preview by position", () => {
+    const result = alignProjectImages({
+      submittedUrls: [urlA],
+      submittedKeys: ["key-a"],
+      knownUploads: [upload({ key: "key-a", url: urlA })],
+      actorUserId: OWNER,
+      projectId: 7,
+      existingUrls: [preview],
+      existingKeys: ["mystery-key"],
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      imageUrls: [urlA],
+      imageKeys: ["key-a", "mystery-key"],
+    });
+  });
+
+  it("drops a legacy key only when its paired screenshot was removed", () => {
+    const legacyA = "https://cdn.example.com/a.png";
+    const legacyB = "https://cdn.example.com/b.png";
+    const base = {
+      knownUploads: [],
+      actorUserId: OWNER,
+      projectId: 7,
+      existingUrls: [legacyA, legacyB],
+      existingKeys: ["key-a", "key-b"],
+    };
+
+    expect(
+      alignProjectImages({
+        ...base,
+        submittedUrls: [legacyA, legacyB],
+        submittedKeys: ["key-a", "key-b"],
+      })
+    ).toEqual({
+      ok: true,
+      imageUrls: [legacyA, legacyB],
+      imageKeys: ["key-a", "key-b"],
+    });
+    expect(
+      alignProjectImages({
+        ...base,
+        submittedUrls: [legacyB],
+        submittedKeys: ["key-b"],
+      })
+    ).toEqual({ ok: true, imageUrls: [legacyB], imageKeys: ["key-b"] });
+  });
+
   it("stores one UploadThing file once even when two host aliases are submitted", () => {
     const ledgerUrl = `https://app123.ufs.sh/f/${OWN_KEY}`;
     const result = alignProjectImages({

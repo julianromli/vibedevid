@@ -1,7 +1,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import type { Dispatch, FormEvent, SetStateAction } from "react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -52,20 +52,11 @@ import { cn } from "@/lib/utils";
 
 interface SubmitProjectFormProps {
   categories: Category[];
-  userId: string;
 }
 
 interface GitHubImportData {
   description?: string;
-  favicon_url?: string;
-  image_url?: string;
   preview_image_url?: string;
-  repo?: {
-    name?: string;
-    full_name?: string;
-    html_url?: string;
-    owner?: string;
-  };
   tagline?: string;
   tags?: string[];
   title?: string;
@@ -169,32 +160,6 @@ function mergeImportedTags(
   return next.slice(0, PROJECT_LIMITS.MAX_TAG_COUNT);
 }
 
-function toFormData(input: ProjectSubmissionInput, userId: string): FormData {
-  const formData = new FormData();
-  formData.set("userId", userId);
-  formData.set(PROJECT_FORM_FIELDS.title, input.title);
-  if (input.tagline) {
-    formData.set(PROJECT_FORM_FIELDS.tagline, input.tagline);
-  }
-  formData.set(PROJECT_FORM_FIELDS.description, input.description);
-  formData.set(PROJECT_FORM_FIELDS.category, input.category);
-  if (input.websiteUrl) {
-    formData.set(PROJECT_FORM_FIELDS.websiteUrl, input.websiteUrl);
-  }
-  if (input.faviconUrl) {
-    formData.set(PROJECT_FORM_FIELDS.faviconUrl, input.faviconUrl);
-  }
-  formData.set(PROJECT_FORM_FIELDS.imageUrls, JSON.stringify(input.imageUrls));
-  if (input.imageKeys.length > 0) {
-    formData.set(
-      PROJECT_FORM_FIELDS.imageKeys,
-      JSON.stringify(input.imageKeys)
-    );
-  }
-  formData.set(PROJECT_FORM_FIELDS.tags, JSON.stringify(input.tags));
-  return formData;
-}
-
 /** image_keys errors belong to the screenshots field the user can see. */
 function visibleField(field: string): ProjectFormFieldName {
   return field === PROJECT_FORM_FIELDS.imageKeys
@@ -202,10 +167,20 @@ function visibleField(field: string): ProjectFormFieldName {
     : (field as ProjectFormFieldName);
 }
 
-export function SubmitProjectForm({
-  userId,
-  categories,
-}: SubmitProjectFormProps) {
+/** The shown errors whose field is still invalid. Returns `shown` itself when nothing was fixed. */
+function withoutFixedErrors(
+  shown: FieldErrors,
+  current: FieldErrors
+): FieldErrors {
+  const fields = Object.keys(shown) as ProjectFormFieldName[];
+  const stillInvalid = fields.filter((field) => current[field]);
+  if (stillInvalid.length === fields.length) {
+    return shown;
+  }
+  return Object.fromEntries(stillInvalid.map((field) => [field, shown[field]]));
+}
+
+export function SubmitProjectForm({ categories }: SubmitProjectFormProps) {
   const { t } = useTranslation("projectSubmit");
   const router = useRouter();
 
@@ -237,8 +212,8 @@ export function SubmitProjectForm({
 
   const uploads = useScreenshotUploads({ announce: setAnnouncement });
 
-  const categoryNames = useMemo(
-    () => categories.map((item) => item.name),
+  const schema = useMemo(
+    () => buildProjectSubmissionSchema(categories.map((item) => item.name)),
     [categories]
   );
 
@@ -248,8 +223,8 @@ export function SubmitProjectForm({
       tagline: tagline.trim(),
       description: description.trim(),
       category: category.trim(),
-      websiteUrl: websiteUrl.trim(),
-      faviconUrl: faviconUrl.trim(),
+      websiteUrl: websiteUrl.trim() || null,
+      faviconUrl: faviconUrl.trim() || null,
       imageUrls: uploads.images.imageUrls,
       imageKeys: uploads.images.imageKeys,
       tags: selectedTags.map((tag) => tag.value),
@@ -267,8 +242,8 @@ export function SubmitProjectForm({
   );
 
   /** Client-side errors for every field, in the user's language. */
-  const validateAll = useCallback((): FieldErrors => {
-    const result = buildProjectSubmissionSchema(categoryNames).safeParse(input);
+  const validateAll = (): FieldErrors => {
+    const result = schema.safeParse(input);
     if (result.success) {
       return {};
     }
@@ -278,31 +253,23 @@ export function SubmitProjectForm({
       found[name] = t(`form.errors.${name}`);
     }
     return found;
-  }, [categoryNames, input, t]);
+  };
 
-  // Once a field shows an error, re-check it on every change so it clears when fixed.
-  useEffect(() => {
-    setErrors((previous) => {
-      const shown = Object.keys(previous) as ProjectFormFieldName[];
-      if (shown.length === 0) {
-        return previous;
-      }
-      const current = validateAll();
-      const next: FieldErrors = {};
-      for (const field of shown) {
-        if (current[field]) {
-          next[field] = previous[field];
-        }
-      }
-      return Object.keys(next).length === shown.length ? previous : next;
-    });
-  }, [validateAll]);
-
-  useEffect(() => {
-    if (!uploads.isUploading) {
-      setUploadsBusy(false);
+  // Once a field shows an error, re-check it when the input changes so it
+  // clears when fixed. Adjusted during render, not in an effect, so the stale
+  // error never paints. A cleared error comes back only on blur, Next or submit.
+  const [checkedInput, setCheckedInput] = useState(input);
+  if (checkedInput !== input) {
+    setCheckedInput(input);
+    if (Object.keys(errors).length > 0) {
+      setErrors(withoutFixedErrors(errors, validateAll()));
     }
-  }, [uploads.isUploading]);
+  }
+
+  // The "still uploading" notice lasts until the uploads it waited for finish.
+  if (uploadsBusy && !uploads.isUploading) {
+    setUploadsBusy(false);
+  }
 
   // Move focus after a step change: the first field with a fine pointer, else the heading.
   useEffect(() => {
@@ -468,7 +435,7 @@ export function SubmitProjectForm({
     uploads.release();
 
     try {
-      const result = await submitProjectFn({ data: toFormData(input, userId) });
+      const result = await submitProjectFn({ data: input });
       if (result.success && result.slug) {
         toast.success(t("toast.success"));
         // Stay locked while the project page loads. A second submit would reuse
@@ -539,11 +506,10 @@ export function SubmitProjectForm({
       mergeImportedTextState(setDescription, data.description);
       mergeImportedTextState(setWebsiteUrl, data.website_url);
 
-      // Leave the favicon field empty: the server fetches the icon for the submitted website.
+      // Leave the favicon field empty: the server derives it from the submitted website.
 
-      const previewUrl = data.preview_image_url || data.image_url;
-      if (previewUrl) {
-        uploads.setImported(previewUrl);
+      if (data.preview_image_url) {
+        uploads.setImported(data.preview_image_url);
       }
 
       if (data.tags && data.tags.length > 0) {

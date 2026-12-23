@@ -12,11 +12,10 @@
  */
 
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { fetchProjectsWithSortingFn } from "@/lib/actions/projects.functions";
-import { getCategoriesFn } from "@/lib/categories.functions";
 import { PROJECT_PAGE_SIZE } from "@/lib/project-page-cursor";
-import type { Project, ProjectFilterOption, SortBy } from "@/types/homepage";
+import type { Project, SortBy } from "@/types/homepage";
 
 /**
  * The `initial*` values are the route loader's current data, not a one-time
@@ -24,7 +23,6 @@ import type { Project, ProjectFilterOption, SortBy } from "@/types/homepage";
  */
 interface UseProjectFiltersOptions {
   initialAuthor?: string;
-  initialCategories?: ProjectFilterOption[];
   initialError?: string | null;
   initialFilter?: string;
   initialNextCursor?: string | null;
@@ -32,50 +30,10 @@ interface UseProjectFiltersOptions {
   initialSort?: SortBy;
 }
 
-export const ALL_FILTER_VALUE = "all";
-export const DEFAULT_SORT: SortBy = "newest";
+const ALL_FILTER_VALUE = "all";
+const DEFAULT_SORT: SortBy = "newest";
 const PROJECT_FETCH_TIMEOUT_MS = 10_000;
 const EMPTY_PROJECTS: Project[] = [];
-
-type FetchProjectsResult = Awaited<
-  ReturnType<typeof fetchProjectsWithSortingFn>
->;
-
-async function fetchProjectsWithTimeout(
-  sortBy: SortBy,
-  category: string | undefined,
-  cursor: string,
-  authorUsername?: string
-): Promise<FetchProjectsResult> {
-  let timeoutId: ReturnType<typeof setTimeout> | undefined;
-
-  try {
-    return await Promise.race([
-      fetchProjectsWithSortingFn({
-        data: {
-          sortBy,
-          category,
-          limit: PROJECT_PAGE_SIZE,
-          cursor,
-          authorUsername,
-        },
-      }),
-      new Promise<FetchProjectsResult>((_, reject) => {
-        timeoutId = setTimeout(() => {
-          reject(
-            new Error(
-              `Project fetch timed out after ${PROJECT_FETCH_TIMEOUT_MS}ms`
-            )
-          );
-        }, PROJECT_FETCH_TIMEOUT_MS);
-      }),
-    ]);
-  } finally {
-    if (timeoutId) {
-      clearTimeout(timeoutId);
-    }
-  }
-}
 
 /** Client state that only applies to the loader page it was created for. */
 interface PageScoped {
@@ -106,7 +64,6 @@ function forBase<T extends PageScoped>(
 
 export function useProjectFilters({
   initialProjects = EMPTY_PROJECTS,
-  initialCategories = [],
   initialFilter = ALL_FILTER_VALUE,
   initialSort = DEFAULT_SORT,
   initialNextCursor = null,
@@ -116,8 +73,6 @@ export function useProjectFilters({
   const navigate = useNavigate();
   const base = initialProjects;
 
-  const [filterOptions, setFilterOptions] =
-    useState<ProjectFilterOption[]>(initialCategories);
   const [pendingState, setPending] = useState<PendingSelection | null>(null);
   const [extraState, setExtra] = useState<ExtraPages | null>(null);
   const [loadMoreState, setLoadMoreStatus] = useState<LoadMoreStatus | null>(
@@ -141,32 +96,6 @@ export function useProjectFilters({
   const loadingMore = loadMoreStatus?.loading ?? false;
   const error = loadMoreStatus?.error ?? initialError;
 
-  // Fetch categories for filter options when the loader didn't provide them.
-  useEffect(() => {
-    if (initialCategories.length > 0) {
-      return;
-    }
-
-    const fetchFilterCategories = async () => {
-      try {
-        const categories = await getCategoriesFn();
-        setFilterOptions(
-          categories.map((category) => ({
-            value: category.name,
-            label: category.display_name,
-          }))
-        );
-      } catch (categoriesError) {
-        console.error(
-          "Failed to fetch categories for filters:",
-          categoriesError
-        );
-      }
-    };
-
-    void fetchFilterCategories();
-  }, [initialCategories]);
-
   const loadMore = () => {
     if (!nextCursor || loading || loadingMore) {
       return;
@@ -175,12 +104,17 @@ export function useProjectFilters({
     const cursor = nextCursor;
     setLoadMoreStatus({ base, loading: true, error: null });
 
-    void fetchProjectsWithTimeout(
-      initialSort,
-      initialFilter === ALL_FILTER_VALUE ? undefined : initialFilter,
-      cursor,
-      initialAuthor
-    )
+    void fetchProjectsWithSortingFn({
+      data: {
+        sortBy: initialSort,
+        category:
+          initialFilter === ALL_FILTER_VALUE ? undefined : initialFilter,
+        limit: PROJECT_PAGE_SIZE,
+        cursor,
+        authorUsername: initialAuthor,
+      },
+      signal: AbortSignal.timeout(PROJECT_FETCH_TIMEOUT_MS),
+    })
       .then((result) => {
         if (result.error) {
           throw new Error(result.error);
@@ -235,7 +169,6 @@ export function useProjectFilters({
     selectedTrending,
     setSelectedTrending,
     error,
-    filterOptions,
     projects,
     loading,
     loadingMore,

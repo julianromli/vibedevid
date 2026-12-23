@@ -18,17 +18,18 @@ export default function DashboardLayoutClient({ children, user }: Props) {
       <SearchProvider role={user.role} value={{ open, setOpen }}>
         <SidebarProvider>
           <AppSidebar user={user} />
-          <div
+          <main
             className={cn(
-              "flex h-full w-full flex-col",
+              "flex h-full w-full flex-col outline-none",
               "has-[div[data-layout=fixed]]:h-svh",
               "group-data-[scroll-locked=1]/body:h-full",
               "has-[data-layout=fixed]:group-data-[scroll-locked=1]/body:h-svh"
             )}
-            id="content"
+            id="main-content"
+            tabIndex={-1}
           >
             {children}
-          </div>
+          </main>
         </SidebarProvider>
       </SearchProvider>
     </div>

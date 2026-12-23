@@ -1,5 +1,5 @@
 /**
- * One look for every text field (Input, InputWithIcon, Textarea).
+ * One look for every text field (Input, Textarea).
  * Edge is `field` (3:1 on every surface); hover lifts it, focus switches it to primary with an offset ring,
  * aria-invalid keeps it destructive even while focused. Text is 16px unless the pointer is a mouse,
  * so iOS does not zoom on focus. Gate on the pointer, not width: an iPad is wide and still zooms.

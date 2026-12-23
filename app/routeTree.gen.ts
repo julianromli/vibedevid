@@ -14,8 +14,6 @@ import { Route as TermsOfServiceRouteImport } from './routes/terms-of-service'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
-import { Route as BlogRouteImport } from './routes/blog'
-import { Route as AdminRouteImport } from './routes/admin'
 import { Route as UsernameRouteImport } from './routes/$username'
 import { Route as AdminRouteRouteImport } from './routes/_admin/route'
 import { Route as IndexRouteImport } from './routes/index'
@@ -31,16 +29,13 @@ import { Route as DashboardPostsRouteImport } from './routes/dashboard.posts'
 import { Route as BlogEditorRouteImport } from './routes/blog.editor'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as ApiYoutubeRouteImport } from './routes/api/youtube'
-import { Route as ApiVibeVideosRouteImport } from './routes/api/vibe-videos'
 import { Route as ApiUploadthingRouteImport } from './routes/api/uploadthing'
-import { Route as ApiOgRouteImport } from './routes/api/og'
 import { Route as ApiGithubImportRouteImport } from './routes/api/github-import'
 import { Route as AdminDashboardRouteImport } from './routes/_admin/dashboard'
 import { Route as BlogEditorIndexRouteImport } from './routes/blog.editor.index'
 import { Route as UserAuthResetPasswordRouteImport } from './routes/user.auth.reset-password'
 import { Route as UserAuthConfirmEmailRouteImport } from './routes/user.auth.confirm-email'
 import { Route as BlogEditorSlugRouteImport } from './routes/blog.editor.$slug'
-import { Route as ApiVibeVideosIdRouteImport } from './routes/api/vibe-videos.$id'
 import { Route as ApiProjectUploadsCleanupRouteImport } from './routes/api/project-uploads.cleanup'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth.$'
 import { Route as ApiAiCompletionRouteImport } from './routes/api/ai.completion'
@@ -70,16 +65,6 @@ const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
   path: '/privacy-policy',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BlogRoute = BlogRouteImport.update({
-  id: '/blog',
-  path: '/blog',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminRoute = AdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const UsernameRoute = UsernameRouteImport.update({
   id: '/$username',
   path: '/$username',
@@ -95,9 +80,9 @@ const IndexRoute = IndexRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const BlogIndexRoute = BlogIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => BlogRoute,
+  id: '/blog/',
+  path: '/blog/',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const UserOnboardingRoute = UserOnboardingRouteImport.update({
   id: '/user/onboarding',
@@ -140,33 +125,23 @@ const DashboardPostsRoute = DashboardPostsRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const BlogEditorRoute = BlogEditorRouteImport.update({
-  id: '/editor',
-  path: '/editor',
-  getParentRoute: () => BlogRoute,
+  id: '/blog/editor',
+  path: '/blog/editor',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const BlogSlugRoute = BlogSlugRouteImport.update({
-  id: '/$slug',
-  path: '/$slug',
-  getParentRoute: () => BlogRoute,
+  id: '/blog/$slug',
+  path: '/blog/$slug',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiYoutubeRoute = ApiYoutubeRouteImport.update({
   id: '/api/youtube',
   path: '/api/youtube',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiVibeVideosRoute = ApiVibeVideosRouteImport.update({
-  id: '/api/vibe-videos',
-  path: '/api/vibe-videos',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiUploadthingRoute = ApiUploadthingRouteImport.update({
   id: '/api/uploadthing',
   path: '/api/uploadthing',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiOgRoute = ApiOgRouteImport.update({
-  id: '/api/og',
-  path: '/api/og',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiGithubImportRoute = ApiGithubImportRouteImport.update({
@@ -199,11 +174,6 @@ const BlogEditorSlugRoute = BlogEditorSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => BlogEditorRoute,
 } as any)
-const ApiVibeVideosIdRoute = ApiVibeVideosIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => ApiVibeVideosRoute,
-} as any)
 const ApiProjectUploadsCleanupRoute =
   ApiProjectUploadsCleanupRouteImport.update({
     id: '/api/project-uploads/cleanup',
@@ -224,8 +194,6 @@ const ApiAiCompletionRoute = ApiAiCompletionRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$username': typeof UsernameRoute
-  '/admin': typeof AdminRoute
-  '/blog': typeof BlogRouteWithChildren
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -233,9 +201,7 @@ export interface FileRoutesByFullPath {
   '/testimonial': typeof TestimonialRoute
   '/dashboard': typeof AdminDashboardRoute
   '/api/github-import': typeof ApiGithubImportRoute
-  '/api/og': typeof ApiOgRoute
   '/api/uploadthing': typeof ApiUploadthingRoute
-  '/api/vibe-videos': typeof ApiVibeVideosRouteWithChildren
   '/api/youtube': typeof ApiYoutubeRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/editor': typeof BlogEditorRouteWithChildren
@@ -251,7 +217,6 @@ export interface FileRoutesByFullPath {
   '/api/ai/completion': typeof ApiAiCompletionRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/project-uploads/cleanup': typeof ApiProjectUploadsCleanupRoute
-  '/api/vibe-videos/$id': typeof ApiVibeVideosIdRoute
   '/blog/editor/$slug': typeof BlogEditorSlugRoute
   '/user/auth/confirm-email': typeof UserAuthConfirmEmailRoute
   '/user/auth/reset-password': typeof UserAuthResetPasswordRoute
@@ -260,7 +225,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$username': typeof UsernameRoute
-  '/admin': typeof AdminRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -268,9 +232,7 @@ export interface FileRoutesByTo {
   '/testimonial': typeof TestimonialRoute
   '/dashboard': typeof AdminDashboardRoute
   '/api/github-import': typeof ApiGithubImportRoute
-  '/api/og': typeof ApiOgRoute
   '/api/uploadthing': typeof ApiUploadthingRoute
-  '/api/vibe-videos': typeof ApiVibeVideosRouteWithChildren
   '/api/youtube': typeof ApiYoutubeRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/dashboard/posts': typeof DashboardPostsRoute
@@ -285,7 +247,6 @@ export interface FileRoutesByTo {
   '/api/ai/completion': typeof ApiAiCompletionRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/project-uploads/cleanup': typeof ApiProjectUploadsCleanupRoute
-  '/api/vibe-videos/$id': typeof ApiVibeVideosIdRoute
   '/blog/editor/$slug': typeof BlogEditorSlugRoute
   '/user/auth/confirm-email': typeof UserAuthConfirmEmailRoute
   '/user/auth/reset-password': typeof UserAuthResetPasswordRoute
@@ -296,8 +257,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_admin': typeof AdminRouteRouteWithChildren
   '/$username': typeof UsernameRoute
-  '/admin': typeof AdminRoute
-  '/blog': typeof BlogRouteWithChildren
   '/privacy-policy': typeof PrivacyPolicyRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -305,9 +264,7 @@ export interface FileRoutesById {
   '/testimonial': typeof TestimonialRoute
   '/_admin/dashboard': typeof AdminDashboardRoute
   '/api/github-import': typeof ApiGithubImportRoute
-  '/api/og': typeof ApiOgRoute
   '/api/uploadthing': typeof ApiUploadthingRoute
-  '/api/vibe-videos': typeof ApiVibeVideosRouteWithChildren
   '/api/youtube': typeof ApiYoutubeRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/blog/editor': typeof BlogEditorRouteWithChildren
@@ -323,7 +280,6 @@ export interface FileRoutesById {
   '/api/ai/completion': typeof ApiAiCompletionRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/project-uploads/cleanup': typeof ApiProjectUploadsCleanupRoute
-  '/api/vibe-videos/$id': typeof ApiVibeVideosIdRoute
   '/blog/editor/$slug': typeof BlogEditorSlugRoute
   '/user/auth/confirm-email': typeof UserAuthConfirmEmailRoute
   '/user/auth/reset-password': typeof UserAuthResetPasswordRoute
@@ -334,8 +290,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$username'
-    | '/admin'
-    | '/blog'
     | '/privacy-policy'
     | '/robots.txt'
     | '/sitemap.xml'
@@ -343,9 +297,7 @@ export interface FileRouteTypes {
     | '/testimonial'
     | '/dashboard'
     | '/api/github-import'
-    | '/api/og'
     | '/api/uploadthing'
-    | '/api/vibe-videos'
     | '/api/youtube'
     | '/blog/$slug'
     | '/blog/editor'
@@ -361,7 +313,6 @@ export interface FileRouteTypes {
     | '/api/ai/completion'
     | '/api/auth/$'
     | '/api/project-uploads/cleanup'
-    | '/api/vibe-videos/$id'
     | '/blog/editor/$slug'
     | '/user/auth/confirm-email'
     | '/user/auth/reset-password'
@@ -370,7 +321,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/$username'
-    | '/admin'
     | '/privacy-policy'
     | '/robots.txt'
     | '/sitemap.xml'
@@ -378,9 +328,7 @@ export interface FileRouteTypes {
     | '/testimonial'
     | '/dashboard'
     | '/api/github-import'
-    | '/api/og'
     | '/api/uploadthing'
-    | '/api/vibe-videos'
     | '/api/youtube'
     | '/blog/$slug'
     | '/dashboard/posts'
@@ -395,7 +343,6 @@ export interface FileRouteTypes {
     | '/api/ai/completion'
     | '/api/auth/$'
     | '/api/project-uploads/cleanup'
-    | '/api/vibe-videos/$id'
     | '/blog/editor/$slug'
     | '/user/auth/confirm-email'
     | '/user/auth/reset-password'
@@ -405,8 +352,6 @@ export interface FileRouteTypes {
     | '/'
     | '/_admin'
     | '/$username'
-    | '/admin'
-    | '/blog'
     | '/privacy-policy'
     | '/robots.txt'
     | '/sitemap.xml'
@@ -414,9 +359,7 @@ export interface FileRouteTypes {
     | '/testimonial'
     | '/_admin/dashboard'
     | '/api/github-import'
-    | '/api/og'
     | '/api/uploadthing'
-    | '/api/vibe-videos'
     | '/api/youtube'
     | '/blog/$slug'
     | '/blog/editor'
@@ -432,7 +375,6 @@ export interface FileRouteTypes {
     | '/api/ai/completion'
     | '/api/auth/$'
     | '/api/project-uploads/cleanup'
-    | '/api/vibe-videos/$id'
     | '/blog/editor/$slug'
     | '/user/auth/confirm-email'
     | '/user/auth/reset-password'
@@ -443,18 +385,16 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRouteRoute: typeof AdminRouteRouteWithChildren
   UsernameRoute: typeof UsernameRoute
-  AdminRoute: typeof AdminRoute
-  BlogRoute: typeof BlogRouteWithChildren
   PrivacyPolicyRoute: typeof PrivacyPolicyRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsOfServiceRoute: typeof TermsOfServiceRoute
   TestimonialRoute: typeof TestimonialRoute
   ApiGithubImportRoute: typeof ApiGithubImportRoute
-  ApiOgRoute: typeof ApiOgRoute
   ApiUploadthingRoute: typeof ApiUploadthingRoute
-  ApiVibeVideosRoute: typeof ApiVibeVideosRouteWithChildren
   ApiYoutubeRoute: typeof ApiYoutubeRoute
+  BlogSlugRoute: typeof BlogSlugRoute
+  BlogEditorRoute: typeof BlogEditorRouteWithChildren
   DashboardPostsRoute: typeof DashboardPostsRoute
   EventSlugRoute: typeof EventSlugRoute
   EventListRoute: typeof EventListRoute
@@ -463,6 +403,7 @@ export interface RootRouteChildren {
   ProjectSubmitRoute: typeof ProjectSubmitRoute
   UserAuthRoute: typeof UserAuthRouteWithChildren
   UserOnboardingRoute: typeof UserOnboardingRoute
+  BlogIndexRoute: typeof BlogIndexRoute
   ApiAiCompletionRoute: typeof ApiAiCompletionRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiProjectUploadsCleanupRoute: typeof ApiProjectUploadsCleanupRoute
@@ -505,20 +446,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrivacyPolicyRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/blog': {
-      id: '/blog'
-      path: '/blog'
-      fullPath: '/blog'
-      preLoaderRoute: typeof BlogRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin': {
-      id: '/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AdminRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/$username': {
       id: '/$username'
       path: '/$username'
@@ -542,10 +469,10 @@ declare module '@tanstack/react-router' {
     }
     '/blog/': {
       id: '/blog/'
-      path: '/'
+      path: '/blog'
       fullPath: '/blog/'
       preLoaderRoute: typeof BlogIndexRouteImport
-      parentRoute: typeof BlogRoute
+      parentRoute: typeof rootRouteImport
     }
     '/user/onboarding': {
       id: '/user/onboarding'
@@ -605,17 +532,17 @@ declare module '@tanstack/react-router' {
     }
     '/blog/editor': {
       id: '/blog/editor'
-      path: '/editor'
+      path: '/blog/editor'
       fullPath: '/blog/editor'
       preLoaderRoute: typeof BlogEditorRouteImport
-      parentRoute: typeof BlogRoute
+      parentRoute: typeof rootRouteImport
     }
     '/blog/$slug': {
       id: '/blog/$slug'
-      path: '/$slug'
+      path: '/blog/$slug'
       fullPath: '/blog/$slug'
       preLoaderRoute: typeof BlogSlugRouteImport
-      parentRoute: typeof BlogRoute
+      parentRoute: typeof rootRouteImport
     }
     '/api/youtube': {
       id: '/api/youtube'
@@ -624,25 +551,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiYoutubeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/vibe-videos': {
-      id: '/api/vibe-videos'
-      path: '/api/vibe-videos'
-      fullPath: '/api/vibe-videos'
-      preLoaderRoute: typeof ApiVibeVideosRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/uploadthing': {
       id: '/api/uploadthing'
       path: '/api/uploadthing'
       fullPath: '/api/uploadthing'
       preLoaderRoute: typeof ApiUploadthingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/og': {
-      id: '/api/og'
-      path: '/api/og'
-      fullPath: '/api/og'
-      preLoaderRoute: typeof ApiOgRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/github-import': {
@@ -686,13 +599,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/blog/editor/$slug'
       preLoaderRoute: typeof BlogEditorSlugRouteImport
       parentRoute: typeof BlogEditorRoute
-    }
-    '/api/vibe-videos/$id': {
-      id: '/api/vibe-videos/$id'
-      path: '/$id'
-      fullPath: '/api/vibe-videos/$id'
-      preLoaderRoute: typeof ApiVibeVideosIdRouteImport
-      parentRoute: typeof ApiVibeVideosRoute
     }
     '/api/project-uploads/cleanup': {
       id: '/api/project-uploads/cleanup'
@@ -744,32 +650,6 @@ const BlogEditorRouteWithChildren = BlogEditorRoute._addFileChildren(
   BlogEditorRouteChildren,
 )
 
-interface BlogRouteChildren {
-  BlogSlugRoute: typeof BlogSlugRoute
-  BlogEditorRoute: typeof BlogEditorRouteWithChildren
-  BlogIndexRoute: typeof BlogIndexRoute
-}
-
-const BlogRouteChildren: BlogRouteChildren = {
-  BlogSlugRoute: BlogSlugRoute,
-  BlogEditorRoute: BlogEditorRouteWithChildren,
-  BlogIndexRoute: BlogIndexRoute,
-}
-
-const BlogRouteWithChildren = BlogRoute._addFileChildren(BlogRouteChildren)
-
-interface ApiVibeVideosRouteChildren {
-  ApiVibeVideosIdRoute: typeof ApiVibeVideosIdRoute
-}
-
-const ApiVibeVideosRouteChildren: ApiVibeVideosRouteChildren = {
-  ApiVibeVideosIdRoute: ApiVibeVideosIdRoute,
-}
-
-const ApiVibeVideosRouteWithChildren = ApiVibeVideosRoute._addFileChildren(
-  ApiVibeVideosRouteChildren,
-)
-
 interface UserAuthRouteChildren {
   UserAuthConfirmEmailRoute: typeof UserAuthConfirmEmailRoute
   UserAuthResetPasswordRoute: typeof UserAuthResetPasswordRoute
@@ -788,18 +668,16 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRouteRoute: AdminRouteRouteWithChildren,
   UsernameRoute: UsernameRoute,
-  AdminRoute: AdminRoute,
-  BlogRoute: BlogRouteWithChildren,
   PrivacyPolicyRoute: PrivacyPolicyRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsOfServiceRoute: TermsOfServiceRoute,
   TestimonialRoute: TestimonialRoute,
   ApiGithubImportRoute: ApiGithubImportRoute,
-  ApiOgRoute: ApiOgRoute,
   ApiUploadthingRoute: ApiUploadthingRoute,
-  ApiVibeVideosRoute: ApiVibeVideosRouteWithChildren,
   ApiYoutubeRoute: ApiYoutubeRoute,
+  BlogSlugRoute: BlogSlugRoute,
+  BlogEditorRoute: BlogEditorRouteWithChildren,
   DashboardPostsRoute: DashboardPostsRoute,
   EventSlugRoute: EventSlugRoute,
   EventListRoute: EventListRoute,
@@ -808,6 +686,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProjectSubmitRoute: ProjectSubmitRoute,
   UserAuthRoute: UserAuthRouteWithChildren,
   UserOnboardingRoute: UserOnboardingRoute,
+  BlogIndexRoute: BlogIndexRoute,
   ApiAiCompletionRoute: ApiAiCompletionRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiProjectUploadsCleanupRoute: ApiProjectUploadsCleanupRoute,

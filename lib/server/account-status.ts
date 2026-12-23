@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 
-export const SUSPENDED_ACCOUNT_MESSAGE = "This account is suspended";
+const SUSPENDED_ACCOUNT_MESSAGE = "This account is suspended";
 
 /** Returns an error message when this account must not create or change content. */
 export async function mutationBlockReason(
